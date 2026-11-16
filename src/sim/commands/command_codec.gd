@@ -1,0 +1,38 @@
+class_name CommandCodec
+extends RefCounted
+## Turns serialised commands back into Command objects (saves, replays, multiplayer).
+##
+## The type string is part of the save format (ADR 0003): renaming a TYPE breaks old saves,
+## so a rename needs a migration.
+
+
+## Builds a command from its to_dict() form. Returns null for unknown or malformed data.
+static func from_dict(data: Dictionary) -> Command:
+	if not data.has("type") or not data.has("player_id"):
+		push_error("CommandCodec: missing type or player_id in %s" % data)
+		return null
+	var type: StringName = StringName(String(data["type"]))
+	match type:
+		EndTurnCommand.TYPE:
+			return EndTurnCommand.from_dict(data)
+	push_error("CommandCodec: unknown command type '%s'" % type)
+	return null
+
+
+static func to_dicts(commands: Array[Command]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for command: Command in commands:
+		result.append(command.to_dict())
+	return result
+
+
+## Skips nothing silently: returns an empty array if any entry cannot be decoded,
+## because a replay with a missing command would diverge without notice.
+static func from_dicts(data: Array) -> Array[Command]:
+	var result: Array[Command] = []
+	for entry: Dictionary in data:
+		var command: Command = from_dict(entry)
+		if command == null:
+			return [] as Array[Command]
+		result.append(command)
+	return result

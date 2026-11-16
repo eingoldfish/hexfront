@@ -1,0 +1,42 @@
+extends GutTest
+## Every released save format keeps an example in tests/fixtures/saves/ (ADR 0003).
+## These files are never deleted or edited: they prove old saves still load after updates.
+
+const FIXTURE_DIR: String = "res://tests/fixtures/saves"
+
+
+func _read_fixture(file_name: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_DIR.path_join(file_name)))
+
+
+func test_every_fixture_loads_with_current_version() -> void:
+	var files: PackedStringArray = DirAccess.get_files_at(FIXTURE_DIR)
+	var fixtures: Array[String] = []
+	for file_name: String in files:
+		if file_name.ends_with(".json"):
+			fixtures.append(file_name)
+	assert_gt(fixtures.size(), 0, "no save fixtures found")
+	for file_name: String in fixtures:
+		var result: SaveLoadResult = SaveCodec.decode(_read_fixture(file_name))
+		assert_true(result.is_ok(), "%s: %s" % [file_name, result.message])
+
+
+func test_there_is_a_fixture_for_every_save_version() -> void:
+	for version: int in range(1, SaveCodec.CURRENT_SAVE_VERSION + 1):
+		var file_name: String = "save_v%d.json" % version
+		assert_true(FileAccess.file_exists(FIXTURE_DIR.path_join(file_name)), "missing fixture %s" % file_name)
+
+
+func test_v1_content_is_restored_exactly() -> void:
+	var result: SaveLoadResult = SaveCodec.decode(_read_fixture("save_v1.json"))
+	assert_true(result.is_ok(), result.message)
+	var state: GameState = result.session.state
+	assert_eq(state.turn, 4)
+	assert_eq(state.current_player().id, 2)
+	assert_eq(state.players.size(), 3)
+	assert_eq(state.rng.get_seed(), 9_000_000_000_000_000_123)
+	# The match must continue with exactly the random numbers it would have drawn.
+	assert_eq(state.rng.next_u32(), 3780178748)
+	assert_eq(result.save_version, 1)
+	assert_eq(result.game_version, "0.1.0")
+	assert_eq(result.saved_at_unix, 1795300000)
