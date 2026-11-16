@@ -133,6 +133,26 @@ func test_figure_walks_its_route_instead_of_jumping() -> void:
 	_armies_view.sync(_session.state)
 	assert_true(_armies_view.is_walking(_mine.id))
 	assert_ne(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), "sync must not cut the walk short")
-	await wait_seconds(ArmiesView.STEP_SECONDS * command.route.size() + 0.2)
+	await wait_seconds(ArmiesView.walk_duration(command.route.size() - 1) + 0.2)
 	assert_false(_armies_view.is_walking(_mine.id))
 	assert_almost_eq(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), Vector3.ONE * 0.001)
+
+
+
+func test_walk_time_grows_with_distance_then_caps() -> void:
+	assert_almost_eq(ArmiesView.walk_duration(1), ArmiesView.STEP_SECONDS, 0.0001)
+	assert_almost_eq(ArmiesView.walk_duration(2), 2 * ArmiesView.STEP_SECONDS, 0.0001)
+	for steps: int in [3, 5, 8, 20]:
+		assert_almost_eq(ArmiesView.walk_duration(steps), ArmiesView.MAX_WALK_SECONDS, 0.0001, "%d steps" % steps)
+	assert_lt(ArmiesView.walk_duration(2), ArmiesView.walk_duration(3), "the cap only kicks in after two tiles")
+
+
+func test_long_walk_finishes_within_the_cap() -> void:
+	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
+	_session.submit(command)
+	var started: int = Time.get_ticks_msec()
+	_armies_view.walk(_mine.id, [Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0)] as Array[Vector2i])
+	while _armies_view.is_walking(_mine.id) and Time.get_ticks_msec() - started < 3000:
+		await wait_frames(1)
+	assert_false(_armies_view.is_walking(_mine.id))
+	assert_lt(Time.get_ticks_msec() - started, int(ArmiesView.MAX_WALK_SECONDS * 1000) + 300, "5 tiles take the capped time")
