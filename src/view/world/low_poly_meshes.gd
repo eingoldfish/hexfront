@@ -1,0 +1,114 @@
+class_name LowPolyMeshes
+extends RefCounted
+## Builds the flat-shaded low-poly shapes of the procedural terrain (ADR 0006).
+##
+## Every triangle gets its own face normal, which gives the faceted look. Colours are vertex
+## colours, so one shared material serves all meshes and MultiMesh instance colours can tint
+## them per tile (e.g. hills in the colour of their climate).
+
+const HEX_SIDES: int = 6
+
+
+## A hexagonal tile with its top face at y = 0, reaching down to y = -thickness.
+static func hex_prism(radius: float, thickness: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var bottom: float = -thickness
+	for i: int in HEX_SIDES:
+		var a: Vector3 = _hex_corner(radius, i)
+		var b: Vector3 = _hex_corner(radius, (i + 1) % HEX_SIDES)
+		_triangle(st, Vector3.ZERO, b, a, color)
+		var a_low: Vector3 = Vector3(a.x, bottom, a.z)
+		var b_low: Vector3 = Vector3(b.x, bottom, b.z)
+		_quad(st, a, b, b_low, a_low, color.darkened(0.25))
+	return st.commit()
+
+
+## A cone with `sides` faces; `cap_from` (0..1 of the height) starts the cap colour band.
+static func cone(
+	radius: float, height: float, sides: int, base_color: Color, cap_color: Color, cap_from: float
+) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	_add_cone(st, Vector3.ZERO, radius, height, sides, base_color, cap_color, cap_from)
+	return st.commit()
+
+
+## Several cones of different size around the tile centre, e.g. a hill range or a massif.
+static func cone_cluster(
+	offsets: Array[Vector3], radii: PackedFloat32Array, heights: PackedFloat32Array, sides: int,
+	base_color: Color, cap_color: Color, cap_from: float
+) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for i: int in offsets.size():
+		_add_cone(st, offsets[i], radii[i], heights[i], sides, base_color, cap_color, cap_from)
+	return st.commit()
+
+
+## A small group of trees: cone crowns on short trunks.
+static func tree_group(
+	offsets: Array[Vector3], scale: float, crown_color: Color, trunk_color: Color
+) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for offset: Vector3 in offsets:
+		var trunk_height: float = 0.12 * scale
+		_add_cone(st, offset, 0.05 * scale, trunk_height, 4, trunk_color, trunk_color, 1.0)
+		_add_cone(st, offset + Vector3(0, trunk_height, 0), 0.2 * scale, 0.5 * scale, 6, crown_color, crown_color, 1.0)
+	return st.commit()
+
+
+## A flat strip along local X, centred at the origin; used for river segments on tile edges.
+static func strip(length: float, width: float, height: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var x: float = length * 0.5
+	var z: float = width * 0.5
+	var top_a: Vector3 = Vector3(-x, height, -z)
+	var top_b: Vector3 = Vector3(x, height, -z)
+	var top_c: Vector3 = Vector3(x, height, z)
+	var top_d: Vector3 = Vector3(-x, height, z)
+	_quad(st, top_a, top_d, top_c, top_b, color)
+	return st.commit()
+
+
+static func _begin() -> SurfaceTool:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+static func _hex_corner(radius: float, i: int) -> Vector3:
+	var angle: float = deg_to_rad(60.0 * i - 30.0)
+	return Vector3(radius * cos(angle), 0.0, radius * sin(angle))
+
+
+static func _add_cone(
+	st: SurfaceTool, base: Vector3, radius: float, height: float, sides: int,
+	base_color: Color, cap_color: Color, cap_from: float
+) -> void:
+	var apex: Vector3 = base + Vector3(0, height, 0)
+	for i: int in sides:
+		var angle_a: float = TAU * i / sides
+		var angle_b: float = TAU * (i + 1) / sides
+		var a: Vector3 = base + Vector3(radius * cos(angle_a), 0, radius * sin(angle_a))
+		var b: Vector3 = base + Vector3(radius * cos(angle_b), 0, radius * sin(angle_b))
+		if cap_from >= 1.0:
+			_triangle(st, a, apex, b, base_color)
+			continue
+		# Split each face at cap_from: rock below, snow (cap) above.
+		var a_mid: Vector3 = a.lerp(apex, cap_from)
+		var b_mid: Vector3 = b.lerp(apex, cap_from)
+		_quad(st, a, a_mid, b_mid, b, base_color)
+		_triangle(st, a_mid, apex, b_mid, cap_color)
+
+
+## Adds one triangle with its own face normal. Callers pass the corners counter-clockwise as
+## seen from outside; Godot treats clockwise as the front face, so they are emitted reversed.
+static func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	var normal: Vector3 = (b - a).cross(c - a).normalized()
+	for vertex: Vector3 in [a, c, b]:
+		st.set_color(color)
+		st.set_normal(normal)
+		st.add_vertex(vertex)
+
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_triangle(st, a, b, c, color)
+	_triangle(st, a, c, d, color)

@@ -1,0 +1,120 @@
+class_name ProceduralTerrainVisualSet
+extends TerrainVisualSet
+## Terrain built entirely in code: flat-shaded low-poly shapes in a fixed palette (ADR 0006).
+## Colours and proportions are exported, so the look is tuned in the .tres, not in code.
+
+@export_group("Palette")
+@export var climate_colors: Dictionary[StringName, Color] = {}
+@export var rock_color: Color = Color.GRAY
+@export var snow_color: Color = Color.WHITE
+@export var crown_color: Color = Color.DARK_GREEN
+@export var trunk_color: Color = Color.SADDLE_BROWN
+@export var river_color: Color = Color.ROYAL_BLUE
+## Colour of the ground under the tiles, visible in the thin gaps between them.
+@export var base_color: Color = Color.NAVY_BLUE
+## Hills use the ground colour, slightly darker so they stand out.
+@export_range(0.0, 1.0) var hill_darkening: float = 0.15
+
+@export_group("Shapes")
+## Hex centre-to-corner distance in world units; must match the map's HexLayout.
+@export var hex_size: float = 1.0
+## Slightly smaller than the hex, so a thin gap outlines every tile.
+@export var tile_scale: float = 0.97
+@export var tile_thickness: float = 0.25
+@export var water_drop: float = 0.08
+@export var hill_height: float = 0.28
+@export var mountain_height: float = 0.75
+@export var high_mountain_height: float = 1.15
+## Share of a high mountain's height where the snow cap begins.
+@export_range(0.0, 1.0) var snow_line: float = 0.6
+@export var river_width: float = 0.14
+## How far below the tile tops the base plane lies.
+@export var base_depth: float = 0.2
+
+var _cache: Dictionary[StringName, Mesh] = {}
+var _material: StandardMaterial3D
+
+
+func tile_mesh() -> Mesh:
+	return _cached(&"tile", func() -> Mesh:
+		return LowPolyMeshes.hex_prism(hex_size * tile_scale, tile_thickness, Color.WHITE))
+
+
+func tile_color(climate_id: StringName) -> Color:
+	return climate_colors.get(climate_id, Color.MAGENTA)
+
+
+func tile_offset(climate: TerrainClimate) -> float:
+	return -water_drop if climate.is_water else 0.0
+
+
+func relief_mesh(relief_id: StringName) -> Mesh:
+	match relief_id:
+		&"hills":
+			return _cached(&"hills", _build_hills)
+		&"mountains":
+			return _cached(&"mountains", func() -> Mesh: return _build_massif(mountain_height, 1.0))
+		&"high_mountains":
+			return _cached(&"high_mountains", func() -> Mesh: return _build_massif(high_mountain_height, snow_line))
+	return null
+
+
+func relief_color(relief_id: StringName, climate_id: StringName) -> Color:
+	if relief_id == &"hills":
+		return tile_color(climate_id).darkened(hill_darkening)
+	return Color.WHITE
+
+
+func forest_mesh() -> Mesh:
+	return _cached(&"forest", func() -> Mesh:
+		var s: float = hex_size
+		var offsets: Array[Vector3] = [
+			Vector3(-0.3 * s, 0, -0.15 * s), Vector3(0.25 * s, 0, -0.25 * s),
+			Vector3(0.05 * s, 0, 0.3 * s), Vector3(-0.35 * s, 0, 0.35 * s),
+		]
+		return LowPolyMeshes.tree_group(offsets, s, crown_color, trunk_color))
+
+
+func river_mesh() -> Mesh:
+	return _cached(&"river", func() -> Mesh:
+		return LowPolyMeshes.strip(hex_size, river_width * hex_size, 0.01, river_color))
+
+
+func material() -> Material:
+	if _material == null:
+		_material = StandardMaterial3D.new()
+		_material.vertex_color_use_as_albedo = true
+		# The palette is authored in sRGB; without this the colours come out washed out.
+		_material.vertex_color_is_srgb = true
+		_material.roughness = 1.0
+	return _material
+
+
+func base_mesh(world_radius: float) -> Mesh:
+	var mesh: ArrayMesh = LowPolyMeshes.hex_prism(world_radius, base_depth, base_color)
+	mesh.surface_set_material(0, material())
+	return mesh
+
+
+func _build_hills() -> Mesh:
+	var s: float = hex_size
+	var offsets: Array[Vector3] = [Vector3(-0.28 * s, 0, 0.1 * s), Vector3(0.25 * s, 0, -0.12 * s), Vector3(0.1 * s, 0, 0.35 * s)]
+	var radii: PackedFloat32Array = [0.38 * s, 0.32 * s, 0.24 * s]
+	var heights: PackedFloat32Array = [hill_height, hill_height * 0.8, hill_height * 0.6]
+	return LowPolyMeshes.cone_cluster(offsets, radii, heights, 6, Color.WHITE, Color.WHITE, 1.0)
+
+
+func _build_massif(height: float, cap_from: float) -> Mesh:
+	var s: float = hex_size
+	var offsets: Array[Vector3] = [Vector3(0, 0, -0.05 * s), Vector3(-0.38 * s, 0, 0.2 * s), Vector3(0.36 * s, 0, 0.25 * s)]
+	var radii: PackedFloat32Array = [0.5 * s, 0.32 * s, 0.3 * s]
+	var heights: PackedFloat32Array = [height, height * 0.6, height * 0.5]
+	return LowPolyMeshes.cone_cluster(offsets, radii, heights, 5, rock_color, snow_color, cap_from)
+
+
+func _cached(key: StringName, build: Callable) -> Mesh:
+	if not _cache.has(key):
+		var mesh: Mesh = build.call()
+		mesh.surface_set_material(0, material())
+		_cache[key] = mesh
+	return _cache[key]

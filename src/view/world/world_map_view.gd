@@ -1,0 +1,154 @@
+class_name WorldMapView
+extends Node3D
+## Draws a HexMap: one MultiMeshInstance3D per layer (tiles, each relief, forest, rivers),
+## so the whole map costs a handful of draw calls regardless of its size (CLAUDE.md, mobile
+## performance). Reads the map only; it never changes it (CLAUDE.md rule 2).
+
+const LAYER_TILES: StringName = &"Tiles"
+const LAYER_FOREST: StringName = &"Forest"
+const LAYER_RIVERS: StringName = &"Rivers"
+const LAYER_BASE: StringName = &"Base"
+## The base plate sits below the (slightly lowered) water tiles.
+const BASE_DROP: float = -0.12
+
+var layout: HexLayout = HexLayout.new()
+var _layers: Dictionary[StringName, MultiMeshInstance3D] = {}
+## The instance data handed to each MultiMesh. Kept because a MultiMesh cannot be read back
+## without a real renderer (headless tests), and the data is what decides what is drawn.
+var _layer_data: Dictionary[StringName, LayerData] = {}
+
+
+class LayerData:
+	extends RefCounted
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+
+
+## Rebuilds every layer for `map`. Called once per match, not per frame.
+func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
+	_clear()
+	_add_base(map, visuals)
+	_add_tiles(map, visuals)
+	for relief: TerrainRelief in map.catalog.reliefs:
+		_add_relief(map, visuals, relief.id)
+	_add_forest(map, visuals)
+	_add_rivers(map, visuals)
+
+
+## The MultiMeshInstance3D of one layer (tile layer, a relief id, forest or rivers), or null.
+func layer(layer_name: StringName) -> MultiMeshInstance3D:
+	return _layers.get(layer_name)
+
+
+## Transforms and colours of one layer's instances, or null if the layer does not exist.
+func layer_data(layer_name: StringName) -> LayerData:
+	return _layer_data.get(layer_name)
+
+
+## Radius of the drawn map in world units, measured to the outer tile corners.
+func world_radius(map: HexMap) -> float:
+	return layout.hex_width() * (map.radius + 1)
+
+
+## Ground plate under all tiles. A hexagon map of pointy-top tiles has its corners at
+## 0°, 60°, …, so the plate (built pointy-top) is turned by 30°.
+func _add_base(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var base: MeshInstance3D = MeshInstance3D.new()
+	base.name = String(LAYER_BASE)
+	base.mesh = visuals.base_mesh(world_radius(map))
+	base.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
+	base.position = Vector3(0.0, BASE_DROP, 0.0)
+	add_child(base)
+
+
+func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	for hex: Vector2i in map.all_hexes():
+		var climate: TerrainClimate = map.get_climate(hex)
+		transforms.append(Transform3D(Basis.IDENTITY, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
+		colors.append(visuals.tile_color(climate.id))
+	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors)
+
+
+func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) -> void:
+	var mesh: Mesh = visuals.relief_mesh(relief_id)
+	if mesh == null:
+		return
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	for hex: Vector2i in map.all_hexes():
+		if map.get_relief(hex).id == relief_id and not map.get_climate(hex).is_water:
+			transforms.append(Transform3D(_turned(hex), _ground(hex)))
+			colors.append(visuals.relief_color(relief_id, map.get_climate(hex).id))
+	_add_layer(relief_id, mesh, transforms, colors)
+
+
+func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	for hex: Vector2i in map.all_hexes():
+		if map.has_forest(hex):
+			transforms.append(Transform3D(_turned(hex), _ground(hex)))
+			colors.append(Color.WHITE)
+	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors)
+
+
+## One strip per river edge, lying on the shared edge of the two tiles.
+func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	for hex: Vector2i in map.all_hexes():
+		for direction: int in HexMap.OWNED_EDGE_DIRECTIONS:
+			var other: Vector2i = HexMath.neighbor(hex, direction)
+			if not map.contains(other) or not map.has_river(hex, other):
+				continue
+			var a: Vector3 = _ground(hex)
+			var b: Vector3 = _ground(other)
+			# The edge runs perpendicular to the line between the two tile centres.
+			var across: Vector3 = (b - a).normalized()
+			var along: Vector3 = Vector3(-across.z, 0, across.x)
+			# -across keeps the basis right-handed; a mirrored basis would flip the faces.
+			transforms.append(Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5))
+			colors.append(Color.WHITE)
+	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors)
+
+
+func _add_layer(layer_name: StringName, mesh: Mesh, transforms: Array[Transform3D], colors: PackedColorArray) -> void:
+	var multimesh: MultiMesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+		multimesh.set_instance_color(i, colors[i])
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.name = String(layer_name)
+	instance.multimesh = multimesh
+	add_child(instance)
+	_layers[layer_name] = instance
+	var data: LayerData = LayerData.new()
+	data.transforms = transforms
+	data.colors = colors
+	_layer_data[layer_name] = data
+
+
+func _ground(hex: Vector2i) -> Vector3:
+	return layout.to_world(hex)
+
+
+## A fixed per-tile rotation in 60° steps, so repeated decorations do not look stamped.
+## Derived from the coordinates, not from GameRng: purely cosmetic, never part of the game.
+func _turned(hex: Vector2i) -> Basis:
+	var step: int = posmod(hex.x * 7 + hex.y * 13, HexMath.DIRECTION_COUNT)
+	return Basis(Vector3.UP, step * TAU / HexMath.DIRECTION_COUNT)
+
+
+func _clear() -> void:
+	for child: Node in get_children():
+		# Already out of the tree, so freeing now is safe and leaves nothing pending.
+		remove_child(child)
+		child.free()
+	_layers.clear()
+	_layer_data.clear()
