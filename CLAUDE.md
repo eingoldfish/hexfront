@@ -1,0 +1,184 @@
+# CLAUDE.md – Strategiespiel
+
+Rundenbasiertes 4X-Strategiespiel auf einer prozedural generierten Hex-Weltkarte (Vorbild Polytopia).
+Gefechte wechseln in eine hineingezoomte Echtzeit-Ansicht mit Pause (Vorbild Thronefall, Low-Poly-Stil).
+Epochen vom Ersten Weltkrieg bis in eine fiktive Zukunft. Keine Story, offline gegen Bots.
+
+- Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
+- **Aktuelle Phase: 0 – Fundament** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
+
+Rollen: Claude Code ist Hauptentwickler. Philipp prüft PRs und entscheidet über Architektur und Spieldesign.
+
+---
+
+## Tech-Stack (fest – Änderungen nur per ADR)
+
+- **Godot 4.7.x**, Standard-Build (nicht .NET). Keine Engine-Updates ohne ADR.
+- **GDScript, durchgehend statisch typisiert.** Kein C#.
+- Renderer: Mobile. Zielgeräte: Android-Mittelklasse, Querformat.
+- Tests: **GUT** in `addons/gut/`, Tests in `res://tests/`.
+- Git + GitHub, CI über GitHub Actions (Tests + Debug-APK bei jedem Push).
+- Godot-MCP-Server (`.mcp.json`) zum Starten des Spiels, Lesen von Fehlern und für Screenshots.
+
+### Godot 4, nicht Godot 3
+
+Trainingsdaten mischen beide Versionen. Immer die Godot-4-Syntax verwenden:
+
+| Godot 4 (richtig) | Godot 3 (falsch) |
+| --- | --- |
+| `@export`, `@onready` | `export`, `onready` |
+| `await signal` | `yield(...)` |
+| `signal_name.connect(callable)` | `connect("signal", obj, "method")` |
+| `scene.instantiate()` | `scene.instance()` |
+| `FileAccess.open(...)` | `File.new()` |
+| `CharacterBody3D`, `Node3D` | `KinematicBody`, `Spatial` |
+| `super()` | `.method()` |
+
+Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nicht raten.
+
+---
+
+## Architekturregeln (verbindlich)
+
+1. **Simulation getrennt von Darstellung.**
+   Alles unter `src/sim/` ist reine Spiellogik: Klassen erben von `RefCounted` oder `Resource`, nie von `Node`.
+   Kein Zugriff auf Szenenbaum, Input, Rendering, Audio oder `Engine`/`OS`-Zeit.
+   Die Simulation muss vollständig headless und ohne geladene Szene testbar sein.
+
+2. **Darstellung liest nur.**
+   `src/view/` (Weltkarte, Gefechtsansicht, UI) liest den `GameState` und reagiert auf Signale.
+   Die View ändert den State nie direkt.
+
+3. **Jede Zustandsänderung ist ein Command.**
+   Spieler, Bots und das Ende eines Gefechts erzeugen Commands (`src/sim/commands/`).
+   Ablauf: `validate(state) -> bool` → `apply(state)`. Spieler und Bots benutzen exakt dieselben Commands.
+   Commands sind serialisierbar (für Speichern, Replays, späteren Mehrspieler).
+
+4. **Determinismus.**
+   - Zufall nur über die zentrale `GameRng`-Instanz der Partie, abgeleitet aus dem Seed.
+   - Verboten in `src/sim/`: `randi()`, `randf()`, `randomize()`, globales `RandomNumberGenerator`, Zeitfunktionen.
+   - Spielwerte (Lebenspunkte, Rohstoffe, Moral, Schaden) als `int`, nicht als `float`.
+   - Gleicher Seed + gleiche Commands = identischer Spielverlauf. Dafür gibt es Tests.
+
+5. **Eine Kampfformel.**
+   Auto-Resolve und die Echtzeit-Gefechtsansicht nutzen dieselben Einheitenwerte und Geländemodifikatoren
+   aus `src/sim/combat/`. Keine zweite, abweichende Berechnung.
+
+6. **Inhalte als Daten.**
+   Einheiten, Technologien, Epochen, Rohstoffe und Geländetypen sind typisierte Custom Resources (`.tres`) in `data/`.
+   Keine Spielwerte als Zahlen im Code. Neue Inhalte sollen möglichst ohne neuen Code auskommen.
+
+7. **Eingabe-Abstraktion.**
+   Spiellogik hängt an abstrakten Aktionen (InputMap: `select`, `command_move`, `camera_pan`, `camera_zoom`, `pause` …),
+   nie direkt an Touch- oder Maus-Events. Touch zuerst, Maus und Tastatur sind später nur eine weitere Belegung.
+
+8. **Hex-Koordinaten: axial (q, r).** Alle Hex-Mathematik (Nachbarn, Distanz, Ringe, Pfadsuche)
+   liegt zentral in `src/sim/hex/` und ist vollständig getestet.
+
+---
+
+## Ordnerstruktur
+
+```
+addons/            # nur GUT und per ADR freigegebene Addons
+data/              # Inhalte als .tres (units/, techs/, eras/, terrain/, resources/)
+docs/
+  adr/             # Architecture Decision Records: NNNN-titel.md
+src/
+  sim/             # reine Simulation (kein Node!)
+    commands/
+    combat/
+    hex/
+    map/           # Kartengenerierung
+    ai/            # Bot-Logik, nutzt nur Commands
+  view/
+    world/         # Weltkarte
+    battle/        # Gefechtsansicht
+    ui/
+  main/            # Einstiegsszene, Spielablauf, Speichern/Laden
+assets/            # Modelle, Texturen, Sounds
+tests/             # spiegelt src/ (tests/sim/hex/test_hex_math.gd …)
+```
+
+---
+
+## Code-Konventionen
+
+- Code, Bezeichner, Kommentare und Commit-Messages auf **Englisch**.
+- ADRs und PR-Beschreibungen auf **Deutsch** (für Philipps Review).
+- Dateien `snake_case.gd`, Klassen `PascalCase` mit `class_name`, Signale in Vergangenheitsform (`army_moved`).
+- Jede Variable, jeder Parameter und jeder Rückgabewert hat einen Typ. Warnungen für untypisierten Code sind als Fehler eingestellt.
+- Kurze Funktionen, keine Gott-Klassen. Kommentare erklären das *Warum*, nicht das *Was*.
+
+### Mobile-Performance
+
+- Hex-Tiles über `MultiMeshInstance3D`, nicht ein Node pro Tile.
+- Keine Allokationen pro Frame in `_process` / `_physics_process`.
+- Touch-Ziele mindestens ca. 48 dp groß, UI über Anker/Container statt fester Pixel.
+- Nach jeder größeren Darstellungsänderung auf dem echten Gerät testen (Philipp) oder im Editor mit Mobile-Renderer.
+
+---
+
+## Befehle
+
+```bash
+# Projekt importieren (nötig vor Tests, z. B. in CI)
+godot --headless --import
+
+# Alle Tests ausführen
+godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
+
+# Spiel starten
+godot --path .
+```
+
+Vor jedem Commit müssen alle Tests grün sein.
+
+---
+
+## Arbeitsweise
+
+- **Nie direkt auf `main` arbeiten.** Jede Aufgabe auf eigenem Branch (`feature/…`, `fix/…`), dann Pull Request.
+- PRs klein halten: ein Thema pro PR.
+- Jede PR-Beschreibung (Deutsch) enthält: **Was** wurde geändert · **Warum** · **Wie testen** (inkl. was Philipp auf dem Handy anschauen soll) · Verweis auf ADR, falls relevant.
+- Neue Logik in `src/sim/` immer mit Tests. Bugfixes mit einem Test, der den Fehler vorher reproduziert.
+- Debug-Overlay (Seed, Koordinaten, FPS) aktuell halten; es hilft beim Testen auf dem Gerät.
+
+### Wann anhalten und fragen (ADR schreiben, nicht selbst entscheiden)
+
+Bei diesen Themen ein kurzes ADR in `docs/adr/` anlegen (Kontext, Optionen, Empfehlung) und auf Philipps Freigabe warten:
+
+- Änderungen an den Architekturregeln oben, Engine-Version, neue Addons oder Plugins
+- Format und Versionierung von Spielständen
+- Bildschirmausrichtung, Kartengrößen, Steuerung im Gefecht
+- Kampfformel, Wirtschaftswerte, Siegbedingungen
+- Alles, wo das Konzept offen ist (Konzeptpunkte 12–15: Fernwaffen auf der Karte, Moral-Faktoren, Aufstände)
+- Bezahlmodell, In-App-Käufe, Analytics, Netzwerkzugriff
+
+Bei reinen Implementierungsdetails innerhalb dieser Regeln selbst entscheiden.
+
+### Verboten
+
+- Android- oder iOS-exklusive Plugins (alles muss auf allen Zielplattformen laufen)
+- Keystores, Passwörter, API-Schlüssel committen
+- Ordner `.godot/` committen (Cache). `.uid`- und `.import`-Dateien dagegen **mit** committen.
+- Tests deaktivieren oder abschwächen, damit die CI grün wird
+
+---
+
+## Glossar (einheitliche Bezeichner)
+
+| Deutsch | Code |
+| --- | --- |
+| Weltkarte | `world_map` |
+| Gefecht / Gefechtsansicht | `battle` / `battle_view` |
+| Armee (Gruppe auf einem Tile) | `Army` |
+| Truppe (einzelne Einheit) | `Unit` |
+| Stadt / Moral / Miliz | `City` / `morale` / `militia` |
+| Rohstoff | `ResourceType` (nicht mit Godot-`Resource` verwechseln) |
+| Epoche / Entwicklungsbaum | `Era` / `tech_tree` |
+| Weg | `Road` |
+| Auto-Resolve | `auto_resolve` |
+| Fernwaffe | `ranged_strike` |
+| Diplomatie, Bündnis, Durchmarschrecht | `diplomacy`, `Alliance`, `passage_rights` |
