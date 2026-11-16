@@ -5,8 +5,11 @@ extends Node3D
 ## Reads the state only (CLAUDE.md rule 2).
 
 const MOVE_SECONDS: float = 0.25
-## Time per tile when a figure walks its route, so long moves read as steps, not a glide.
-const STEP_SECONDS: float = 0.18
+## Walk timing: each tile takes STEP_SECONDS until the whole walk would exceed
+## MAX_WALK_SECONDS; longer walks then speed up instead of taking longer. So 1 tile = 0.25 s,
+## 2 tiles = 0.5 s, and anything from 3 tiles on (e.g. a long road trip) = 0.6 s.
+const STEP_SECONDS: float = 0.25
+const MAX_WALK_SECONDS: float = 0.6
 
 var _layout: HexLayout
 var _visuals: ArmyVisualSet
@@ -49,8 +52,9 @@ func walk(army_id: int, route: Array[Vector2i]) -> void:
 		figure_node.position = _layout.to_world(route.back())
 		return
 	var tween: Tween = create_tween()
+	var per_step: float = walk_duration(route.size() - 1) / (route.size() - 1)
 	for i: int in range(1, route.size()):
-		tween.tween_property(figure_node, "position", _layout.to_world(route[i]), STEP_SECONDS)
+		tween.tween_property(figure_node, "position", _layout.to_world(route[i]), per_step)
 	_walking[army_id] = tween
 	tween.finished.connect(func() -> void: _walking.erase(army_id))
 
@@ -62,6 +66,11 @@ func apply_visibility(state: GameState, viewer_id: int, visible: Dictionary[Vect
 		var figure_node: MeshInstance3D = _figures.get(army.id)
 		if figure_node != null:
 			figure_node.visible = army.owner_id == viewer_id or visible.has(army.hex)
+
+
+## Total duration of a walk over `steps` tiles: proportional at first, then capped.
+static func walk_duration(steps: int) -> float:
+	return minf(steps * STEP_SECONDS, MAX_WALK_SECONDS)
 
 
 func is_walking(army_id: int) -> bool:
