@@ -23,6 +23,7 @@ var _climate: PackedByteArray = []
 var _relief: PackedByteArray = []
 var _forest: PackedByteArray = []
 var _rivers: PackedByteArray = []
+var _roads: PackedByteArray = []
 
 
 ## A map of open water (the catalog's default climate) and flat relief everywhere.
@@ -38,6 +39,7 @@ static func create(map_radius: int, terrain: TerrainCatalog) -> HexMap:
 	map._relief.fill(terrain.relief_index(terrain.flat_relief_id))
 	map._forest.resize(count)
 	map._rivers.resize(count)
+	map._roads.resize(count)
 	return map
 
 
@@ -89,6 +91,14 @@ func set_forest(hex: Vector2i, forested: bool) -> void:
 	_forest[index_of(hex)] = 1 if forested else 0
 
 
+func has_road(hex: Vector2i) -> bool:
+	return _roads[index_of(hex)] != 0
+
+
+func set_road(hex: Vector2i, present: bool) -> void:
+	_roads[index_of(hex)] = 1 if present else 0
+
+
 ## True if a river runs along the edge between the two neighbouring tiles.
 func has_river(a: Vector2i, b: Vector2i) -> bool:
 	var edge: Vector2i = _edge_owner_and_bit(a, b)
@@ -119,6 +129,9 @@ func land_move_cost(from: Vector2i, to: Vector2i, can_enter_mountains: bool) -> 
 		return HexPathfinder.IMPASSABLE
 	if relief.requires_mountain_ability and not can_enter_mountains:
 		return HexPathfinder.IMPASSABLE
+	# Checked after passability: a road speeds movement up but never opens blocked terrain.
+	if contains(from) and has_road(from) and has_road(to):
+		return catalog.road_move_cost
 	var cost: int = climate.move_cost + relief.extra_move_cost
 	if has_forest(to):
 		cost += catalog.forest_extra_move_cost
@@ -144,6 +157,7 @@ func to_dict() -> Dictionary:
 		"relief": Array(_relief),
 		"forest": Array(_forest),
 		"rivers": Array(_rivers),
+		"roads": Array(_roads),
 	}
 
 
@@ -169,6 +183,7 @@ static func is_valid_dict(data: Dictionary, terrain: TerrainCatalog) -> bool:
 		and DictCheck.has_int_array(data, "relief", count, 0, relief_ids.size() - 1)
 		and DictCheck.has_int_array(data, "forest", count, 0, 1)
 		and DictCheck.has_int_array(data, "rivers", count, 0, (1 << OWNED_EDGE_DIRECTIONS) - 1)
+		and DictCheck.has_int_array(data, "roads", count, 0, 1)
 	)
 
 
@@ -181,11 +196,13 @@ static func from_dict(data: Dictionary, terrain: TerrainCatalog) -> HexMap:
 	var relief: Array = data["relief"]
 	var forest: Array = data["forest"]
 	var rivers: Array = data["rivers"]
+	var roads: Array = data["roads"]
 	for i: int in map.tile_count():
 		map._climate[i] = climate_remap[int(climate[i])]
 		map._relief[i] = relief_remap[int(relief[i])]
 		map._forest[i] = int(forest[i])
 		map._rivers[i] = int(rivers[i])
+		map._roads[i] = int(roads[i])
 	return map
 
 

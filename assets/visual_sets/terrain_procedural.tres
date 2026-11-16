@@ -21,3 +21,4 @@ river_color = Color(0.23921569, 0.56078434, 0.8784314, 1)
 base_color = Color(0.0745098, 0.1764706, 0.3137255, 1)
 cloud_top = 1.2
 cloud_color = Color(0.86, 0.89, 0.93, 1)
+road_width = 0.22

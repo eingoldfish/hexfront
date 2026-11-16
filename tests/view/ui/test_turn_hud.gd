@@ -44,3 +44,13 @@ func test_pressing_emits_signal_only() -> void:
 func test_hud_does_not_block_map_input_outside_its_panel() -> void:
 	assert_eq(_hud.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq((_hud.get_node("Margin") as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+
+func test_build_road_button_only_when_available() -> void:
+	assert_false(_hud.is_build_road_available())
+	_hud.set_build_road_available(true)
+	assert_true(_hud.is_build_road_available())
+	assert_true((_hud.get_node("%BuildRoadButton") as Button).custom_minimum_size.y >= MIN_TOUCH_HEIGHT)
+	watch_signals(_hud)
+	(_hud.get_node("%BuildRoadButton") as Button).pressed.emit()
+	assert_signal_emitted(_hud, "build_road_pressed")

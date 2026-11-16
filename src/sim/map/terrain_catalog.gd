@@ -16,6 +16,9 @@ const DEFAULT_PATH: String = "res://data/terrain/terrain_catalog.tres"
 @export var flat_relief_id: StringName = &""
 @export var forest_extra_move_cost: int = 0
 @export var river_crossing_extra_cost: int = 0
+## Cost of a step from one road tile onto a neighbouring road tile, instead of the terrain
+## costs (ADR 0008). Roads never make impassable tiles passable.
+@export var road_move_cost: int = 0
 
 
 static func load_default() -> TerrainCatalog:
