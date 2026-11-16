@@ -9,6 +9,8 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0002](0002-simulation-und-commands.md) | Simulation getrennt von Darstellung, Command-System | Angenommen |
 | [0003](0003-spielstand-format.md) | Format und Versionierung der Spielstände | Angenommen |
 | [0004](0004-android-plattformvorgaben.md) | Android-Plattformvorgaben | Angenommen |
+| [0005](0005-kartenform-groessen-gelaende.md) | Kartenform, Kartengrößen und Gelände | Angenommen |
+| [0006](0006-art-stil-und-modelle.md) | Art-Stil, Herkunft der 3D-Modelle und Kartenansicht | Angenommen |
 
 ## Vorlage
 

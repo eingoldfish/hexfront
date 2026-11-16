@@ -5,7 +5,7 @@ Gefechte wechseln in eine hineingezoomte Echtzeit-Ansicht mit Pause (Vorbild Thr
 Epochen vom Ersten Weltkrieg bis in eine fiktive Zukunft. Keine Story, offline gegen Bots.
 
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
-- **Aktuelle Phase: 0 – Fundament** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- **Aktuelle Phase: 1 – Weltkarte spielbar** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
 
 Rollen: Claude Code ist Hauptentwickler. Philipp prüft PRs und entscheidet über Architektur und Spieldesign.
