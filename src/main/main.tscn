@@ -7,6 +7,11 @@
 [ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
 [ext_resource type="Script" path="res://src/view/world/world_input.gd" id="6_input"]
 [ext_resource type="PackedScene" path="res://src/view/ui/debug_overlay.tscn" id="7_overlay"]
+[ext_resource type="Resource" path="res://assets/visual_sets/armies_procedural.tres" id="8_army_visuals"]
+[ext_resource type="Script" path="res://src/view/world/armies_view.gd" id="9_armies"]
+[ext_resource type="Script" path="res://src/view/world/hex_highlight.gd" id="10_highlight"]
+[ext_resource type="Script" path="res://src/view/world/world_interaction.gd" id="11_interaction"]
+[ext_resource type="PackedScene" path="res://src/view/ui/turn_hud.tscn" id="12_hud"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -18,6 +23,7 @@ ambient_light_energy = 0.55
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 terrain_visuals = ExtResource("2_visuals")
+army_visuals = ExtResource("8_army_visuals")
 map_size = ExtResource("3_size")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -31,6 +37,14 @@ light_energy = 0.9
 unique_name_in_owner = true
 script = ExtResource("4_world")
 
+[node name="Highlight" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("10_highlight")
+
+[node name="Armies" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_armies")
+
 [node name="WorldCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
 current = true
@@ -39,6 +53,16 @@ script = ExtResource("5_camera")
 [node name="WorldInput" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("6_input")
+
+[node name="WorldInteraction" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11_interaction")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="TurnHud" parent="Ui" instance=ExtResource("12_hud")]
+unique_name_in_owner = true
 
 [node name="DebugOverlay" parent="." instance=ExtResource("7_overlay")]
 unique_name_in_owner = true

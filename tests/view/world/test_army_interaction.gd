@@ -1,0 +1,113 @@
+extends GutTest
+## Selection, highlights, moves and figures on a hand-made grassland map.
+
+const RADIUS: int = 6
+const HUMAN: int = 1
+const BOT: int = 2
+
+var _session: GameSession
+var _visuals: ArmyVisualSet
+var _layout: HexLayout = HexLayout.new()
+var _highlight: HexHighlight
+var _interaction: WorldInteraction
+var _armies_view: ArmiesView
+var _mine: Army
+var _theirs: Army
+
+
+func before_each() -> void:
+	var state: GameState = GameState.new()
+	state.players = [PlayerState.create(HUMAN, "Player", false), PlayerState.create(BOT, "Bot", true)] as Array[PlayerState]
+	state.map = HexMap.create(RADIUS, TerrainCatalog.load_default())
+	for hex: Vector2i in state.map.all_hexes():
+		state.map.set_climate(hex, &"grassland")
+	_mine = state.add_army(HUMAN, Vector2i.ZERO, [&"infantry"] as Array[StringName])
+	_theirs = state.add_army(BOT, Vector2i(-3, 0), [&"infantry"] as Array[StringName])
+	_session = GameSession.from_state(state)
+	_visuals = load("res://assets/visual_sets/armies_procedural.tres")
+	_highlight = HexHighlight.new()
+	add_child_autofree(_highlight)
+	_highlight.setup(_layout, _visuals.highlight_mesh())
+	_interaction = WorldInteraction.new()
+	add_child_autofree(_interaction)
+	_interaction.setup(_session, _highlight, _visuals, HUMAN)
+	_armies_view = ArmiesView.new()
+	add_child_autofree(_armies_view)
+	_armies_view.setup(_layout, _visuals)
+	_armies_view.sync(_session.state, false)
+
+
+func test_tapping_own_army_selects_it_and_lights_reachable_tiles() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_interaction.selected_army_id(), _mine.id)
+	var shown: Dictionary[Vector2i, Color] = _highlight.shown()
+	var reachable: Dictionary[Vector2i, int] = ArmyMovement.reachable(_session.state, _mine)
+	assert_eq(shown.size(), reachable.size() + 1, "reachable tiles plus the army's own tile")
+	assert_eq(shown[_mine.hex], _visuals.selected_color())
+	for hex: Vector2i in reachable:
+		assert_eq(shown[hex], _visuals.reachable_color())
+
+
+func test_tapping_a_lit_tile_moves_via_command() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	var target: Vector2i = Vector2i(2, 0)
+	_interaction.on_hex_tapped(target)
+	assert_eq(_mine.hex, target)
+	assert_eq(_session.get_history().size(), 1)
+	assert_true(_session.get_history()[0] is MoveArmyCommand, "the view changes the game only by command")
+
+
+func test_tapping_an_unreachable_tile_deselects_without_moving() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(Vector2i(5, 0))
+	assert_eq(_mine.hex, Vector2i.ZERO)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+	assert_eq(_highlight.shown().size(), 0)
+
+
+func test_enemy_armies_cannot_be_selected() -> void:
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+
+
+func test_nothing_happens_outside_the_humans_turn() -> void:
+	_session.submit(EndTurnCommand.create(HUMAN))
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+	assert_eq(_highlight.shown().size(), 0)
+
+
+func test_highlights_shrink_after_moving() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	var before: int = _highlight.shown().size()
+	_interaction.on_hex_tapped(Vector2i(1, 0))
+	_interaction.refresh()
+	assert_lt(_highlight.shown().size(), before, "fewer movement points left")
+
+
+func test_figures_follow_the_state() -> void:
+	assert_eq(_armies_view.figure(_mine.id).position, _layout.to_world(_mine.hex))
+	_session.submit(MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(1, 0)))
+	_armies_view.sync(_session.state, false)
+	assert_eq(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(1, 0)))
+	_session.state.armies.erase(_theirs)
+	_armies_view.sync(_session.state, false)
+	await wait_frames(1)
+	assert_null(_armies_view.figure(_theirs.id), "removed armies lose their figure")
+
+
+func test_players_get_different_army_colours() -> void:
+	var red: StandardMaterial3D = _visuals.army_material(0)
+	var blue: StandardMaterial3D = _visuals.army_material(1)
+	assert_ne(red.albedo_color, blue.albedo_color)
+	assert_same(_visuals.army_material(0), red, "materials are cached per player")
+
+
+func test_army_and_highlight_meshes_face_outward_for_godot() -> void:
+	for mesh: Mesh in [_visuals.army_mesh(), _visuals.highlight_mesh()]:
+		var arrays: Array = mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i: int in range(0, vertices.size(), 3):
+			var winding: Vector3 = (vertices[i + 1] - vertices[i]).cross(vertices[i + 2] - vertices[i])
+			assert_true(winding.dot(normals[i]) <= 0.0, "triangle %d wound the wrong way" % (i / 3))
