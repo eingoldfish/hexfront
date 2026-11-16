@@ -20,6 +20,15 @@ func to_dict() -> Dictionary:
 	return {"id": id, "display_name": display_name, "is_bot": is_bot}
 
 
+static func is_valid_dict(data: Dictionary) -> bool:
+	return (
+		DictCheck.has_int(data, "id", 0, DictCheck.MAX_SAFE_JSON_INT)
+		and DictCheck.has_type(data, "display_name", TYPE_STRING)
+		and DictCheck.has_type(data, "is_bot", TYPE_BOOL)
+	)
+
+
+## Expects data that passed is_valid_dict().
 static func from_dict(data: Dictionary) -> PlayerState:
 	# int() because JSON hands every number back as float (ADR 0003).
 	return create(int(data["id"]), String(data["display_name"]), bool(data["is_bot"]))
