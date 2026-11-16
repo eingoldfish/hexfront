@@ -29,3 +29,9 @@ func test_starting_army_is_known_and_within_limit() -> void:
 	assert_true(_rules.starting_units.size() <= _rules.max_units_per_army)
 	for type_id: StringName in _rules.starting_units:
 		assert_not_null(_catalog.find(type_id), "unknown starting unit %s" % type_id)
+
+
+func test_starting_army_cannot_climb_mountains() -> void:
+	# Mountain units come with the tech tree (Phase 3), not at the start.
+	for type_id: StringName in _rules.starting_units:
+		assert_false(_catalog.find(type_id).can_enter_mountains, "%s can climb" % type_id)

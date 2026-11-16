@@ -1,0 +1,66 @@
+class_name ProceduralArmyVisualSet
+extends ArmyVisualSet
+## Placeholder armies built in code: a small base with three pawns, tinted in the player's
+## colour. Final models are decided after the battle prototype in Phase 2 (ADR 0006).
+
+@export var player_colors: Array[Color] = []
+@export var hex_size: float = 1.0
+## Size of the pawns relative to the hex; the base always fits inside the tile.
+@export var figure_scale: float = 1.0
+## Vertex colours; the material multiplies them with the player's colour.
+@export var base_color: Color = Color(0.8, 0.8, 0.8)
+@export var pawn_color: Color = Color.WHITE
+@export var reachable_tint: Color = Color(1, 1, 1, 0.35)
+@export var selected_tint: Color = Color(1, 0.85, 0.2, 0.6)
+
+var _army_mesh: Mesh
+var _highlight_mesh: Mesh
+var _materials: Dictionary[int, Material] = {}
+var _highlight_material: StandardMaterial3D
+
+
+func army_mesh() -> Mesh:
+	if _army_mesh == null:
+		var s: float = hex_size
+		var offsets: Array[Vector3] = [Vector3(-0.2 * s, 0, 0.1 * s), Vector3(0.2 * s, 0, 0.1 * s), Vector3(0, 0, -0.2 * s)]
+		_army_mesh = LowPolyMeshes.army_token(0.55 * s, offsets, s * figure_scale, base_color, pawn_color)
+	return _army_mesh
+
+
+func army_material(player_index: int) -> Material:
+	if not _materials.has(player_index):
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		material.albedo_color = _player_color(player_index)
+		material.roughness = 1.0
+		_materials[player_index] = material
+	return _materials[player_index]
+
+
+func highlight_mesh() -> Mesh:
+	if _highlight_mesh == null:
+		_highlight_material = StandardMaterial3D.new()
+		_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_highlight_material.vertex_color_use_as_albedo = true
+		_highlight_material.vertex_color_is_srgb = true
+		var mesh: ArrayMesh = LowPolyMeshes.hex_prism(hex_size * 0.9, 0.01, Color.WHITE)
+		mesh.surface_set_material(0, _highlight_material)
+		_highlight_mesh = mesh
+	return _highlight_mesh
+
+
+func reachable_color() -> Color:
+	return reachable_tint
+
+
+func selected_color() -> Color:
+	return selected_tint
+
+
+## Colours repeat if there are more players than colours, so nobody is ever left without one.
+func _player_color(player_index: int) -> Color:
+	if player_colors.is_empty():
+		return Color.WHITE
+	return player_colors[player_index % player_colors.size()]

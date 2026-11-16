@@ -35,6 +35,12 @@ func configure(world_radius: float) -> void:
 	_apply()
 
 
+## Centres the view on a ground point (kept inside the map).
+func focus_on(point: Vector3) -> void:
+	focus = Vector3(point.x, 0.0, point.z)
+	_apply()
+
+
 func max_view_size() -> float:
 	return _max_view_size
 

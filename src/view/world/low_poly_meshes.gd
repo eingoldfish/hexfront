@@ -55,6 +55,26 @@ static func tree_group(
 	return st.commit()
 
 
+## Placeholder army figure: a flat hexagonal base with pawns (cone body, small head) on it.
+static func army_token(
+	base_radius: float, offsets: Array[Vector3], scale: float, base_color: Color, pawn_color: Color
+) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var base_height: float = 0.06 * scale
+	for i: int in HEX_SIDES:
+		var a: Vector3 = _hex_corner(base_radius, i) + Vector3(0, base_height, 0)
+		var b: Vector3 = _hex_corner(base_radius, (i + 1) % HEX_SIDES) + Vector3(0, base_height, 0)
+		_triangle(st, Vector3(0, base_height, 0), b, a, base_color)
+		_quad(st, a, b, Vector3(b.x, 0, b.z), Vector3(a.x, 0, a.z), base_color.darkened(0.3))
+	for offset: Vector3 in offsets:
+		var foot: Vector3 = offset + Vector3(0, base_height, 0)
+		var body_height: float = 0.32 * scale
+		_add_cone(st, foot, 0.11 * scale, body_height, 6, pawn_color, pawn_color, 1.0)
+		var head: Vector3 = foot + Vector3(0, body_height * 0.85, 0)
+		_add_cone(st, head, 0.08 * scale, 0.14 * scale, 5, pawn_color, pawn_color, 1.0)
+	return st.commit()
+
+
 ## A flat strip along local X, centred at the origin; used for river segments on tile edges.
 static func strip(length: float, width: float, height: float, color: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()

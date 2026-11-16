@@ -1,0 +1,72 @@
+class_name WorldInteraction
+extends Node
+## Turns hex taps of the local human player into army selection and move commands.
+##
+## Tap an own army to select it: the tiles it can reach light up. Tap a lit tile to move
+## there. Tap anything else to deselect. The game only changes through commands submitted to
+## the session (CLAUDE.md rules 2 and 3); reachability comes from ArmyMovement, the same rules
+## the move command validates with, so a highlighted tile is always a legal move.
+
+signal selection_changed(army_id: int)
+
+const NO_ARMY: int = -1
+
+var _session: GameSession
+var _highlight: HexHighlight
+var _visuals: ArmyVisualSet
+var _human_id: int = 0
+var _selected_id: int = NO_ARMY
+
+
+func setup(session: GameSession, highlight: HexHighlight, visuals: ArmyVisualSet, human_player_id: int) -> void:
+	_session = session
+	_highlight = highlight
+	_visuals = visuals
+	_human_id = human_player_id
+
+
+func selected_army_id() -> int:
+	return _selected_id
+
+
+func on_hex_tapped(hex: Vector2i) -> void:
+	if not _is_human_turn():
+		_select(NO_ARMY)
+		return
+	var state: GameState = _session.state
+	var tapped: Army = state.army_at(hex)
+	if tapped != null and tapped.owner_id == _human_id:
+		_select(tapped.id)
+		return
+	var selected: Army = state.find_army(_selected_id)
+	if selected != null and ArmyMovement.can_reach(state, selected, hex):
+		_session.submit(MoveArmyCommand.create(_human_id, selected.id, hex))
+		refresh()
+		return
+	_select(NO_ARMY)
+
+
+## Redraws the highlights for the current selection; call after every applied command.
+func refresh() -> void:
+	var selected: Army = _session.state.find_army(_selected_id)
+	if selected == null or not _is_human_turn():
+		_highlight.clear()
+		return
+	var colored: Dictionary[Vector2i, Color] = {}
+	for hex: Vector2i in ArmyMovement.reachable(_session.state, selected):
+		colored[hex] = _visuals.reachable_color()
+	colored[selected.hex] = _visuals.selected_color()
+	_highlight.show_hexes(colored)
+
+
+func _select(army_id: int) -> void:
+	var changed: bool = army_id != _selected_id
+	_selected_id = army_id
+	refresh()
+	if changed:
+		selection_changed.emit(army_id)
+
+
+func _is_human_turn() -> bool:
+	var state: GameState = _session.state
+	return not state.players.is_empty() and state.current_player().id == _human_id
