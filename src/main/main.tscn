@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/view/ui/debug_overlay.tscn" id="1_overlay"]
+
 [node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -28,3 +30,5 @@ theme_override_font_sizes/font_size = 64
 text = "Hexfront"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="DebugOverlay" parent="." instance=ExtResource("1_overlay")]
