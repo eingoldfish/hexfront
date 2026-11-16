@@ -1,34 +1,44 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://src/view/ui/debug_overlay.tscn" id="1_overlay"]
+[ext_resource type="Script" path="res://src/main/main.gd" id="1_main"]
+[ext_resource type="Resource" path="res://assets/visual_sets/terrain_procedural.tres" id="2_visuals"]
+[ext_resource type="Resource" path="res://data/map_sizes/medium.tres" id="3_size"]
+[ext_resource type="Script" path="res://src/view/world/world_map_view.gd" id="4_world"]
+[ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://src/view/world/world_input.gd" id="6_input"]
+[ext_resource type="PackedScene" path="res://src/view/ui/debug_overlay.tscn" id="7_overlay"]
 
-[node name="Main" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 1
+background_color = Color(0.043, 0.063, 0.125, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.55
 
-[node name="Background" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.12, 0.16, 0.22, 1)
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+terrain_visuals = ExtResource("2_visuals")
+map_size = ExtResource("3_size")
 
-[node name="Title" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 64
-text = "Hexfront"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_world")
 
-[node name="DebugOverlay" parent="." instance=ExtResource("1_overlay")]
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+light_energy = 0.9
+
+[node name="WorldMap" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_world")
+
+[node name="WorldCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+script = ExtResource("5_camera")
+
+[node name="WorldInput" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_input")
+
+[node name="DebugOverlay" parent="." instance=ExtResource("7_overlay")]
+unique_name_in_owner = true

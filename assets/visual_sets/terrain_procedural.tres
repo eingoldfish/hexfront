@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ProceduralTerrainVisualSet" format=3]
+
+[ext_resource type="Script" path="res://src/view/world/procedural_terrain_visual_set.gd" id="1_1kdny"]
+
+[resource]
+script = ExtResource("1_1kdny")
+climate_colors = Dictionary[StringName, Color]({
+&"deep_ocean": Color(0.12156863, 0.30980393, 0.5411765, 1),
+&"desert": Color(0.9098039, 0.8235294, 0.5764706, 1),
+&"grassland": Color(0.4745098, 0.7411765, 0.32156864, 1),
+&"ice": Color(0.93333334, 0.9529412, 0.96862745, 1),
+&"plains": Color(0.7529412, 0.78431374, 0.41568628, 1),
+&"shallow_water": Color(0.24705882, 0.5764706, 0.8, 1),
+&"tundra": Color(0.61960787, 0.68235296, 0.5803922, 1)
+})
+rock_color = Color(0.54901963, 0.5294118, 0.5058824, 1)
+snow_color = Color(0.9607843, 0.96862745, 0.98039216, 1)
+crown_color = Color(0.18431373, 0.49019608, 0.23137255, 1)
+trunk_color = Color(0.41960785, 0.2901961, 0.16862746, 1)
+river_color = Color(0.23921569, 0.56078434, 0.8784314, 1)
+base_color = Color(0.0745098, 0.1764706, 0.3137255, 1)

@@ -1,0 +1,128 @@
+extends GutTest
+
+const WORLD_RADIUS: float = 20.0
+
+var _camera: WorldCamera
+var _input: WorldInput
+var _map: HexMap
+var _layout: HexLayout = HexLayout.new()
+
+
+func before_each() -> void:
+	_camera = WorldCamera.new()
+	add_child_autofree(_camera)
+	_camera.current = true
+	_camera.configure(WORLD_RADIUS)
+	_map = HexMap.create(10, TerrainCatalog.load_default())
+	_input = WorldInput.new()
+	add_child_autofree(_input)
+	_input.setup(_camera, _layout, _map)
+
+
+func _screen_center() -> Vector2:
+	return _camera.get_viewport().get_visible_rect().size * 0.5
+
+
+func _touch(index: int, position: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var event: InputEventScreenTouch = InputEventScreenTouch.new()
+	event.index = index
+	event.position = position
+	event.pressed = pressed
+	return event
+
+
+func _drag(index: int, position: Vector2, relative: Vector2) -> InputEventScreenDrag:
+	var event: InputEventScreenDrag = InputEventScreenDrag.new()
+	event.index = index
+	event.position = position
+	event.relative = relative
+	return event
+
+
+func test_camera_is_orthographic_and_tilted() -> void:
+	assert_eq(_camera.projection, Camera3D.PROJECTION_ORTHOGONAL)
+	assert_almost_eq(_camera.rotation_degrees.x, -_camera.pitch_degrees, 0.01)
+	assert_almost_eq(_camera.rotation_degrees.y, 0.0, 0.01)
+
+
+func test_screen_centre_looks_at_focus() -> void:
+	assert_almost_eq(_camera.ground_point_at(_screen_center()), _camera.focus, Vector3.ONE * 0.01)
+
+
+func test_zoom_is_clamped() -> void:
+	_camera.zoom_at(0.0001, _screen_center())
+	assert_almost_eq(_camera.size, _camera.min_view_size, 0.001)
+	_camera.zoom_at(10000.0, _screen_center())
+	assert_almost_eq(_camera.size, _camera.max_view_size(), 0.001)
+
+
+func test_zoom_keeps_point_under_finger() -> void:
+	var finger: Vector2 = _screen_center() + Vector2(120, -60)
+	var before: Vector3 = _camera.ground_point_at(finger)
+	_camera.zoom_at(0.7, finger)
+	assert_almost_eq(_camera.ground_point_at(finger), before, Vector3.ONE * 0.01)
+
+
+func test_pan_moves_ground_with_finger_and_stays_on_map() -> void:
+	var finger: Vector2 = _screen_center()
+	var under_finger: Vector3 = _camera.ground_point_at(finger)
+	_camera.pan_pixels(Vector2(50, 30))
+	# The ground point that was under the finger is now under the moved finger.
+	assert_almost_eq(_camera.ground_point_at(finger + Vector2(50, 30)), under_finger, Vector3.ONE * 0.01)
+	_camera.pan_pixels(Vector2(-1000000, 0))
+	assert_true(Vector2(_camera.focus.x, _camera.focus.z).length() <= WORLD_RADIUS + 0.001)
+
+
+func test_touch_tap_selects_hex_under_finger() -> void:
+	watch_signals(_input)
+	var point: Vector2 = _screen_center()
+	var expected: Vector2i = _layout.from_world(_camera.ground_point_at(point))
+	_input._unhandled_input(_touch(0, point, true))
+	_input._unhandled_input(_touch(0, point, false))
+	assert_signal_emitted_with_parameters(_input, "hex_tapped", [expected])
+
+
+func test_touch_drag_pans_and_is_no_tap() -> void:
+	watch_signals(_input)
+	var start: Vector2 = _screen_center()
+	var focus_before: Vector3 = _camera.focus
+	_input._unhandled_input(_touch(0, start, true))
+	_input._unhandled_input(_drag(0, start + Vector2(80, 0), Vector2(80, 0)))
+	_input._unhandled_input(_touch(0, start + Vector2(80, 0), false))
+	assert_lt(_camera.focus.x, focus_before.x, "dragging right moves the view left over the map")
+	assert_signal_not_emitted(_input, "hex_tapped")
+
+
+func test_pinch_zooms() -> void:
+	var center: Vector2 = _screen_center()
+	var size_before: float = _camera.size
+	_input._unhandled_input(_touch(0, center - Vector2(50, 0), true))
+	_input._unhandled_input(_touch(1, center + Vector2(50, 0), true))
+	_input._unhandled_input(_drag(1, center + Vector2(150, 0), Vector2(100, 0)))
+	assert_lt(_camera.size, size_before, "spreading two fingers zooms in")
+
+
+func test_emulated_mouse_from_touch_is_ignored() -> void:
+	var size_before: float = _camera.size
+	var wheel: InputEventMouseButton = InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = _screen_center()
+	wheel.device = InputEvent.DEVICE_ID_EMULATION
+	_input._unhandled_input(wheel)
+	assert_eq(_camera.size, size_before)
+	wheel.device = 0
+	_input._unhandled_input(wheel)
+	assert_lt(_camera.size, size_before, "a real mouse wheel zooms")
+
+
+func test_taps_off_the_map_are_ignored() -> void:
+	watch_signals(_input)
+	_camera.zoom_at(10000.0, _screen_center())
+	_input._unhandled_input(_touch(0, Vector2(2, 2), true))
+	_input._unhandled_input(_touch(0, Vector2(2, 2), false))
+	var hex: Vector2i = _input.hex_at(Vector2(2, 2))
+	if _map.contains(hex):
+		assert_signal_emitted(_input, "hex_tapped")
+	else:
+		assert_signal_not_emitted(_input, "hex_tapped")

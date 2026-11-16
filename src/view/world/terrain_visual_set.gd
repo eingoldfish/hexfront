@@ -1,0 +1,46 @@
+@abstract
+class_name TerrainVisualSet
+extends Resource
+## What the world map draws for each kind of terrain (ADR 0006).
+##
+## The world map only talks to this interface. The procedural set builds its meshes in code;
+## a later set with imported models (.glb) implements the same methods. Switching sets means
+## pointing the main scene at another .tres file; game logic and map code stay unchanged.
+##
+## All meshes share one material that uses vertex colours, and the map tints instances via
+## MultiMesh colours, so a whole layer is drawn in a single draw call.
+
+
+## The tile itself; its top face lies at y = 0.
+@abstract func tile_mesh() -> Mesh
+
+
+## Tint for a tile of this climate.
+@abstract func tile_color(climate_id: StringName) -> Color
+
+
+## Vertical offset of a tile, e.g. water lies a little lower than land.
+@abstract func tile_offset(climate: TerrainClimate) -> float
+
+
+## Decoration on top of a tile with this relief, or null (flat land has none).
+@abstract func relief_mesh(relief_id: StringName) -> Mesh
+
+
+## Tint for a relief decoration; hills take the colour of the ground they stand on.
+@abstract func relief_color(relief_id: StringName, climate_id: StringName) -> Color
+
+
+@abstract func forest_mesh() -> Mesh
+
+
+## One river segment, lying along local X and as long as a tile edge.
+@abstract func river_mesh() -> Mesh
+
+
+## The shared material for every mesh of this set.
+@abstract func material() -> Material
+
+
+## A flat hexagon under the whole map; it fills the gaps between tiles and the world's edge.
+@abstract func base_mesh(world_radius: float) -> Mesh
