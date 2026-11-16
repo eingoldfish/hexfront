@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UnitCatalog" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/unit_catalog.gd" id="1_ameqo"]
+[ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="2_pt4l4"]
+[ext_resource type="Resource" path="res://data/units/infantry.tres" id="3_wgato"]
+[ext_resource type="Resource" path="res://data/units/mountain_infantry.tres" id="4_dxv85"]
+
+[resource]
+script = ExtResource("1_ameqo")
+unit_types = Array[ExtResource("2_pt4l4")]([ExtResource("3_wgato"), ExtResource("4_dxv85")])

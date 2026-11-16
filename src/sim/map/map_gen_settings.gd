@@ -50,6 +50,12 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## Chance to swap grassland and plains, so climate zones have ragged edges.
 @export var climate_noise_percent: int = 0
 
+@export_group("Start positions")
+## Players start only on landmasses of at least this many passable tiles…
+@export var start_min_landmass_tiles: int = 0
+## …and on a tile with at least this many passable land neighbours, so nobody starts boxed in.
+@export var start_min_land_neighbors: int = 0
+
 @export_group("Terrain ids")
 @export var deep_water_id: StringName = &""
 @export var shallow_water_id: StringName = &""

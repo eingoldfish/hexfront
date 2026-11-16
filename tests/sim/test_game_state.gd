@@ -46,3 +46,25 @@ func test_json_roundtrip_preserves_everything() -> void:
 	assert_eq(restored.rng.next_u32(), state.rng.next_u32(), "rng must continue identically")
 	assert_typeof(restored.turn, TYPE_INT)
 	assert_typeof(restored.players[0].id, TYPE_INT)
+
+
+func test_new_game_gives_every_player_one_army_on_its_own_tile() -> void:
+	var state: GameState = GameState.new_game(SEED, _players(), 14)
+	assert_eq(state.armies.size(), 3)
+	var tiles: Dictionary[Vector2i, bool] = {}
+	for player: PlayerState in state.players:
+		var own: Array[Army] = state.armies_of(player.id)
+		assert_eq(own.size(), 1, "player %d" % player.id)
+		assert_eq(own[0].units.size(), ArmyRules.load_default().starting_units.size())
+		assert_true(state.map.contains(own[0].hex))
+		tiles[own[0].hex] = true
+	assert_eq(tiles.size(), 3)
+
+
+func test_army_lookup() -> void:
+	var state: GameState = GameState.new_game(SEED, _players(), 14)
+	var army: Army = state.armies[1]
+	assert_same(state.find_army(army.id), army)
+	assert_same(state.army_at(army.hex), army)
+	assert_null(state.find_army(999))
+	assert_eq(state.next_army_id, 4)

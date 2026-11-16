@@ -15,6 +15,11 @@ static func from_dict(data: Dictionary) -> Command:
 	match type:
 		EndTurnCommand.TYPE:
 			return EndTurnCommand.from_dict(data)
+		MoveArmyCommand.TYPE:
+			if MoveArmyCommand.is_valid_payload(data):
+				return MoveArmyCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 	push_error("CommandCodec: unknown command type '%s'" % type)
 	return null
 

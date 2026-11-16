@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ArmyRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/army_rules.gd" id="1_iib0j"]
+
+[resource]
+script = ExtResource("1_iib0j")
+max_units_per_army = 4
+starting_units = Array[StringName]([&"infantry", &"infantry", &"mountain_infantry"])
