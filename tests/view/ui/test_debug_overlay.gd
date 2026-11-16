@@ -1,5 +1,8 @@
 extends GutTest
 
+## Tiny map keeps these tests fast; the map itself is tested in tests/sim/map/.
+const MAP_RADIUS: int = 3
+
 const OVERLAY_SCENE: PackedScene = preload("res://src/view/ui/debug_overlay.tscn")
 const SCREEN: Vector2i = Vector2i(2400, 1080)
 
@@ -8,7 +11,7 @@ func _session() -> GameSession:
 	return GameSession.start(123456789, [
 		PlayerState.create(1, "Player", false),
 		PlayerState.create(2, "Bot A", true),
-	] as Array[PlayerState])
+	] as Array[PlayerState], MAP_RADIUS)
 
 
 func _overlay() -> DebugOverlay:

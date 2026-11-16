@@ -51,4 +51,11 @@ Spielstände könnten später auch geteilt werden, etwa für Fehlerberichte.
   - Ein Test lädt alle Beispiele mit der aktuellen Version.
   - Diese Dateien werden nie gelöscht.
 - Neue Felder im `GameState` brauchen einen Standardwert beim Laden oder eine Migration.
+
+## Nachtrag 2026-11-16: Version 1 bis zum ersten Release offen
+
+Entscheidung von Philipp beim Einbau der Weltkarte:
+
+- Solange kein Release veröffentlicht ist, darf das Format von `save_version` 1 direkt geändert werden. Dabei wird der Beispiel-Spielstand neu erzeugt.
+- Migrationen und die Regel „Beispieldateien nie löschen“ gelten ab der ersten Version, die Spieler erhalten. Das ist spätestens der interne Test in der Play Console (Phase 6).
 - Ein Spielstand mit höherer `save_version` als bekannt wird mit einer klaren Meldung abgelehnt und nicht halb geladen.

@@ -3,7 +3,7 @@ extends RefCounted
 ## The complete state of a match as plain data (ADR 0002).
 ##
 ## Changed only by Command.apply(), which GameSession calls. The view reads it and reacts to
-## GameSession signals; it never writes here. Map, armies, cities and research join in later
+## GameSession signals; it never writes here. Armies, cities and research join in later
 ## phases, each with its own to_dict()/from_dict() part.
 
 const FIRST_TURN: int = 1
@@ -12,12 +12,17 @@ var turn: int = FIRST_TURN
 var current_player_index: int = 0
 var players: Array[PlayerState] = []
 var rng: GameRng = GameRng.new()
+var map: HexMap
 
 
-static func new_game(seed_value: int, match_players: Array[PlayerState]) -> GameState:
+## A new match: the map is generated from the seed, so the same seed always gives the same world.
+static func new_game(seed_value: int, match_players: Array[PlayerState], map_radius: int) -> GameState:
 	var state: GameState = GameState.new()
 	state.players = match_players.duplicate()
 	state.rng = GameRng.new(seed_value)
+	state.map = MapGenerator.generate(
+		state.rng, map_radius, TerrainCatalog.load_default(), MapGenSettings.load_default()
+	)
 	return state
 
 
@@ -41,6 +46,7 @@ func to_dict() -> Dictionary:
 		"current_player_index": current_player_index,
 		"players": player_dicts,
 		"rng": rng.to_dict(),
+		"map": map.to_dict(),
 	}
 
 
@@ -56,7 +62,12 @@ static func is_valid_dict(data: Dictionary) -> bool:
 	var max_index: int = maxi(player_dicts.size() - 1, 0)
 	if not DictCheck.has_int(data, "current_player_index", 0, max_index):
 		return false
-	return DictCheck.has_type(data, "rng", TYPE_DICTIONARY) and GameRng.is_valid_dict(data["rng"])
+	if not DictCheck.has_type(data, "rng", TYPE_DICTIONARY) or not GameRng.is_valid_dict(data["rng"]):
+		return false
+	return (
+		DictCheck.has_type(data, "map", TYPE_DICTIONARY)
+		and HexMap.is_valid_dict(data["map"], TerrainCatalog.load_default())
+	)
 
 
 ## Expects data that passed is_valid_dict().
@@ -68,4 +79,5 @@ static func from_dict(data: Dictionary) -> GameState:
 	for player_data: Dictionary in player_dicts:
 		state.players.append(PlayerState.from_dict(player_data))
 	state.rng = GameRng.from_dict(data["rng"])
+	state.map = HexMap.from_dict(data["map"], TerrainCatalog.load_default())
 	return state

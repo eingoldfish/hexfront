@@ -1,6 +1,7 @@
 extends GutTest
 ## Every released save format keeps an example in tests/fixtures/saves/ (ADR 0003).
-## These files are never deleted or edited: they prove old saves still load after updates.
+## Once a version is released these files are never deleted or edited: they prove old saves
+## still load after updates. Until the first release, v1 may still change (ADR 0003 addendum).
 
 const FIXTURE_DIR: String = "res://tests/fixtures/saves"
 
@@ -37,6 +38,12 @@ func test_v1_content_is_restored_exactly() -> void:
 	assert_eq(state.rng.get_seed(), 9_000_000_000_000_000_123)
 	# The match must continue with exactly the random numbers it would have drawn.
 	assert_eq(state.rng.next_u32(), 3780178748)
+	assert_eq(state.map.radius, 6)
+	assert_eq(state.map.tile_count(), 127)
+	var land: int = state.map.all_hexes().filter(
+		func(hex: Vector2i) -> bool: return not state.map.get_climate(hex).is_water
+	).size()
+	assert_eq(land, 51)
 	assert_eq(result.save_version, 1)
 	assert_eq(result.game_version, "0.1.0")
 	assert_eq(result.saved_at_unix, 1795300000)

@@ -68,7 +68,7 @@ func _run() -> void:
 func _grow_plates() -> int:
 	var count: int = _map.tile_count()
 	@warning_ignore("integer_division")
-	var plate_count: int = maxi(2, count / maxi(1, _settings.tiles_per_plate))
+	var plate_count: int = clampi(count / maxi(1, _settings.tiles_per_plate), mini(2, count), count)
 	var order: Array = range(count)
 	_rng.shuffle(order)
 	var frontier: Array[int] = []

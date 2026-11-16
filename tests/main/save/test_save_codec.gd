@@ -1,5 +1,8 @@
 extends GutTest
 
+## Tiny map keeps these tests fast; the map itself is tested in tests/sim/map/.
+const MAP_RADIUS: int = 3
+
 var _session: GameSession
 
 
@@ -7,7 +10,7 @@ func before_each() -> void:
 	_session = GameSession.start(9_000_000_000_000_000_777, [
 		PlayerState.create(1, "Player", false),
 		PlayerState.create(2, "Bot", true),
-	] as Array[PlayerState])
+	] as Array[PlayerState], MAP_RADIUS)
 	_session.submit(EndTurnCommand.create(1))
 	_session.state.rng.next_u32()
 
@@ -50,7 +53,7 @@ func test_optional_command_log_replays_to_saved_state() -> void:
 	var session: GameSession = GameSession.start(5, [
 		PlayerState.create(1, "Player", false),
 		PlayerState.create(2, "Bot", true),
-	] as Array[PlayerState])
+	] as Array[PlayerState], MAP_RADIUS)
 	session.submit(EndTurnCommand.create(1))
 	session.submit(EndTurnCommand.create(2))
 	var data: Variant = _through_json(SaveCodec.encode(session, "1.2.3", 0, true))
@@ -89,6 +92,8 @@ func test_damaged_state_is_corrupt_and_never_half_loaded() -> void:
 		func(state: Dictionary) -> void: (state["rng"] as Dictionary)["state"] = [0, 0, 0, 0],
 		func(state: Dictionary) -> void: (state["rng"] as Dictionary)["stream"] = [1],
 		func(state: Dictionary) -> void: state["turn"] = 2.5,
+		func(state: Dictionary) -> void: state.erase("map"),
+		func(state: Dictionary) -> void: (state["map"] as Dictionary).erase("rivers"),
 	]
 	for i: int in damaged.size():
 		var data: Dictionary = _through_json(_encoded())

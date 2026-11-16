@@ -17,8 +17,8 @@ var _initial_state: Dictionary = {}
 var _history: Array[Command] = []
 
 
-static func start(seed_value: int, players: Array[PlayerState]) -> GameSession:
-	return from_state(GameState.new_game(seed_value, players))
+static func start(seed_value: int, players: Array[PlayerState], map_radius: int) -> GameSession:
+	return from_state(GameState.new_game(seed_value, players, map_radius))
 
 
 ## Continues from an existing state, e.g. a loaded save. History starts empty from here.

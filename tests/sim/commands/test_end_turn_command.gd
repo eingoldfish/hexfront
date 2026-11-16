@@ -1,5 +1,8 @@
 extends GutTest
 
+## Tiny map keeps these tests fast; the map itself is tested in tests/sim/map/.
+const MAP_RADIUS: int = 3
+
 var _state: GameState
 
 
@@ -7,7 +10,7 @@ func before_each() -> void:
 	_state = GameState.new_game(1, [
 		PlayerState.create(1, "Player", false),
 		PlayerState.create(2, "Bot", true),
-	] as Array[PlayerState])
+	] as Array[PlayerState], MAP_RADIUS)
 
 
 func test_only_current_player_may_end_turn() -> void:
@@ -17,7 +20,7 @@ func test_only_current_player_may_end_turn() -> void:
 
 
 func test_invalid_without_players() -> void:
-	var empty: GameState = GameState.new_game(1, [] as Array[PlayerState])
+	var empty: GameState = GameState.new_game(1, [] as Array[PlayerState], MAP_RADIUS)
 	assert_false(EndTurnCommand.create(1).validate(empty))
 
 

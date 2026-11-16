@@ -1,5 +1,8 @@
 extends GutTest
 
+## Tiny map keeps these tests fast; the map itself is tested in tests/sim/map/.
+const MAP_RADIUS: int = 3
+
 const SEED: int = 20261116
 
 var _session: GameSession
@@ -21,7 +24,7 @@ func _play_rounds(session: GameSession, rounds: int) -> void:
 
 
 func before_each() -> void:
-	_session = GameSession.start(SEED, _players())
+	_session = GameSession.start(SEED, _players(), MAP_RADIUS)
 
 
 func test_valid_command_is_applied_recorded_and_announced() -> void:
@@ -61,7 +64,7 @@ func test_initial_state_is_kept_after_play() -> void:
 
 
 func test_same_seed_and_commands_give_identical_state() -> void:
-	var other: GameSession = GameSession.start(SEED, _players())
+	var other: GameSession = GameSession.start(SEED, _players(), MAP_RADIUS)
 	_play_rounds(_session, 5)
 	_play_rounds(other, 5)
 	assert_eq(_session.state.to_dict(), other.state.to_dict())
