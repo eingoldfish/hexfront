@@ -13,6 +13,7 @@ const MAX_BOT_COMMANDS_PER_ROUND: int = 1000
 
 var session: GameSession
 var human_player_id: int = 0
+var _bots: Dictionary[int, ExplorerBot] = {}
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
@@ -28,6 +29,9 @@ var human_player_id: int = 0
 func _ready() -> void:
 	session = GameSession.start(_new_seed(), _placeholder_players(), map_size.radius)
 	human_player_id = _first_human(session.state)
+	for player: PlayerState in session.state.players:
+		if player.is_bot:
+			_bots[player.id] = ExplorerBot.new(player.id)
 	var map: HexMap = session.state.map
 	_world.show_map(map, terrain_visuals)
 	_armies.setup(_world.layout, army_visuals)
@@ -72,18 +76,17 @@ func _on_command_applied(command: Command) -> void:
 		_run_bots.call_deferred()
 
 
-## Lets every bot in a row take its turn until it is a human's turn again.
+## Lets every bot in a row take its turn, one command at a time, until a human is next.
 func _run_bots() -> void:
 	var budget: int = MAX_BOT_COMMANDS_PER_ROUND
 	while session.state.current_player().is_bot and budget > 0:
-		var bot_id: int = session.state.current_player().id
-		var commands: Array[Command] = PassiveBot.decide(session.state, bot_id)
-		if commands.is_empty():
-			push_error("Bot %d produced no command; stopping the bot loop." % bot_id)
+		var bot: ExplorerBot = _bots[session.state.current_player().id]
+		var command: Command = bot.next_command(session.state)
+		if command == null:
+			push_error("Bot %d produced no command; stopping the bot loop." % bot.player_id)
 			return
-		for command: Command in commands:
-			session.submit(command)
-			budget -= 1
+		session.submit(command)
+		budget -= 1
 
 
 func _refresh_build_road() -> void:
