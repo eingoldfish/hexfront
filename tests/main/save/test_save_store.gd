@@ -1,6 +1,9 @@
 extends GutTest
 ## Uses its own directory so the tests never touch real saves in user://saves.
 
+## Tiny map keeps these tests fast; the map itself is tested in tests/sim/map/.
+const MAP_RADIUS: int = 3
+
 const TEST_DIR: String = "user://gut_test_saves"
 
 var _store: SaveStore
@@ -22,7 +25,7 @@ func before_each() -> void:
 	_session = GameSession.start(42, [
 		PlayerState.create(1, "Player", false),
 		PlayerState.create(2, "Bot", true),
-	] as Array[PlayerState])
+	] as Array[PlayerState], MAP_RADIUS)
 	_session.submit(EndTurnCommand.create(1))
 
 

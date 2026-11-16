@@ -148,6 +148,13 @@ func test_rivers_run_between_land_tiles_and_exist() -> void:
 		assert_gt(river_edges, 0, "%s has no rivers" % _label(m))
 
 
+func test_tiny_maps_generate_without_errors() -> void:
+	# Tests use tiny maps for speed; the generator must cope with a single tile.
+	for radius: int in [0, 1, 2, 3]:
+		var map: HexMap = _generate(1, radius)
+		assert_eq(map.tile_count(), 3 * radius * (radius + 1) + 1)
+
+
 func test_large_map_generates_quickly() -> void:
 	var start: int = Time.get_ticks_msec()
 	_generate(99, 29)
