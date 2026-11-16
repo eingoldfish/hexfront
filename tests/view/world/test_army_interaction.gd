@@ -111,3 +111,25 @@ func test_army_and_highlight_meshes_face_outward_for_godot() -> void:
 		for i: int in range(0, vertices.size(), 3):
 			var winding: Vector3 = (vertices[i + 1] - vertices[i]).cross(vertices[i + 2] - vertices[i])
 			assert_true(winding.dot(normals[i]) <= 0.0, "triangle %d wound the wrong way" % (i / 3))
+
+
+func test_move_command_reports_its_route_tile_by_tile() -> void:
+	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
+	assert_true(_session.submit(command))
+	assert_eq(command.route.front(), Vector2i.ZERO)
+	assert_eq(command.route.back(), Vector2i(0, -2))
+	for i: int in range(1, command.route.size()):
+		assert_eq(HexMath.distance(command.route[i - 1], command.route[i]), 1, "route skips a tile")
+	assert_false(command.to_dict().has("route"), "the route is runtime info, not saved")
+
+
+func test_figure_walks_its_route_instead_of_jumping() -> void:
+	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
+	_session.submit(command)
+	_armies_view.walk(_mine.id, command.route)
+	_armies_view.sync(_session.state)
+	assert_true(_armies_view.is_walking(_mine.id))
+	assert_ne(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), "sync must not cut the walk short")
+	await wait_seconds(ArmiesView.STEP_SECONDS * command.route.size() + 0.2)
+	assert_false(_armies_view.is_walking(_mine.id))
+	assert_almost_eq(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), Vector3.ONE * 0.001)

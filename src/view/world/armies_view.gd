@@ -5,10 +5,13 @@ extends Node3D
 ## Reads the state only (CLAUDE.md rule 2).
 
 const MOVE_SECONDS: float = 0.25
+## Time per tile when a figure walks its route, so long moves read as steps, not a glide.
+const STEP_SECONDS: float = 0.18
 
 var _layout: HexLayout
 var _visuals: ArmyVisualSet
 var _figures: Dictionary[int, MeshInstance3D] = {}
+var _walking: Dictionary[int, Tween] = {}
 
 
 func setup(layout: HexLayout, visuals: ArmyVisualSet) -> void:
@@ -26,12 +29,34 @@ func sync(state: GameState, animate: bool = true) -> void:
 		if not _figures.has(army.id):
 			_figures[army.id] = _create_figure(army, _player_index(state, army.owner_id))
 			_figures[army.id].position = target
-		elif _figures[army.id].position != target:
+		elif _figures[army.id].position != target and not _walking.has(army.id):
 			_move(_figures[army.id], target, animate)
 	for army_id: int in _figures.keys():
 		if not alive.has(army_id):
 			_figures[army_id].queue_free()
 			_figures.erase(army_id)
+
+
+## Lets a figure walk its route tile by tile, from centre to centre (a zigzag on the hex grid
+## instead of a straight line across tile edges). `route` includes the start tile.
+func walk(army_id: int, route: Array[Vector2i]) -> void:
+	var figure_node: MeshInstance3D = _figures.get(army_id)
+	if figure_node == null or route.size() < 2:
+		return
+	if _walking.has(army_id):
+		_walking[army_id].kill()
+	if not is_inside_tree():
+		figure_node.position = _layout.to_world(route.back())
+		return
+	var tween: Tween = create_tween()
+	for i: int in range(1, route.size()):
+		tween.tween_property(figure_node, "position", _layout.to_world(route[i]), STEP_SECONDS)
+	_walking[army_id] = tween
+	tween.finished.connect(func() -> void: _walking.erase(army_id))
+
+
+func is_walking(army_id: int) -> bool:
+	return _walking.has(army_id)
 
 
 ## The figure of an army, or null. Used by tests and later by selection effects.

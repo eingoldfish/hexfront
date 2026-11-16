@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_iib0j")
 max_units_per_army = 4
-starting_units = Array[StringName]([&"infantry", &"infantry", &"mountain_infantry"])
+starting_units = Array[StringName]([&"infantry", &"infantry"])

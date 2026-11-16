@@ -47,7 +47,10 @@ func _on_end_turn_pressed() -> void:
 	session.submit(EndTurnCommand.create(human_player_id))
 
 
-func _on_command_applied(_command: Command) -> void:
+func _on_command_applied(command: Command) -> void:
+	if command is MoveArmyCommand:
+		var move: MoveArmyCommand = command
+		_armies.walk(move.army_id, move.route)
 	_armies.sync(session.state)
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)

@@ -8,6 +8,9 @@ const TYPE: StringName = &"move_army"
 
 var army_id: int = 0
 var target: Vector2i = Vector2i.ZERO
+## The tiles walked, start and target included; filled by apply(). Runtime information for the
+## view (it animates the walk tile by tile) and never serialised, so saves stay unchanged.
+var route: Array[Vector2i] = []
 
 
 static func create(issuing_player_id: int, moving_army_id: int, target_hex: Vector2i) -> MoveArmyCommand:
@@ -45,6 +48,8 @@ func validate(state: GameState) -> bool:
 
 func apply(state: GameState) -> void:
 	var army: Army = state.find_army(army_id)
+	var found: Dictionary = ArmyMovement.route(state, army, target)
+	route = found["path"]
 	army.movement_left = ArmyMovement.movement_after(state, army, target)
 	army.hex = target
 
