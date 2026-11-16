@@ -10,6 +10,7 @@ extends TerrainVisualSet
 @export var crown_color: Color = Color.DARK_GREEN
 @export var trunk_color: Color = Color.SADDLE_BROWN
 @export var river_color: Color = Color.ROYAL_BLUE
+@export var cloud_color: Color = Color(0.8, 0.83, 0.87)
 ## Colour of the ground under the tiles, visible in the thin gaps between them.
 @export var base_color: Color = Color.NAVY_BLUE
 ## Hills use the ground colour, slightly darker so they stand out.
@@ -30,6 +31,13 @@ extends TerrainVisualSet
 @export var river_width: float = 0.14
 ## How far below the tile tops the base plane lies.
 @export var base_depth: float = 0.2
+
+@export_group("Fog of war")
+## Top of the cloud layer; above the highest mountain so no peak pokes through.
+@export var cloud_top: float = 1.4
+## Clouds are a bit wider than tiles so neighbouring clouds close the gaps between them.
+@export var cloud_scale: float = 1.04
+@export_range(0.0, 1.0) var dimming: float = 0.45
 
 var _cache: Dictionary[StringName, Mesh] = {}
 var _material: StandardMaterial3D
@@ -88,6 +96,19 @@ func material() -> Material:
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 1.0
 	return _material
+
+
+func cloud_mesh() -> Mesh:
+	return _cached(&"cloud", func() -> Mesh:
+		return LowPolyMeshes.hex_prism(hex_size * cloud_scale, cloud_top + base_depth, cloud_color))
+
+
+func cloud_height() -> float:
+	return cloud_top
+
+
+func out_of_sight_dimming() -> float:
+	return dimming
 
 
 func base_mesh(world_radius: float) -> Mesh:

@@ -15,6 +15,8 @@ var rng: GameRng = GameRng.new()
 var map: HexMap
 var armies: Array[Army] = []
 var next_army_id: int = 1
+## Explored tiles per player id (ADR 0007). What is in sight right now is computed by FogOfWar.
+var explored: Dictionary[int, ExploredTiles] = {}
 
 
 ## A new match: map and start positions come from the seed, so the same seed always gives the
@@ -31,6 +33,9 @@ static func new_game(seed_value: int, match_players: Array[PlayerState], map_rad
 	var rules: ArmyRules = ArmyRules.load_default()
 	for i: int in starts.size():
 		state.add_army(state.players[i].id, starts[i], rules.starting_units)
+	for player: PlayerState in state.players:
+		state.explored[player.id] = ExploredTiles.create(state.map.tile_count())
+		FogOfWar.reveal_visible(state, player.id)
 	return state
 
 
@@ -88,7 +93,15 @@ func to_dict() -> Dictionary:
 		"map": map.to_dict(),
 		"armies": army_dicts,
 		"next_army_id": next_army_id,
+		"explored": _explored_to_dict(),
 	}
+
+
+func _explored_to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for player_id: int in explored:
+		result[str(player_id)] = explored[player_id].to_base64()
+	return result
 
 
 static func is_valid_dict(data: Dictionary) -> bool:
@@ -107,7 +120,24 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		return false
 	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], TerrainCatalog.load_default()):
 		return false
-	return _armies_are_valid(data)
+	return _armies_are_valid(data) and _explored_is_valid(data)
+
+
+## One explored bitmap per player, each as long as the map.
+static func _explored_is_valid(data: Dictionary) -> bool:
+	if not DictCheck.has_type(data, "explored", TYPE_DICTIONARY):
+		return false
+	var entries: Dictionary = data["explored"]
+	var radius: int = int((data["map"] as Dictionary)["radius"])
+	var tile_count: int = 3 * radius * (radius + 1) + 1
+	var player_dicts: Array = data["players"]
+	if entries.size() != player_dicts.size():
+		return false
+	for player_data: Dictionary in player_dicts:
+		var key: String = str(int(player_data["id"]))
+		if not DictCheck.has_type(entries, key, TYPE_STRING) or not ExploredTiles.is_valid_base64(entries[key], tile_count):
+			return false
+	return true
 
 
 ## Every army must be well-formed, belong to a player, stand on the map, have its own tile
@@ -152,4 +182,7 @@ static func from_dict(data: Dictionary) -> GameState:
 	for army_data: Dictionary in army_dicts:
 		state.armies.append(Army.from_dict(army_data))
 	state.next_army_id = int(data["next_army_id"])
+	var entries: Dictionary = data["explored"]
+	for key: String in entries:
+		state.explored[key.to_int()] = ExploredTiles.from_base64(entries[key], state.map.tile_count())
 	return state

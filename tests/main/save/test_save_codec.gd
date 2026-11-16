@@ -101,6 +101,9 @@ func test_damaged_state_is_corrupt_and_never_half_loaded() -> void:
 		func(state: Dictionary) -> void: (state["armies"][0] as Dictionary)["hex"] = [99, 0],
 		func(state: Dictionary) -> void: (state["armies"] as Array).append((state["armies"][0] as Dictionary).duplicate(true)),
 		func(state: Dictionary) -> void: state["next_army_id"] = 1,
+		func(state: Dictionary) -> void: state.erase("explored"),
+		func(state: Dictionary) -> void: (state["explored"] as Dictionary).erase("1"),
+		func(state: Dictionary) -> void: (state["explored"] as Dictionary)["1"] = "AAAA",
 	]
 	for i: int in damaged.size():
 		var data: Dictionary = _through_json(_encoded())

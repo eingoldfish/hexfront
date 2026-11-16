@@ -9,6 +9,8 @@ extends RefCounted
 ## - An army with full movement points may always step onto one passable neighbour, even if
 ##   that costs more than it has. Without this, mountains (cost 6) would be out of reach for
 ##   mountain units with 4 points; this way they cross them slowly, one tile per turn.
+## - The target must be explored by the army's owner (ADR 0007). Otherwise the move
+##   highlight would reveal what lies under the fog, and bots could aim at unknown land.
 
 
 ## Pathfinder step cost for this army in the current state.
@@ -34,6 +36,8 @@ static func route(state: GameState, army: Army, target: Vector2i) -> Dictionary:
 static func can_reach(state: GameState, army: Army, target: Vector2i) -> bool:
 	if target == army.hex or army.movement_left <= 0:
 		return false
+	if not FogOfWar.is_explored(state, army.owner_id, target):
+		return false
 	var found: Dictionary = route(state, army, target)
 	var path: Array[Vector2i] = found["path"]
 	if path.is_empty():
@@ -57,12 +61,13 @@ static func reachable(state: GameState, army: Army) -> Dictionary[Vector2i, int]
 		return result
 	var costs: Dictionary[Vector2i, int] = HexPathfinder.reachable(army.hex, army.movement_left, step_cost(state, army))
 	for hex: Vector2i in costs:
-		if hex != army.hex:
+		if hex != army.hex and FogOfWar.is_explored(state, army.owner_id, hex):
 			result[hex] = army.movement_left - costs[hex]
 	if army.has_full_movement(UnitCatalog.load_default()):
 		var cost_of: Callable = step_cost(state, army)
 		for n: Vector2i in HexMath.neighbors(army.hex):
-			if not result.has(n) and int(cost_of.call(army.hex, n)) >= 0:
+			var explored: bool = FogOfWar.is_explored(state, army.owner_id, n)
+			if explored and not result.has(n) and int(cost_of.call(army.hex, n)) >= 0:
 				result[n] = 0
 	return result
 

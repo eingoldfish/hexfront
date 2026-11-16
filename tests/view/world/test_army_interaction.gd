@@ -21,6 +21,9 @@ func before_each() -> void:
 	state.map = HexMap.create(RADIUS, TerrainCatalog.load_default())
 	for hex: Vector2i in state.map.all_hexes():
 		state.map.set_climate(hex, &"grassland")
+	# These tests are about selection and moves, not fog: both players know the whole map.
+	FogOfWar.reveal_all(state, HUMAN)
+	FogOfWar.reveal_all(state, BOT)
 	_mine = state.add_army(HUMAN, Vector2i.ZERO, [&"infantry"] as Array[StringName])
 	_theirs = state.add_army(BOT, Vector2i(-3, 0), [&"infantry"] as Array[StringName])
 	_session = GameSession.from_state(state)

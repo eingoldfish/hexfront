@@ -21,7 +21,11 @@ var _layer_data: Dictionary[StringName, LayerData] = {}
 class LayerData:
 	extends RefCounted
 	var transforms: Array[Transform3D] = []
+	## Colours currently drawn (after fog dimming).
 	var colors: PackedColorArray = []
+	## Undimmed colours and the tile each instance belongs to, for apply_visibility().
+	var base_colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 
 
 ## Rebuilds every layer for `map`. Called once per match, not per frame.
@@ -64,11 +68,13 @@ func _add_base(map: HexMap, visuals: TerrainVisualSet) -> void:
 func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		var climate: TerrainClimate = map.get_climate(hex)
 		transforms.append(Transform3D(Basis.IDENTITY, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
 		colors.append(visuals.tile_color(climate.id))
-	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors)
+		hexes.append(hex)
+	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors, hexes)
 
 
 func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) -> void:
@@ -77,27 +83,32 @@ func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) 
 		return
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		if map.get_relief(hex).id == relief_id and not map.get_climate(hex).is_water:
 			transforms.append(Transform3D(_turned(hex), _ground(hex)))
 			colors.append(visuals.relief_color(relief_id, map.get_climate(hex).id))
-	_add_layer(relief_id, mesh, transforms, colors)
+			hexes.append(hex)
+	_add_layer(relief_id, mesh, transforms, colors, hexes)
 
 
 func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		if map.has_forest(hex):
 			transforms.append(Transform3D(_turned(hex), _ground(hex)))
 			colors.append(Color.WHITE)
-	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors)
+			hexes.append(hex)
+	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors, hexes)
 
 
 ## One strip per river edge, lying on the shared edge of the two tiles.
 func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		for direction: int in HexMap.OWNED_EDGE_DIRECTIONS:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
@@ -111,10 +122,14 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 			# -across keeps the basis right-handed; a mirrored basis would flip the faces.
 			transforms.append(Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5))
 			colors.append(Color.WHITE)
-	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors)
+			hexes.append(hex)
+	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
 
 
-func _add_layer(layer_name: StringName, mesh: Mesh, transforms: Array[Transform3D], colors: PackedColorArray) -> void:
+func _add_layer(
+	layer_name: StringName, mesh: Mesh, transforms: Array[Transform3D], colors: PackedColorArray,
+	hexes: Array[Vector2i]
+) -> void:
 	var multimesh: MultiMesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -130,8 +145,24 @@ func _add_layer(layer_name: StringName, mesh: Mesh, transforms: Array[Transform3
 	_layers[layer_name] = instance
 	var data: LayerData = LayerData.new()
 	data.transforms = transforms
-	data.colors = colors
+	data.colors = colors.duplicate()
+	data.base_colors = colors
+	data.hexes = hexes
 	_layer_data[layer_name] = data
+
+
+## Darkens every instance on a tile that is not in `visible` (ADR 0007: explored but out of
+## sight). Only colours change, so this is cheap enough to run after every command.
+func apply_visibility(visible: Dictionary[Vector2i, bool], dimming: float) -> void:
+	var out_of_sight: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	for layer_name: StringName in _layer_data:
+		var data: LayerData = _layer_data[layer_name]
+		var multimesh: MultiMesh = _layers[layer_name].multimesh
+		for i: int in data.hexes.size():
+			var color: Color = data.base_colors[i] if visible.has(data.hexes[i]) else data.base_colors[i] * out_of_sight
+			if color != data.colors[i]:
+				data.colors[i] = color
+				multimesh.set_instance_color(i, color)
 
 
 func _ground(hex: Vector2i) -> Vector3:

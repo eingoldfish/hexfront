@@ -18,6 +18,9 @@ func before_each() -> void:
 	_state.map = HexMap.create(RADIUS, terrain)
 	for hex: Vector2i in _state.map.all_hexes():
 		_state.map.set_climate(hex, &"grassland")
+	# These tests are about movement, not fog: both players know the whole map.
+	FogOfWar.reveal_all(_state, 1)
+	FogOfWar.reveal_all(_state, 2)
 
 
 func _infantry_at(owner: int, hex: Vector2i) -> Army:
