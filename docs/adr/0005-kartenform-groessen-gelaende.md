@@ -1,0 +1,86 @@
+# ADR 0005 – Kartenform, Kartengrößen und Gelände
+
+- **Status:** Angenommen
+- **Datum:** 2026-11-16
+- **Entschieden von:** Philipp
+
+## Kontext
+
+Phase 1 baut die Weltkarte. Der Generator, die Darstellung, die Pfadsuche und später das
+Balancing hängen an drei Dingen: der Form der Karte, ihrer Größe und dem Gelände.
+Das Konzept verlangt eine endliche Welt mit festen Grenzen und eine erdähnliche Geologie
+(Kontinente, Gebirgsketten, Flüsse, Küsten, Klimazonen).
+
+## Entscheidung
+
+### Kartenform
+
+- Die Karte ist **ein großes Sechseck**: alle Felder mit Abstand ≤ R vom Mittelpunkt (0, 0).
+  - Sie ist dadurch symmetrisch.
+  - Kein Spieler startet in einer benachteiligten Ecke.
+- Hexfelder stehen **mit der Spitze nach oben** (pointy-top).
+- Die Karte läuft an den Rändern **nicht** um.
+- Ob ein Feld zur Karte gehört, ist ein einziger Vergleich: `HexMath.distance(ORIGIN, hex) <= radius`.
+
+### Kartengrößen
+
+Eine Karte mit Radius R hat 3·R·(R+1)+1 Felder. Die Startwerte sind:
+
+| Größe | Radius | Felder | Spieler |
+| --- | --- | --- | --- |
+| Klein | 14 | 631 | 2–3 |
+| Mittel | 21 | 1.387 | 3–5 |
+| Groß | 29 | 2.611 | 5–8 |
+
+- Die Größen liegen als Daten (`.tres`) in `data/` und lassen sich ohne Codeänderung anpassen.
+- „Klein“ ist die Testkarte für die Abnahme von Phase 3 (Partie gegen zwei Bots).
+
+### Wasser und Flüsse
+
+- **Wasserfelder** gibt es für Meere und Seen:
+  - *Tiefsee* auf offenem Meer
+  - *Flachwasser* an Küsten und als Binnensee
+- **Flüsse verlaufen an den Kanten** zwischen zwei Landfeldern, nicht als eigene Felder.
+  - Sie entspringen im Gebirge und fließen bergab ins Meer oder in einen See.
+  - Das Überqueren eines Flusses kostet zusätzliche Bewegung.
+  - Später geben Flüsse Verteidigern einen Bonus. Die Höhe legt das ADR zur Kampfformel (Phase 2) fest.
+  - Gespeichert werden Flüsse als Kanten. Die Pfadsuche rechnet ohnehin mit Kosten pro Schritt von Feld zu Feld und braucht dafür keine Änderung.
+
+### Gelände in drei Schichten
+
+Jedes Landfeld setzt sich aus drei unabhängigen Angaben zusammen:
+
+1. **Klima/Boden:**
+   - Grasland, Ebene, Wüste, Tundra, Eis
+   - Wasserfelder: Tiefsee, Flachwasser
+2. **Relief:** flach, Hügel, Gebirge, Hochgebirge
+3. **Bewuchs:** Wald ja/nein
+
+So entstehen auch bewaldete Hügel oder verschneite Gebirge, ohne dass jede Kombination eine eigene Geländeart braucht.
+
+**Relief und Bewegung:**
+
+| Relief | Landtruppen |
+| --- | --- |
+| flach | normal |
+| Hügel | langsamer |
+| Gebirge | **nur Truppen mit Gebirgsfähigkeit** (z. B. Gebirgsjäger), sehr langsam |
+| Hochgebirge | **unpassierbar** |
+
+- Die Gebirgsfähigkeit wird ein Merkmal der Truppenart in den Daten.
+- Die konkreten Bewegungskosten sind Startwerte in `data/terrain/` und frei änderbar.
+
+**Gebirgsketten** entstehen aus der Höhenkarte des Generators. Eine Kette besteht je nach Höhe aus
+
+- Hügeln, Gebirge und Hochgebirge (hohe Kette),
+- nur Hügeln und Gebirge (mittlere Kette) oder
+- nur Hügeln (Hügelland).
+
+Der Übergang ist immer gestaffelt: Hochgebirge grenzt nicht direkt an flaches Land, dazwischen liegen Gebirge und Hügel.
+
+## Folgen
+
+- `HexMap` in `src/sim/map/` speichert pro Feld Klima/Boden, Relief und Wald, dazu die Flusskanten.
+- Felder außerhalb des Radius gibt es nicht. Die Kostenfunktion der Pfadsuche liefert dort `IMPASSABLE`.
+- Kampf-Modifikatoren für Gelände folgen mit dem ADR zur Kampfformel in Phase 2.
+- Bewegungskosten werden ganze Zahlen (Regel 4 der CLAUDE.md). Feinere Abstufungen entstehen durch skalierte Werte, z. B. flach = 2 und Weg = 1.
