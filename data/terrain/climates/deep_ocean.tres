@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TerrainClimate" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_climate.gd" id="1_632fu"]
+
+[resource]
+script = ExtResource("1_632fu")
+id = &"deep_ocean"
+display_name = "Deep ocean"
+is_water = true

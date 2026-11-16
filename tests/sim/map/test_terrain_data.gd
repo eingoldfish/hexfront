@@ -1,0 +1,64 @@
+extends GutTest
+## Checks the content files in data/ against ADR 0005, so a slip in the editor shows up in CI.
+
+const MAP_SIZE_DIR: String = "res://data/map_sizes"
+
+var _catalog: TerrainCatalog
+
+
+func before_all() -> void:
+	_catalog = TerrainCatalog.load_default()
+
+
+func test_catalog_loads_with_unique_ids() -> void:
+	assert_not_null(_catalog)
+	var ids: Dictionary[StringName, bool] = {}
+	for climate: TerrainClimate in _catalog.climates:
+		assert_false(ids.has(climate.id), "duplicate id %s" % climate.id)
+		ids[climate.id] = true
+	for relief: TerrainRelief in _catalog.reliefs:
+		assert_false(ids.has(relief.id), "duplicate id %s" % relief.id)
+		ids[relief.id] = true
+
+
+func test_required_climates_exist() -> void:
+	for id: StringName in [&"deep_ocean", &"shallow_water", &"grassland", &"plains", &"desert", &"tundra", &"ice"]:
+		assert_gt(_catalog.climate_index(id), -1, "missing climate %s" % id)
+	assert_true(_catalog.climates[_catalog.climate_index(&"deep_ocean")].is_water)
+	assert_true(_catalog.climates[_catalog.climate_index(&"shallow_water")].is_water)
+
+
+func test_land_climates_cost_movement() -> void:
+	for climate: TerrainClimate in _catalog.climates:
+		if not climate.is_water:
+			assert_gt(climate.move_cost, 0, "%s must cost movement" % climate.id)
+
+
+func test_reliefs_follow_adr_0005() -> void:
+	var hills: TerrainRelief = _catalog.reliefs[_catalog.relief_index(&"hills")]
+	var mountains: TerrainRelief = _catalog.reliefs[_catalog.relief_index(&"mountains")]
+	var high: TerrainRelief = _catalog.reliefs[_catalog.relief_index(&"high_mountains")]
+	var flat: TerrainRelief = _catalog.reliefs[_catalog.relief_index(_catalog.flat_relief_id)]
+	assert_eq(flat.extra_move_cost, 0)
+	assert_false(flat.impassable or flat.requires_mountain_ability)
+	assert_gt(hills.extra_move_cost, 0, "hills are slower")
+	assert_false(hills.requires_mountain_ability)
+	assert_true(mountains.requires_mountain_ability, "mountains only for mountain units")
+	assert_gt(mountains.extra_move_cost, hills.extra_move_cost, "mountains are very slow")
+	assert_true(high.impassable, "high mountains are impassable")
+
+
+func test_defaults_point_to_existing_entries() -> void:
+	assert_true(_catalog.climates[_catalog.climate_index(_catalog.default_climate_id)].is_water)
+	assert_gt(_catalog.relief_index(_catalog.flat_relief_id), -1)
+	assert_gt(_catalog.forest_extra_move_cost, 0)
+	assert_gt(_catalog.river_crossing_extra_cost, 0)
+
+
+func test_map_sizes_match_adr_0005() -> void:
+	var expected: Dictionary[StringName, int] = {&"small": 631, &"medium": 1387, &"large": 2611}
+	for id: StringName in expected:
+		var preset: MapSizePreset = load(MAP_SIZE_DIR.path_join("%s.tres" % id))
+		assert_not_null(preset, "missing map size %s" % id)
+		assert_eq(preset.tile_count(), expected[id], String(id))
+		assert_true(preset.min_players >= 2 and preset.min_players <= preset.max_players, String(id))

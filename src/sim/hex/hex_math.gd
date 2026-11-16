@@ -27,6 +27,11 @@ static func opposite_direction(direction: int) -> int:
 	return (direction + 3) % DIRECTION_COUNT
 
 
+## Direction id from `from` to its neighbour `to`, or -1 if they are not adjacent.
+static func direction_to(from: Vector2i, to: Vector2i) -> int:
+	return DIRECTIONS.find(to - from)
+
+
 ## The six neighbours in direction order, so iteration is deterministic.
 static func neighbors(hex: Vector2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

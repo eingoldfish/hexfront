@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TerrainClimate" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_climate.gd" id="1_qcdif"]
+
+[resource]
+script = ExtResource("1_qcdif")
+id = &"plains"
+display_name = "Plains"
+move_cost = 2
