@@ -8,6 +8,8 @@ const LAYER_TILES: StringName = &"Tiles"
 const LAYER_FOREST: StringName = &"Forest"
 const LAYER_RIVERS: StringName = &"Rivers"
 const LAYER_BASE: StringName = &"Base"
+const LAYER_ROADS: StringName = &"Roads"
+const LAYER_ROAD_HUBS: StringName = &"RoadHubs"
 ## The base plate sits below the (slightly lowered) water tiles.
 const BASE_DROP: float = -0.12
 
@@ -37,6 +39,20 @@ func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 		_add_relief(map, visuals, relief.id)
 	_add_forest(map, visuals)
 	_add_rivers(map, visuals)
+	_add_roads(map, visuals)
+
+
+## Rebuilds only the road layers, e.g. after a road was built. The caller re-applies fog
+## dimming afterwards (new layers start undimmed).
+func refresh_roads(map: HexMap, visuals: TerrainVisualSet) -> void:
+	for layer_name: StringName in [LAYER_ROADS, LAYER_ROAD_HUBS]:
+		if _layers.has(layer_name):
+			var old: Node = _layers[layer_name]
+			remove_child(old)
+			old.free()
+			_layers.erase(layer_name)
+			_layer_data.erase(layer_name)
+	_add_roads(map, visuals)
 
 
 ## The MultiMeshInstance3D of one layer (tile layer, a relief id, forest or rivers), or null.
@@ -124,6 +140,35 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 			colors.append(Color.WHITE)
 			hexes.append(hex)
 	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
+
+
+## A hub on every road tile and a piece from centre to centre between neighbouring road tiles.
+func _add_roads(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var hub_transforms: Array[Transform3D] = []
+	var hub_colors: PackedColorArray = []
+	var hub_hexes: Array[Vector2i] = []
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
+	for hex: Vector2i in map.all_hexes():
+		if not map.has_road(hex):
+			continue
+		hub_transforms.append(Transform3D(Basis.IDENTITY, _ground(hex)))
+		hub_colors.append(Color.WHITE)
+		hub_hexes.append(hex)
+		for direction: int in HexMap.OWNED_EDGE_DIRECTIONS:
+			var other: Vector2i = HexMath.neighbor(hex, direction)
+			if not map.contains(other) or not map.has_road(other):
+				continue
+			var a: Vector3 = _ground(hex)
+			var b: Vector3 = _ground(other)
+			var along: Vector3 = (b - a).normalized()
+			# x along the road, y up, z = x × y keeps the basis right-handed.
+			transforms.append(Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), (a + b) * 0.5))
+			colors.append(Color.WHITE)
+			hexes.append(hex)
+	_add_layer(LAYER_ROADS, visuals.road_mesh(), transforms, colors, hexes)
+	_add_layer(LAYER_ROAD_HUBS, visuals.road_hub_mesh(), hub_transforms, hub_colors, hub_hexes)
 
 
 func _add_layer(

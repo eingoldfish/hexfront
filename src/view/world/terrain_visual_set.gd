@@ -56,3 +56,11 @@ extends Resource
 
 ## How much explored tiles out of sight are darkened (0 = not at all, 1 = black).
 @abstract func out_of_sight_dimming() -> float
+
+
+## A road piece from one tile centre to a neighbour's, lying along local X (one hex width long).
+@abstract func road_mesh() -> Mesh
+
+
+## The small square on every road tile, so a single road tile is visible too.
+@abstract func road_hub_mesh() -> Mesh

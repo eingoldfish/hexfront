@@ -11,6 +11,7 @@ extends TerrainVisualSet
 @export var trunk_color: Color = Color.SADDLE_BROWN
 @export var river_color: Color = Color.ROYAL_BLUE
 @export var cloud_color: Color = Color(0.8, 0.83, 0.87)
+@export var road_color: Color = Color(0.55, 0.42, 0.28)
 ## Colour of the ground under the tiles, visible in the thin gaps between them.
 @export var base_color: Color = Color.NAVY_BLUE
 ## Hills use the ground colour, slightly darker so they stand out.
@@ -29,6 +30,7 @@ extends TerrainVisualSet
 ## Share of a high mountain's height where the snow cap begins.
 @export_range(0.0, 1.0) var snow_line: float = 0.6
 @export var river_width: float = 0.14
+@export var road_width: float = 0.16
 ## How far below the tile tops the base plane lies.
 @export var base_depth: float = 0.2
 
@@ -38,6 +40,9 @@ extends TerrainVisualSet
 ## Clouds are a bit wider than tiles so neighbouring clouds close the gaps between them.
 @export var cloud_scale: float = 1.04
 @export_range(0.0, 1.0) var dimming: float = 0.45
+
+## Roads lie a hair above the tile tops (and above rivers) so they never flicker.
+const ROAD_LIFT: float = 0.012
 
 var _cache: Dictionary[StringName, Mesh] = {}
 var _material: StandardMaterial3D
@@ -96,6 +101,16 @@ func material() -> Material:
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 1.0
 	return _material
+
+
+func road_mesh() -> Mesh:
+	return _cached(&"road", func() -> Mesh:
+		return LowPolyMeshes.strip(hex_size * HexLayout.SQRT3, road_width * hex_size, ROAD_LIFT, road_color))
+
+
+func road_hub_mesh() -> Mesh:
+	return _cached(&"road_hub", func() -> Mesh:
+		return LowPolyMeshes.hex_prism(road_width * hex_size * 1.2, ROAD_LIFT, road_color, ROAD_LIFT))
 
 
 func cloud_mesh() -> Mesh:

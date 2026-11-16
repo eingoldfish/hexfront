@@ -23,3 +23,4 @@ default_climate_id = &"deep_ocean"
 flat_relief_id = &"flat"
 forest_extra_move_cost = 2
 river_crossing_extra_cost = 2
+road_move_cost = 1

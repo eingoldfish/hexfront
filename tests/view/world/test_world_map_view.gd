@@ -81,3 +81,18 @@ func test_view_does_not_change_the_map() -> void:
 	var before: Dictionary = _map.to_dict()
 	_view.show_map(_map, _visuals)
 	assert_eq(_map.to_dict(), before)
+
+
+func test_road_layers_follow_the_map() -> void:
+	var map: HexMap = HexMap.create(4, TerrainCatalog.load_default())
+	for hex: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 2)]:
+		map.set_road(hex, true)
+	_view.show_map(map, _visuals)
+	assert_eq(_instances(WorldMapView.LAYER_ROAD_HUBS), 4, "a hub on every road tile")
+	assert_eq(_instances(WorldMapView.LAYER_ROADS), 2, "pieces only between neighbouring road tiles")
+	map.set_road(Vector2i(0, 1), true)
+	_view.refresh_roads(map, _visuals)
+	assert_eq(_instances(WorldMapView.LAYER_ROAD_HUBS), 5)
+	assert_eq(_instances(WorldMapView.LAYER_ROADS), 5, "(0,1) links to (0,0), (1,0) and (0,2)")
+	for t: Transform3D in _view.layer_data(WorldMapView.LAYER_ROADS).transforms:
+		assert_gt(t.basis.determinant(), 0.0, "mirrored road piece would be culled")

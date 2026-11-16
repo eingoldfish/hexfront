@@ -12,6 +12,7 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0005](0005-kartenform-groessen-gelaende.md) | Kartenform, Kartengrößen und Gelände | Angenommen |
 | [0006](0006-art-stil-und-modelle.md) | Art-Stil, Herkunft der 3D-Modelle und Kartenansicht | Angenommen |
 | [0007](0007-fog-of-war.md) | Fog of War in zwei Stufen | Angenommen |
+| [0008](0008-wege.md) | Wege | Angenommen |
 
 ## Vorlage
 

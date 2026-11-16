@@ -41,6 +41,8 @@ func _ready() -> void:
 	_interaction.setup(session, _highlight, army_visuals, human_player_id)
 	_input.hex_tapped.connect(_interaction.on_hex_tapped)
 	_hud.end_turn_pressed.connect(_on_end_turn_pressed)
+	_hud.build_road_pressed.connect(_on_build_road_pressed)
+	_interaction.selection_changed.connect(func(_army_id: int) -> void: _refresh_build_road())
 	session.command_applied.connect(_on_command_applied)
 	_hud.show_state(session.state, human_player_id)
 	_connect_overlay()
@@ -50,14 +52,21 @@ func _on_end_turn_pressed() -> void:
 	session.submit(EndTurnCommand.create(human_player_id))
 
 
+func _on_build_road_pressed() -> void:
+	session.submit(BuildRoadCommand.create(human_player_id, _interaction.selected_army_id()))
+
+
 func _on_command_applied(command: Command) -> void:
 	if command is MoveArmyCommand:
 		var move: MoveArmyCommand = command
 		_armies.walk(move.army_id, move.route)
+	if command is BuildRoadCommand:
+		_world.refresh_roads(session.state.map, terrain_visuals)
 	_armies.sync(session.state)
 	_refresh_fog()
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)
+	_refresh_build_road()
 	if session.state.current_player().is_bot:
 		# Deferred: let this command's signal finish before the bot submits the next one.
 		_run_bots.call_deferred()
@@ -75,6 +84,12 @@ func _run_bots() -> void:
 		for command: Command in commands:
 			session.submit(command)
 			budget -= 1
+
+
+func _refresh_build_road() -> void:
+	var army_id: int = _interaction.selected_army_id()
+	var possible: bool = army_id != WorldInteraction.NO_ARMY and BuildRoadCommand.create(human_player_id, army_id).validate(session.state)
+	_hud.set_build_road_available(possible)
 
 
 ## Redraws clouds, dimming and enemy visibility from the human player's point of view.

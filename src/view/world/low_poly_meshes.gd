@@ -9,14 +9,15 @@ extends RefCounted
 const HEX_SIDES: int = 6
 
 
-## A hexagonal tile with its top face at y = 0, reaching down to y = -thickness.
-static func hex_prism(radius: float, thickness: float, color: Color) -> ArrayMesh:
+## A hexagonal tile with its top face at y = top, reaching down to y = top - thickness.
+static func hex_prism(radius: float, thickness: float, color: Color, top: float = 0.0) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var bottom: float = -thickness
+	var bottom: float = top - thickness
+	var lift: Vector3 = Vector3(0, top, 0)
 	for i: int in HEX_SIDES:
-		var a: Vector3 = _hex_corner(radius, i)
-		var b: Vector3 = _hex_corner(radius, (i + 1) % HEX_SIDES)
-		_triangle(st, Vector3.ZERO, b, a, color)
+		var a: Vector3 = _hex_corner(radius, i) + lift
+		var b: Vector3 = _hex_corner(radius, (i + 1) % HEX_SIDES) + lift
+		_triangle(st, lift, b, a, color)
 		var a_low: Vector3 = Vector3(a.x, bottom, a.z)
 		var b_low: Vector3 = Vector3(b.x, bottom, b.z)
 		_quad(st, a, b, b_low, a_low, color.darkened(0.25))
