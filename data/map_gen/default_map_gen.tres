@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="MapGenSettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/map_gen_settings.gd" id="1_fehvn"]
+
+[resource]
+script = ExtResource("1_fehvn")
+tiles_per_plate = 70
+land_percent = 50
+ocean_border_rings = 2
+coastline_passes = 2
+coastline_flip_percent = 30
+chain_high_percent = 20
+chain_medium_percent = 20
+chain_hills_percent = 25
+high_mountain_keep_percent = 55
+pass_percent = 15
+scattered_hills_percent = 4
+lakes_per_100_land_tiles = 1
+lake_min_coast_distance = 3
+rivers_per_100_land_tiles = 4
+river_min_edges = 4
+river_relief_weight = 3
+ice_latitude_percent = 90
+tundra_latitude_percent = 76
+desert_latitude_min_percent = 12
+desert_latitude_max_percent = 38
+desert_min_coast_distance = 2
+desert_percent = 75
+grassland_max_coast_distance = 2
+climate_noise_percent = 15
+deep_water_id = &"deep_ocean"
+shallow_water_id = &"shallow_water"
+grassland_id = &"grassland"
+plains_id = &"plains"
+desert_id = &"desert"
+tundra_id = &"tundra"
+ice_id = &"ice"
