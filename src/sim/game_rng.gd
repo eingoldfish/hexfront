@@ -104,6 +104,19 @@ func to_dict() -> Dictionary:
 	}
 
 
+static func is_valid_dict(data: Dictionary) -> bool:
+	if not DictCheck.has_type(data, "seed", TYPE_STRING) or not String(data["seed"]).is_valid_int():
+		return false
+	if not DictCheck.has_int_array(data, "stream", 2, 0, MASK32):
+		return false
+	if not DictCheck.has_int_array(data, "state", 4, 0, MASK32):
+		return false
+	var state: Array = data["state"]
+	# An all-zero state would make xoshiro return zeros forever.
+	return state.any(func(word: Variant) -> bool: return int(word) != 0)
+
+
+## Expects data that passed is_valid_dict().
 static func from_dict(data: Dictionary) -> GameRng:
 	var rng: GameRng = GameRng.new(String(data["seed"]).to_int())
 	var stream: Array = data["stream"]

@@ -1,0 +1,40 @@
+{
+  "save_version": 1,
+  "game_version": "0.1.0",
+  "saved_at": 1795300000,
+  "seed": "9000000000000000123",
+  "state": {
+    "turn": 4,
+    "current_player_index": 1,
+    "players": [
+      {
+        "id": 1,
+        "display_name": "Player",
+        "is_bot": false
+      },
+      {
+        "id": 2,
+        "display_name": "Bot A",
+        "is_bot": true
+      },
+      {
+        "id": 3,
+        "display_name": "Bot B",
+        "is_bot": true
+      }
+    ],
+    "rng": {
+      "seed": "9000000000000000123",
+      "stream": [
+        3800301691,
+        2095475792
+      ],
+      "state": [
+        2143391155,
+        623277408,
+        724053396,
+        3312806913
+      ]
+    }
+  }
+}

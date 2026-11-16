@@ -44,6 +44,22 @@ func to_dict() -> Dictionary:
 	}
 
 
+static func is_valid_dict(data: Dictionary) -> bool:
+	if not DictCheck.has_int(data, "turn", FIRST_TURN, DictCheck.MAX_SAFE_JSON_INT):
+		return false
+	if not DictCheck.has_type(data, "players", TYPE_ARRAY):
+		return false
+	var player_dicts: Array = data["players"]
+	for player_data: Variant in player_dicts:
+		if not player_data is Dictionary or not PlayerState.is_valid_dict(player_data):
+			return false
+	var max_index: int = maxi(player_dicts.size() - 1, 0)
+	if not DictCheck.has_int(data, "current_player_index", 0, max_index):
+		return false
+	return DictCheck.has_type(data, "rng", TYPE_DICTIONARY) and GameRng.is_valid_dict(data["rng"])
+
+
+## Expects data that passed is_valid_dict().
 static func from_dict(data: Dictionary) -> GameState:
 	var state: GameState = GameState.new()
 	state.turn = int(data["turn"])
