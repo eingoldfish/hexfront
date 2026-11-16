@@ -10,6 +10,7 @@ const REQUIRED_ACTIONS: Array[StringName] = [
 	&"camera_zoom_in",
 	&"camera_zoom_out",
 	&"pause",
+	&"toggle_debug_overlay",
 ]
 
 
