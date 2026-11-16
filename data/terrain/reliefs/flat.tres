@@ -6,3 +6,5 @@
 script = ExtResource("1_njow4")
 id = &"flat"
 display_name = "Flat"
+elevation_level = 0
+allows_forest = true

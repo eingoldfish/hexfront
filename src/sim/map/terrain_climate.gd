@@ -10,3 +10,5 @@ extends Resource
 @export var is_water: bool = false
 ## Base cost for a land army to enter the tile, before relief, forest and rivers.
 @export var move_cost: int = 0
+## Chance in percent that the map generator puts forest on a tile of this climate.
+@export var forest_percent: int = 0

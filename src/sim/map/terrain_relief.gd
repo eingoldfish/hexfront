@@ -12,3 +12,7 @@ extends Resource
 @export var requires_mountain_ability: bool = false
 ## Nobody may enter (high mountains).
 @export var impassable: bool = false
+## Height step: flat 0, hills 1, mountains 2, high mountains 3. Neighbouring land tiles differ
+## by at most one step, so high mountains never touch flat land directly (ADR 0005).
+@export var elevation_level: int = 0
+@export var allows_forest: bool = false

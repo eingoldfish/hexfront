@@ -48,6 +48,29 @@ func test_reliefs_follow_adr_0005() -> void:
 	assert_true(high.impassable, "high mountains are impassable")
 
 
+func test_relief_levels_are_ordered_and_unique() -> void:
+	var expected: Dictionary[StringName, int] = {&"flat": 0, &"hills": 1, &"mountains": 2, &"high_mountains": 3}
+	for id: StringName in expected:
+		assert_eq(_catalog.reliefs[_catalog.relief_index(id)].elevation_level, expected[id], String(id))
+	assert_true(_catalog.reliefs[_catalog.relief_index(&"flat")].allows_forest)
+	assert_true(_catalog.reliefs[_catalog.relief_index(&"hills")].allows_forest)
+	assert_false(_catalog.reliefs[_catalog.relief_index(&"high_mountains")].allows_forest)
+
+
+func test_generator_settings_reference_existing_climates() -> void:
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	assert_not_null(settings)
+	for id: StringName in [
+		settings.deep_water_id, settings.shallow_water_id, settings.grassland_id, settings.plains_id,
+		settings.desert_id, settings.tundra_id, settings.ice_id,
+	]:
+		assert_gt(_catalog.climate_index(id), -1, "unknown climate id %s" % id)
+	var chains: int = settings.chain_high_percent + settings.chain_medium_percent + settings.chain_hills_percent
+	assert_true(chains <= 100, "chain chances add up to more than 100 %")
+	assert_true(settings.tundra_latitude_percent < settings.ice_latitude_percent)
+	assert_true(settings.desert_latitude_min_percent <= settings.desert_latitude_max_percent)
+
+
 func test_defaults_point_to_existing_entries() -> void:
 	assert_true(_catalog.climates[_catalog.climate_index(_catalog.default_climate_id)].is_water)
 	assert_gt(_catalog.relief_index(_catalog.flat_relief_id), -1)

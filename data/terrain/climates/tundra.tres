@@ -7,3 +7,4 @@ script = ExtResource("1_ginl3")
 id = &"tundra"
 display_name = "Tundra"
 move_cost = 2
+forest_percent = 25
