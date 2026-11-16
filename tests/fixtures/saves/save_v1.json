@@ -569,6 +569,69 @@
         0,
         0
       ]
-    }
+    },
+    "armies": [
+      {
+        "id": 1,
+        "owner_id": 1,
+        "hex": [
+          2,
+          0
+        ],
+        "units": [
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "mountain_infantry"
+          }
+        ],
+        "movement_left": 4
+      },
+      {
+        "id": 2,
+        "owner_id": 2,
+        "hex": [
+          -3,
+          0
+        ],
+        "units": [
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "mountain_infantry"
+          }
+        ],
+        "movement_left": 4
+      },
+      {
+        "id": 3,
+        "owner_id": 3,
+        "hex": [
+          -2,
+          3
+        ],
+        "units": [
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "infantry"
+          },
+          {
+            "type": "mountain_infantry"
+          }
+        ],
+        "movement_left": 4
+      }
+    ],
+    "next_army_id": 4
   }
 }

@@ -44,6 +44,11 @@ func test_v1_content_is_restored_exactly() -> void:
 		func(hex: Vector2i) -> bool: return not state.map.get_climate(hex).is_water
 	).size()
 	assert_eq(land, 51)
+	assert_eq(state.armies.size(), 3)
+	assert_eq(state.find_army(1).hex, Vector2i(2, 0))
+	assert_eq(state.find_army(3).owner_id, 3)
+	assert_eq(state.find_army(2).units.size(), 3)
+	assert_eq(state.next_army_id, 4)
 	assert_eq(result.save_version, 1)
 	assert_eq(result.game_version, "0.1.0")
 	assert_eq(result.saved_at_unix, 1795300000)
