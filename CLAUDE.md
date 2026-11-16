@@ -1,4 +1,4 @@
-# CLAUDE.md – Strategiespiel
+# CLAUDE.md – Hexfront (Sandhuber Interactive)
 
 Rundenbasiertes 4X-Strategiespiel auf einer prozedural generierten Hex-Weltkarte (Vorbild Polytopia).
 Gefechte wechseln in eine hineingezoomte Echtzeit-Ansicht mit Pause (Vorbild Thronefall, Low-Poly-Stil).
@@ -70,7 +70,7 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
    Keine Spielwerte als Zahlen im Code. Neue Inhalte sollen möglichst ohne neuen Code auskommen.
 
 7. **Eingabe-Abstraktion.**
-   Spiellogik hängt an abstrakten Aktionen (InputMap: `select`, `command_move`, `camera_pan`, `camera_zoom`, `pause` …),
+   Spiellogik hängt an abstrakten Aktionen (InputMap: `select`, `command_move`, `camera_pan`, `camera_zoom_in`, `camera_zoom_out`, `pause` …),
    nie direkt an Touch- oder Maus-Events. Touch zuerst, Maus und Tastatur sind später nur eine weitere Belegung.
 
 8. **Hex-Koordinaten: axial (q, r).** Alle Hex-Mathematik (Nachbarn, Distanz, Ringe, Pfadsuche)
