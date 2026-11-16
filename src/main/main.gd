@@ -17,6 +17,7 @@ var human_player_id: int = 0
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
 @onready var _highlight: HexHighlight = %Highlight
+@onready var _fog: FogView = %Fog
 @onready var _camera: WorldCamera = %WorldCamera
 @onready var _input: WorldInput = %WorldInput
 @onready var _interaction: WorldInteraction = %WorldInteraction
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_armies.setup(_world.layout, army_visuals)
 	_armies.sync(session.state, false)
 	_highlight.setup(_world.layout, army_visuals.highlight_mesh())
+	_fog.setup(_world.layout, terrain_visuals)
+	_refresh_fog()
 	_camera.configure(_world.world_radius(map))
 	_focus_on_own_army()
 	_input.setup(_camera, _world.layout, map)
@@ -52,6 +55,7 @@ func _on_command_applied(command: Command) -> void:
 		var move: MoveArmyCommand = command
 		_armies.walk(move.army_id, move.route)
 	_armies.sync(session.state)
+	_refresh_fog()
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)
 	if session.state.current_player().is_bot:
@@ -71,6 +75,14 @@ func _run_bots() -> void:
 		for command: Command in commands:
 			session.submit(command)
 			budget -= 1
+
+
+## Redraws clouds, dimming and enemy visibility from the human player's point of view.
+func _refresh_fog() -> void:
+	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
+	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
+	_fog.show_for(session.state, human_player_id)
+	_armies.apply_visibility(session.state, human_player_id, visible)
 
 
 func _focus_on_own_army() -> void:

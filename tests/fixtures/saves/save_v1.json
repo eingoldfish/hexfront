@@ -584,9 +584,6 @@
           },
           {
             "type": "infantry"
-          },
-          {
-            "type": "mountain_infantry"
           }
         ],
         "movement_left": 4
@@ -604,9 +601,6 @@
           },
           {
             "type": "infantry"
-          },
-          {
-            "type": "mountain_infantry"
           }
         ],
         "movement_left": 4
@@ -624,14 +618,16 @@
           },
           {
             "type": "infantry"
-          },
-          {
-            "type": "mountain_infantry"
           }
         ],
         "movement_left": 4
       }
     ],
-    "next_army_id": 4
+    "next_army_id": 4,
+    "explored": {
+      "1": "AAAAAAAHeIAP8AAHAAAAAA==",
+      "2": "AAAAADjAA3yABzgAAAAAAA==",
+      "3": "AAAAAAAAAAAAHOCBDx4cAA=="
+    }
   }
 }

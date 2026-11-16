@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://src/view/world/hex_highlight.gd" id="10_highlight"]
 [ext_resource type="Script" path="res://src/view/world/world_interaction.gd" id="11_interaction"]
 [ext_resource type="PackedScene" path="res://src/view/ui/turn_hud.tscn" id="12_hud"]
+[ext_resource type="Script" path="res://src/view/world/fog_view.gd" id="13_fog"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -40,6 +41,10 @@ script = ExtResource("4_world")
 [node name="Highlight" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("10_highlight")
+
+[node name="Fog" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("13_fog")
 
 [node name="Armies" type="Node3D" parent="."]
 unique_name_in_owner = true

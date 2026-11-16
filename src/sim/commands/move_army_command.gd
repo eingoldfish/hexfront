@@ -52,6 +52,10 @@ func apply(state: GameState) -> void:
 	route = found["path"]
 	army.movement_left = ArmyMovement.movement_after(state, army, target)
 	army.hex = target
+	# Everything the army sees along the way becomes explored (ADR 0007).
+	var sight: int = army.sight_radius(UnitCatalog.load_default())
+	for hex: Vector2i in route:
+		FogOfWar.reveal_around(state, player_id, hex, sight)
 
 
 func payload_to_dict() -> Dictionary:

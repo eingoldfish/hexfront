@@ -44,3 +44,15 @@ extends Resource
 
 ## A flat hexagon under the whole map; it fills the gaps between tiles and the world's edge.
 @abstract func base_mesh(world_radius: float) -> Mesh
+
+
+## The cloud covering an unexplored tile (ADR 0007). Tall enough to hide any decoration.
+@abstract func cloud_mesh() -> Mesh
+
+
+## Height at which a cloud mesh is placed; its top face lies at y = 0 in the mesh.
+@abstract func cloud_height() -> float
+
+
+## How much explored tiles out of sight are darkened (0 = not at all, 1 = black).
+@abstract func out_of_sight_dimming() -> float

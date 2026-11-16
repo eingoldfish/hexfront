@@ -55,6 +55,15 @@ func walk(army_id: int, route: Array[Vector2i]) -> void:
 	tween.finished.connect(func() -> void: _walking.erase(army_id))
 
 
+## Shows the viewer's own armies always and other armies only while they are in sight
+## (ADR 0007: explored land out of sight shows terrain, not troops).
+func apply_visibility(state: GameState, viewer_id: int, visible: Dictionary[Vector2i, bool]) -> void:
+	for army: Army in state.armies:
+		var figure_node: MeshInstance3D = _figures.get(army.id)
+		if figure_node != null:
+			figure_node.visible = army.owner_id == viewer_id or visible.has(army.hex)
+
+
 func is_walking(army_id: int) -> bool:
 	return _walking.has(army_id)
 
