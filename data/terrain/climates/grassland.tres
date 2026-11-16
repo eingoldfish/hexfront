@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TerrainClimate" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_climate.gd" id="1_xrq3w"]
+
+[resource]
+script = ExtResource("1_xrq3w")
+id = &"grassland"
+display_name = "Grassland"
+move_cost = 2

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TerrainCatalog" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_climate.gd" id="1_x2c7y"]
+[ext_resource type="Resource" path="res://data/terrain/climates/deep_ocean.tres" id="2_nafi5"]
+[ext_resource type="Resource" path="res://data/terrain/climates/shallow_water.tres" id="3_iwips"]
+[ext_resource type="Resource" path="res://data/terrain/climates/grassland.tres" id="4_lgehx"]
+[ext_resource type="Resource" path="res://data/terrain/climates/plains.tres" id="5_4nm67"]
+[ext_resource type="Resource" path="res://data/terrain/climates/desert.tres" id="6_i58qu"]
+[ext_resource type="Resource" path="res://data/terrain/climates/tundra.tres" id="7_4rgjf"]
+[ext_resource type="Resource" path="res://data/terrain/climates/ice.tres" id="8_lbhmh"]
+[ext_resource type="Script" path="res://src/sim/map/terrain_relief.gd" id="9_h1oi0"]
+[ext_resource type="Resource" path="res://data/terrain/reliefs/flat.tres" id="10_aejv2"]
+[ext_resource type="Resource" path="res://data/terrain/reliefs/hills.tres" id="11_fu1pe"]
+[ext_resource type="Resource" path="res://data/terrain/reliefs/mountains.tres" id="12_uimj4"]
+[ext_resource type="Resource" path="res://data/terrain/reliefs/high_mountains.tres" id="13_0keb8"]
+[ext_resource type="Script" path="res://src/sim/map/terrain_catalog.gd" id="14_33l7h"]
+
+[resource]
+script = ExtResource("14_33l7h")
+climates = Array[ExtResource("1_x2c7y")]([ExtResource("2_nafi5"), ExtResource("3_iwips"), ExtResource("4_lgehx"), ExtResource("5_4nm67"), ExtResource("6_i58qu"), ExtResource("7_4rgjf"), ExtResource("8_lbhmh")])
+reliefs = Array[ExtResource("9_h1oi0")]([ExtResource("10_aejv2"), ExtResource("11_fu1pe"), ExtResource("12_uimj4"), ExtResource("13_0keb8")])
+default_climate_id = &"deep_ocean"
+flat_relief_id = &"flat"
+forest_extra_move_cost = 2
+river_crossing_extra_cost = 2

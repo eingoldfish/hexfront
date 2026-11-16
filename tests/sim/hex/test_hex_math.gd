@@ -19,6 +19,14 @@ func test_opposite_directions_cancel_out() -> void:
 		assert_eq(back, ORIGIN, "direction %d" % direction)
 
 
+func test_direction_to_neighbours_and_non_neighbours() -> void:
+	var center: Vector2i = Vector2i(2, -1)
+	for direction: int in HexMath.DIRECTION_COUNT:
+		assert_eq(HexMath.direction_to(center, HexMath.neighbor(center, direction)), direction)
+	assert_eq(HexMath.direction_to(center, center), -1)
+	assert_eq(HexMath.direction_to(center, center + Vector2i(2, 0)), -1)
+
+
 func test_neighbors_are_adjacent_and_in_direction_order() -> void:
 	var center: Vector2i = Vector2i(3, -2)
 	var result: Array[Vector2i] = HexMath.neighbors(center)
