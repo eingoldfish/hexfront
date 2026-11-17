@@ -36,10 +36,11 @@ func validate(state: GameState) -> bool:
 	return not state.map.get_climate(army.hex).is_water and not state.map.has_road(army.hex)
 
 
-func apply(state: GameState) -> void:
+func apply(state: GameState) -> Array[GameEvent]:
 	var army: Army = state.find_army(army_id)
 	state.map.set_road(army.hex, true)
 	army.movement_left = 0
+	return [RoadBuiltEvent.create(player_id, army.hex)]
 
 
 func payload_to_dict() -> Dictionary:

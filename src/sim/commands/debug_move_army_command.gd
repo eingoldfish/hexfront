@@ -47,11 +47,17 @@ func validate(state: GameState) -> bool:
 	return state.map.can_land_army_stand_on(target, army.can_enter_mountains(state.rules.units))
 
 
-func apply(state: GameState) -> void:
+func apply(state: GameState) -> Array[GameEvent]:
 	var army: Army = state.find_army(army_id)
+	var events: Array[GameEvent] = [ArmyPlacedEvent.create(army, army.hex, target)]
 	army.hex = target
 	# The army's owner sees its new surroundings like after any move (ADR 0007).
-	FogOfWar.reveal_around(state, army.owner_id, target, army.sight_radius(state.rules.units))
+	var explored: Array[Vector2i] = FogOfWar.reveal_around(
+		state, army.owner_id, target, army.sight_radius(state.rules.units)
+	)
+	if not explored.is_empty():
+		events.append(TilesExploredEvent.create(army.owner_id, explored))
+	return events
 
 
 func payload_to_dict() -> Dictionary:

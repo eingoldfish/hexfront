@@ -7,6 +7,8 @@ extends RefCounted
 ## validate() and only then apply(). apply() may assume validate() passed and must draw any
 ## randomness from state.rng, so replaying the same commands gives the same match.
 ##
+## A command holds only the order. What it caused comes back from apply() as events.
+##
 ## Commands are serialisable for saves, replays and later multiplayer. A new command type
 ## needs a TYPE constant, the abstract methods below and an entry in CommandCodec.
 
@@ -21,8 +23,9 @@ var player_id: int = 0
 @abstract func validate(state: GameState) -> bool
 
 
-## Changes the state. Only called after validate() returned true.
-@abstract func apply(state: GameState) -> void
+## Changes the state and returns what happened, in order. Only called after validate()
+## returned true.
+@abstract func apply(state: GameState) -> Array[GameEvent]
 
 
 ## Command-specific fields for serialisation; "type" and "player_id" are added by to_dict().

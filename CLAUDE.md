@@ -53,6 +53,8 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
 3. **Jede Zustandsänderung ist ein Command.**
    Spieler, Bots und das Ende eines Gefechts erzeugen Commands (`src/sim/commands/`).
    Ablauf: `validate(state) -> bool` → `apply(state)`. Spieler und Bots benutzen exakt dieselben Commands.
+   `apply()` gibt zurück, was passiert ist, als Liste von Ereignissen (`src/sim/events/`). Die View spielt sie ab.
+   Ein Command enthält nur den Auftrag, nie ein Ergebnis. Ereignisse werden nicht gespeichert.
    Commands sind serialisierbar (für Speichern, Replays, späteren Mehrspieler).
 
 4. **Determinismus.**
@@ -88,6 +90,7 @@ docs/
 src/
   sim/             # reine Simulation (kein Node!)
     commands/
+    events/        # was ein Command bewirkt hat (für View und Tests)
     combat/
     hex/
     map/           # Kartengenerierung
