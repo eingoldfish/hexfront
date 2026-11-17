@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BattleSiteRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/site/battle_site_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://src/sim/combat/site/battle_terrain_type.gd" id="2_terrain"]
+[ext_resource type="Script" path="res://src/sim/combat/site/battle_obstacle_type.gd" id="3_obstacle"]
+[ext_resource type="Resource" path="res://data/battle/terrain/open.tres" id="4_open"]
+[ext_resource type="Resource" path="res://data/battle/terrain/forest.tres" id="5_forest"]
+[ext_resource type="Resource" path="res://data/battle/terrain/river.tres" id="6_river"]
+[ext_resource type="Resource" path="res://data/battle/terrain/water.tres" id="7_water"]
+[ext_resource type="Resource" path="res://data/battle/obstacles/tree.tres" id="8_tree"]
+[ext_resource type="Resource" path="res://data/battle/obstacles/rock.tres" id="9_rock"]
+
+[resource]
+script = ExtResource("1_rules")
+radius_cm = 8000
+cell_cm = 200
+terrains = Array[ExtResource("2_terrain")]([ExtResource("4_open"), ExtResource("5_forest"), ExtResource("6_river"), ExtResource("7_water")])
+open_terrain_id = &"open"
+forest_terrain_id = &"forest"
+river_terrain_id = &"river"
+water_terrain_id = &"water"
+forest_patch_cm = 2400
+forest_tile_percent = 45
+open_tile_forest_percent = 6
+edge_forest_depth_cm = 3500
+edge_forest_percent = 75
+river_width_cm = 700
+river_inset_cm = 3200
+river_meander_cm = 400
+river_bend_cm = 3000
+shore_depth_cm = 1400
+shore_wobble_cm = 400
+plateau_radius_cm = 3000
+plateau_wobble_cm = 700
+ramp_count = 2
+ramp_width_cm = 900
+ramp_length_cm = 800
+obstacles = Array[ExtResource("3_obstacle")]([ExtResource("8_tree"), ExtResource("9_rock")])
+obstacle_spacing_cm = 700
+obstacle_percent = 30
+attacker_inset_cm = 1100
+deploy_clear_radius_cm = 1200

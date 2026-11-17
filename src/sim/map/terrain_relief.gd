@@ -19,3 +19,6 @@ extends Resource
 ## Protection in percent for an army defending on such a tile in a computed battle
 ## (ADR 0015, question A3).
 @export var defense_bonus_percent: int = 0
+## Height steps a battle site on such a tile has: plateaus with walls and ramps (ADR 0014,
+## question D). 0 for flat ground.
+@export var battle_height_steps: int = 0
