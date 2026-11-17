@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="1_type"]
+[ext_resource type="Script" path="res://src/sim/combat/unit_battle_profile.gd" id="2_profile"]
+[ext_resource type="Script" path="res://src/sim/combat/abilities/battle_ability.gd" id="3_ability"]
+[ext_resource type="Script" path="res://src/sim/combat/abilities/attack_ability.gd" id="4_attack"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4_attack")
+id = &"cannon"
+visual_key = &"cannon"
+range_min = 300
+range_max = 4000
+interval_steps = 40
+setup_steps = 40
+accuracy_percent = 60
+damage = 12
+effectiveness = Dictionary[StringName, int]({&"foot": 160})
+needs_line_of_sight = true
+blast_radius = 350
+flight_steps = 10
+
+[sub_resource type="Resource" id="battle"]
+script = ExtResource("2_profile")
+figures = 2
+hit_points_per_figure = 120
+speed = 12
+radius = 110
+tags = Array[StringName]([&"gun"])
+abilities = Array[ExtResource("3_ability")]([SubResource("attack")])
+
+[resource]
+script = ExtResource("1_type")
+id = &"artillery"
+display_name = "Artillery"
+movement_points = 4
+sight_radius = 2
+can_enter_mountains = false
+battle = SubResource("battle")

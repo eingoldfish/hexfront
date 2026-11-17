@@ -11,13 +11,16 @@ var units: Array[Unit] = []
 var movement_left: int = 0
 
 
-static func create(army_id: int, owner: int, position: Vector2i, unit_type_ids: Array[StringName]) -> Army:
+## An army of full-strength troops of the given types.
+static func create(
+	army_id: int, owner: int, position: Vector2i, unit_type_ids: Array[StringName], catalog: UnitCatalog
+) -> Army:
 	var army: Army = Army.new()
 	army.id = army_id
 	army.owner_id = owner
 	army.hex = position
 	for type_id: StringName in unit_type_ids:
-		army.units.append(Unit.create(type_id))
+		army.units.append(Unit.create_full(catalog.find(type_id)))
 	return army
 
 

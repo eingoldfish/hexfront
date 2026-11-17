@@ -709,10 +709,12 @@
         ],
         "units": [
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           },
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           }
         ],
         "movement_left": 4
@@ -726,10 +728,12 @@
         ],
         "units": [
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           },
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           }
         ],
         "movement_left": 4
@@ -743,10 +747,12 @@
         ],
         "units": [
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           },
           {
-            "type": "infantry"
+            "type": "infantry",
+            "figures": 8
           }
         ],
         "movement_left": 4
