@@ -110,11 +110,10 @@ func _bot_slice_is_over() -> bool:
 	return _watched_walk_army_id != WorldInteraction.NO_ARMY or Time.get_ticks_usec() >= _slice_deadline_usec
 
 
-## True if the human player sees any part of this walk. Moves nobody can see are not waited
-## for, so far-away bots cost no time.
+## True if any part of this walk lies in the human player's sight. Moves out of sight are not
+## waited for, so far-away bots cost no time. The debug view of the whole map does not count
+## as sight: it must not change how a bot turn plays out.
 func _player_can_watch(route: Array[Vector2i]) -> bool:
-	if _map_revealed:
-		return true
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
 	for hex: Vector2i in route:
 		if visible.has(hex):
