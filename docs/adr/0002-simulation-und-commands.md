@@ -63,3 +63,30 @@ läuft über Frames, und Eingaben hängen vom Timing ab. Deshalb gilt:
 - `src/sim/` muss ohne geladene Szene testbar sein. Das prüft die CI.
 - Ein Determinismus-Test spielt eine Partie zweimal mit gleichem Seed und gleichen Commands ab. Danach vergleicht er die Spielstände.
 - Die Gefechtsansicht (`src/view/battle/`) darf den `GameState` nicht ändern. Sie liefert nur den `BattleResolvedCommand`.
+
+## Nachtrag 2026-11-17: Commands melden Ereignisse
+
+**Status dieses Nachtrags:** Angenommen, entschieden von Philipp.
+
+### Kontext
+
+Die Darstellung erfährt bisher auf zwei Wegen, was ein Command bewirkt hat: Sie vergleicht den
+Spielzustand mit dem, was sie zeigt, und sie liest die gelaufene Route aus einem Feld, das
+`MoveArmyCommand.apply()` nebenbei in den Command schreibt. Mit Gefechten löst ein Zug eine Kette
+aus (laufen, Gegner entdecken, Gefecht, Verluste). Reihenfolge und Ursache lassen sich aus dem
+Vergleich zweier Zustände nicht ablesen.
+
+### Entscheidung
+
+- `apply(state)` gibt eine Liste typisierter Ereignisse zurück, zum Beispiel `ArmyMoved`, `TilesExplored`, `RoadBuilt`, `TurnStarted`, später `BattleStarted` und `BattleResolved`.
+- Ereignisse liegen in `src/sim/events/` und sind reine Daten.
+- `GameSession` reicht sie mit dem Signal `command_applied` weiter.
+- Ein Command enthält nur noch den Auftrag. Das Laufzeitfeld `route` entfällt.
+- Ereignisse werden nicht gespeichert. Das Speicherformat ändert sich nicht.
+
+### Folgen
+
+- Die Darstellung reagiert gezielt pro Ereignis und spielt Abläufe in der richtigen Reihenfolge ab.
+- Gefechtsbericht, Zugprotokoll und später der Mehrspieler nutzen dieselben Ereignisse.
+- Tests können prüfen, was passiert ist, nicht nur den Endzustand.
+- Der Umbau betrifft die vorhandenen Commands, `GameSession`, `main.gd` und die Tests. Er ist der erste Schritt von Phase 2.

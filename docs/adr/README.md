@@ -13,6 +13,8 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0006](0006-art-stil-und-modelle.md) | Art-Stil, Herkunft der 3D-Modelle und Kartenansicht | Angenommen |
 | [0007](0007-fog-of-war.md) | Fog of War in zwei Stufen | Angenommen |
 | [0008](0008-wege.md) | Wege | Angenommen |
+| [0009](0009-gefecht-ablauf-und-steuerung.md) | Gefecht: Auslösung, Ablauf und Steuerung | Angenommen |
+| [0010](0010-kampfformel.md) | Kampfformel und Auto-Resolve | Angenommen |
 
 ## Vorlage
 
