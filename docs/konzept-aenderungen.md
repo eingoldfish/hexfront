@@ -69,3 +69,15 @@ Folgen für die Technik, die schon jetzt gelten:
 - Gefecht, Auto-Resolve, Auswahl-Knöpfe und Bots dürfen keine feste Zusammensetzung einer Armee annehmen.
 - Das Zusammenlegen und Aufteilen von Armeen und die Produktion in Städten brauchen eigene Commands und ein ADR in Phase 3 (Kosten, Grenzen, Bedienung).
 - Die gemischte Startarmee im Prototyp ist nur zum Testen da.
+
+## 2026-11-17: Phase 2 abgenommen
+
+Philipp hat den Gefechts-Prototyp auf dem Handy getestet und Phase 2 abgenommen. Der Stand liegt als Branch `stand/start-phase-3` vor.
+
+Aus den ADRs 0012 bis 0017 bewusst noch offen, als Verfeinerungen für später:
+
+- Serpentinen als zweite Form des Aufgangs und ein Weg durch die Gefechtsumgebung (ADR 0014)
+- ein Vorteil für die höhere Seite im Gefecht (ADR 0014, D3)
+- Pfeile am Bildschirmrand für Truppen außerhalb des Bildes (ADR 0013, G)
+- ein Anführer-Bot, der dem Gegner im Gefecht Befehle gibt, und feineres Verhalten der Figuren (ADR 0017)
+- Bodentexturen und animierte Figuren, sobald die Grafik drankommt (ADR 0006)
