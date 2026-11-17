@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/sim/combat/unit_battle_profile.gd" id="2_profile"]
 [ext_resource type="Script" path="res://src/sim/combat/abilities/battle_ability.gd" id="3_ability"]
 [ext_resource type="Script" path="res://src/sim/combat/abilities/attack_ability.gd" id="4_attack"]
+[ext_resource type="Resource" path="res://data/battle/behaviors/line.tres" id="5_behavior"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("4_attack")
@@ -28,6 +29,7 @@ speed = 28
 radius = 40
 tags = Array[StringName]([&"foot"])
 abilities = Array[ExtResource("3_ability")]([SubResource("attack")])
+behavior = ExtResource("5_behavior")
 
 [resource]
 script = ExtResource("1_type")

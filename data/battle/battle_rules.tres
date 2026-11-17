@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BattleRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/battle_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+steps_per_second = 10
+think_interval_steps = 5
+long_range_start_percent = 66
+long_range_accuracy_percent = 60
+arrive_distance_cm = 120
+formation_gap_cm = 60
+retreat_loss_percent = 25

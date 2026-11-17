@@ -1,8 +1,8 @@
 class_name UnitBattleProfile
 extends Resource
 ## The battle part of a unit type, put together from building blocks (ADR 0016): base
-## values, tags and a list of abilities. How a figure decides on its own (its behaviour,
-## ADR 0017) joins as a further block with the battle simulation.
+## values, tags, a list of abilities and a behaviour that says how a figure decides on its
+## own (ADR 0017).
 ##
 ## Distances are centimetres, times are simulation steps (ADR 0015: integers only).
 
@@ -18,6 +18,8 @@ extends Resource
 ## asks for a tag, never for the troop's id, so a new troop with a known tag just works.
 @export var tags: Array[StringName] = []
 @export var abilities: Array[BattleAbility] = []
+## How a figure of this troop decides on its own (ADR 0017). Without one it only stands.
+@export var behavior: FigureBehavior
 ## Corrects the strength the computed battle derives from the values above, for what the
 ## derivation cannot see, such as speed or range (ADR 0015, question A2). 100 changes nothing.
 @export var auto_resolve_percent: int = 100
@@ -51,6 +53,9 @@ func problems() -> PackedStringArray:
 		found.append("auto_resolve_percent must be at least 1")
 	if tags.is_empty():
 		found.append("needs at least one tag")
+	if behavior != null:
+		for problem: String in behavior.problems():
+			found.append("behaviour: %s" % problem)
 	for i: int in abilities.size():
 		if abilities[i] == null:
 			found.append("ability %d is empty" % i)

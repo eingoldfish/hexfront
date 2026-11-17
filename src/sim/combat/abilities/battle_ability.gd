@@ -22,6 +22,23 @@ func expected_damage_x100(_target_tags: Array[StringName], _steps: int) -> int:
 	return 0
 
 
+## Called for a figure in every step in which the ability is ready. Uses it if it makes
+## sense now and returns the steps until it is ready again; 0 if it was not used. The
+## ability acts on the battle only through the simulation's public functions.
+func use(_user: BattleFigure, _sim: BattleSim) -> int:
+	return 0
+
+
+## How far the ability reaches, for figures deciding how close to go. 0 if it has no reach.
+func max_reach() -> int:
+	return 0
+
+
+## Closer than this the ability cannot be used.
+func min_reach() -> int:
+	return 0
+
+
 ## What is wrong with the values, one line per problem; empty if the ability is usable.
 ## Content is data, so mistakes in it must surface in a test, not in the middle of a battle.
 @abstract func problems() -> PackedStringArray
