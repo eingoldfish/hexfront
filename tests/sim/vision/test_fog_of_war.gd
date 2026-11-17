@@ -30,6 +30,8 @@ func test_explored_tiles_bitmap_roundtrip() -> void:
 	for index: int in 19:
 		assert_eq(restored.is_explored(index), index in [0, 7, 8, 18], "tile %d" % index)
 	assert_eq(restored.explored_count(), 4)
+	tiles.mark(7)
+	assert_eq(tiles.explored_count(), 4, "marking a tile twice counts once")
 	assert_true(ExploredTiles.is_valid_base64(tiles.to_base64(), 19))
 	assert_false(ExploredTiles.is_valid_base64(tiles.to_base64(), 40), "wrong map size")
 	assert_false(ExploredTiles.is_valid_base64("not base64 at all", 19))

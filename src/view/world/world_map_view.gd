@@ -18,6 +18,12 @@ var _layers: Dictionary[StringName, MultiMeshInstance3D] = {}
 ## The instance data handed to each MultiMesh. Kept because a MultiMesh cannot be read back
 ## without a real renderer (headless tests), and the data is what decides what is drawn.
 var _layer_data: Dictionary[StringName, LayerData] = {}
+## The sight last applied, to skip the pass over all instances when it did not change.
+var _shown_visible: Dictionary[Vector2i, bool] = {}
+var _shown_dimming: float = 0.0
+var _visibility_is_current: bool = false
+## How often apply_visibility() really went over the instances (for tests).
+var visibility_pass_count: int = 0
 
 
 class LayerData:
@@ -194,11 +200,20 @@ func _add_layer(
 	data.base_colors = colors
 	data.hexes = hexes
 	_layer_data[layer_name] = data
+	# A new layer starts undimmed, so the next apply_visibility() must not be skipped.
+	_visibility_is_current = false
 
 
 ## Darkens every instance on a tile that is not in `visible` (ADR 0007: explored but out of
-## sight). Only colours change, so this is cheap enough to run after every command.
+## sight). Does nothing if sight and layers are the same as last time, so it can be called
+## after every command.
 func apply_visibility(visible: Dictionary[Vector2i, bool], dimming: float) -> void:
+	if _visibility_is_current and dimming == _shown_dimming and visible == _shown_visible:
+		return
+	_shown_visible = visible.duplicate()
+	_shown_dimming = dimming
+	_visibility_is_current = true
+	visibility_pass_count += 1
 	var out_of_sight: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
 	for layer_name: StringName in _layer_data:
 		var data: LayerData = _layer_data[layer_name]

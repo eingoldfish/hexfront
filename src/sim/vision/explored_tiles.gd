@@ -5,6 +5,8 @@ extends RefCounted
 
 var _bits: PackedByteArray = []
 var _tile_count: int = 0
+## Kept up to date by mark(), so asking "did anything new get explored?" costs nothing.
+var _explored_count: int = 0
 
 
 static func create(tile_count: int) -> ExploredTiles:
@@ -19,15 +21,14 @@ func is_explored(index: int) -> bool:
 
 
 func mark(index: int) -> void:
-	_bits[index >> 3] |= 1 << (index & 7)
+	if not is_explored(index):
+		_bits[index >> 3] |= 1 << (index & 7)
+		_explored_count += 1
 
 
+## Explored tiles never become unexplored, so an unchanged count means nothing changed.
 func explored_count() -> int:
-	var count: int = 0
-	for i: int in _tile_count:
-		if is_explored(i):
-			count += 1
-	return count
+	return _explored_count
 
 
 func to_base64() -> String:
@@ -53,6 +54,9 @@ static func from_base64(text: String, tile_count: int) -> ExploredTiles:
 	var explored: ExploredTiles = ExploredTiles.new()
 	explored._tile_count = tile_count
 	explored._bits = Marshalls.base64_to_raw(text)
+	for i: int in tile_count:
+		if explored.is_explored(i):
+			explored._explored_count += 1
 	return explored
 
 
