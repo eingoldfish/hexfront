@@ -75,7 +75,7 @@ func _closest_frontier(state: GameState, army: Army) -> Vector2i:
 ## foreign armies block only where this player sees them.
 func _planning_cost(state: GameState, army: Army) -> Callable:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, player_id)
-	var climbs: bool = army.can_enter_mountains(UnitCatalog.load_default())
+	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	return func(from: Vector2i, to: Vector2i) -> int:
 		if not FogOfWar.is_explored(state, player_id, to):
 			return HexPathfinder.IMPASSABLE

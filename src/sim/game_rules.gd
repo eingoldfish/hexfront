@@ -1,0 +1,26 @@
+class_name GameRules
+extends RefCounted
+## The content data one match is played with (CLAUDE.md rule 6): unit types, army rules,
+## terrain and map generation settings.
+##
+## Loaded once and held by the GameState for the whole match. The engine only keeps a loaded
+## resource in memory while somebody holds it, so fetching a catalog again on every use read
+## the file from disk each time; that was most of a bot's thinking time.
+##
+## Not part of the save: saves store ids, the values behind them come from the game data
+## (ADR 0003). Tests can build their own rules instead of the files under data/.
+
+var units: UnitCatalog
+var army: ArmyRules
+var terrain: TerrainCatalog
+var map_gen: MapGenSettings
+
+
+## The rules from the files under data/.
+static func load_default() -> GameRules:
+	var rules: GameRules = GameRules.new()
+	rules.units = UnitCatalog.load_default()
+	rules.army = ArmyRules.load_default()
+	rules.terrain = TerrainCatalog.load_default()
+	rules.map_gen = MapGenSettings.load_default()
+	return rules

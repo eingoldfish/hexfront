@@ -51,11 +51,13 @@ static func decode(
 		return SaveLoadResult.failure(
 			SaveLoadResult.Status.CORRUPT, "Save version %d could not be upgraded." % version
 		)
-	if not DictCheck.has_type(migrated, "state", TYPE_DICTIONARY) or not GameState.is_valid_dict(migrated["state"]):
+	# One set of rules for checking and loading, held by the loaded state from then on.
+	var rules: GameRules = GameRules.load_default()
+	if not DictCheck.has_type(migrated, "state", TYPE_DICTIONARY) or not GameState.is_valid_dict(migrated["state"], rules):
 		return SaveLoadResult.failure(SaveLoadResult.Status.CORRUPT, "Game state in the save is damaged.")
 
 	var result: SaveLoadResult = SaveLoadResult.success(
-		GameSession.from_state(GameState.from_dict(migrated["state"]))
+		GameSession.from_state(GameState.from_dict(migrated["state"], rules))
 	)
 	result.save_version = version
 	# Header fields are informational only; a damaged value must not block loading the game.

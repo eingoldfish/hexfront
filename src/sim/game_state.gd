@@ -12,6 +12,9 @@ var turn: int = FIRST_TURN
 var current_player_index: int = 0
 var players: Array[PlayerState] = []
 var rng: GameRng = GameRng.new()
+## The content data this match is played with. Held here so it is loaded once, not on every
+## use; never saved (see GameRules).
+var rules: GameRules
 var map: HexMap
 var armies: Array[Army] = []
 var next_army_id: int = 1
@@ -19,20 +22,26 @@ var next_army_id: int = 1
 var explored: Dictionary[int, ExploredTiles] = {}
 
 
+## `match_rules` null means the game's own data under data/.
+func _init(match_rules: GameRules = null) -> void:
+	rules = match_rules if match_rules != null else GameRules.load_default()
+
+
 ## A new match: map and start positions come from the seed, so the same seed always gives the
 ## same world. Every player starts with one army.
-static func new_game(seed_value: int, match_players: Array[PlayerState], map_radius: int) -> GameState:
-	var state: GameState = GameState.new()
+static func new_game(
+	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null
+) -> GameState:
+	var state: GameState = GameState.new(match_rules)
 	state.players = match_players.duplicate()
 	state.rng = GameRng.new(seed_value)
-	var settings: MapGenSettings = MapGenSettings.load_default()
-	state.map = MapGenerator.generate(state.rng, map_radius, TerrainCatalog.load_default(), settings)
+	var settings: MapGenSettings = state.rules.map_gen
+	state.map = MapGenerator.generate(state.rng, map_radius, state.rules.terrain, settings)
 	var starts: Array[Vector2i] = StartPositions.pick(
 		state.map, state.players.size(), state.rng.derive("start"), settings
 	)
-	var rules: ArmyRules = ArmyRules.load_default()
 	for i: int in starts.size():
-		state.add_army(state.players[i].id, starts[i], rules.starting_units)
+		state.add_army(state.players[i].id, starts[i], state.rules.army.starting_units)
 	for player: PlayerState in state.players:
 		state.explored[player.id] = ExploredTiles.create(state.map.tile_count())
 		FogOfWar.reveal_visible(state, player.id)
@@ -53,7 +62,7 @@ func find_player(player_id: int) -> PlayerState:
 ## Creates an army with full movement. Commands call this; the view never does.
 func add_army(owner_id: int, hex: Vector2i, unit_type_ids: Array[StringName]) -> Army:
 	var army: Army = Army.create(next_army_id, owner_id, hex, unit_type_ids)
-	army.movement_left = army.movement_points(UnitCatalog.load_default())
+	army.movement_left = army.movement_points(rules.units)
 	next_army_id += 1
 	armies.append(army)
 	return army
@@ -104,7 +113,9 @@ func _explored_to_dict() -> Dictionary:
 	return result
 
 
-static func is_valid_dict(data: Dictionary) -> bool:
+## Checks `data` against the rules it will be loaded with (null: the game's own data).
+static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bool:
+	var checked: GameRules = match_rules if match_rules != null else GameRules.load_default()
 	if not DictCheck.has_int(data, "turn", FIRST_TURN, DictCheck.MAX_SAFE_JSON_INT):
 		return false
 	if not DictCheck.has_type(data, "players", TYPE_ARRAY):
@@ -118,9 +129,9 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		return false
 	if not DictCheck.has_type(data, "rng", TYPE_DICTIONARY) or not GameRng.is_valid_dict(data["rng"]):
 		return false
-	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], TerrainCatalog.load_default()):
+	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], checked.terrain):
 		return false
-	return _armies_are_valid(data) and _explored_is_valid(data)
+	return _armies_are_valid(data, checked) and _explored_is_valid(data)
 
 
 ## One explored bitmap per player, each as long as the map.
@@ -142,13 +153,13 @@ static func _explored_is_valid(data: Dictionary) -> bool:
 
 ## Every army must be well-formed, belong to a player, stand on the map, have its own tile
 ## and an id below next_army_id.
-static func _armies_are_valid(data: Dictionary) -> bool:
+static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	if not DictCheck.has_type(data, "armies", TYPE_ARRAY):
 		return false
 	if not DictCheck.has_int(data, "next_army_id", 1, DictCheck.MAX_SAFE_JSON_INT):
 		return false
-	var catalog: UnitCatalog = UnitCatalog.load_default()
-	var max_units: int = ArmyRules.load_default().max_units_per_army
+	var catalog: UnitCatalog = checked.units
+	var max_units: int = checked.army.max_units_per_army
 	var player_ids: Dictionary[int, bool] = {}
 	for player_data: Dictionary in data["players"]:
 		player_ids[int(player_data["id"])] = true
@@ -168,16 +179,16 @@ static func _armies_are_valid(data: Dictionary) -> bool:
 	return true
 
 
-## Expects data that passed is_valid_dict().
-static func from_dict(data: Dictionary) -> GameState:
-	var state: GameState = GameState.new()
+## Expects data that passed is_valid_dict() with the same rules.
+static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameState:
+	var state: GameState = GameState.new(match_rules)
 	state.turn = int(data["turn"])
 	state.current_player_index = int(data["current_player_index"])
 	var player_dicts: Array = data["players"]
 	for player_data: Dictionary in player_dicts:
 		state.players.append(PlayerState.from_dict(player_data))
 	state.rng = GameRng.from_dict(data["rng"])
-	state.map = HexMap.from_dict(data["map"], TerrainCatalog.load_default())
+	state.map = HexMap.from_dict(data["map"], state.rules.terrain)
 	var army_dicts: Array = data["armies"]
 	for army_data: Dictionary in army_dicts:
 		state.armies.append(Army.from_dict(army_data))

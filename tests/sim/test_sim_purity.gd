@@ -45,3 +45,20 @@ func test_sim_code_has_no_forbidden_dependencies() -> void:
 			for regex: RegEx in patterns:
 				if regex.search(code) != null:
 					fail_test("%s:%d uses %s: %s" % [path, i + 1, patterns[regex], lines[i].strip_edges()])
+
+
+## Rule data comes from the match (state.rules), loaded once. A catalog fetched with
+## load_default() in the middle of the rules is read from disk again on every call, because
+## nothing else holds it. Only GameRules itself may load the files.
+func test_sim_code_takes_rule_data_from_the_match() -> void:
+	var scripts: Array[String] = []
+	_collect_scripts(SIM_ROOT, scripts)
+	var direct_load: RegEx = RegEx.create_from_string("\\b(?!GameRules\\b)\\w+\\.load_default\\s*\\(")
+	for path: String in scripts:
+		if path.get_file() == "game_rules.gd":
+			continue
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for i: int in lines.size():
+			if direct_load.search(_strip_comment(lines[i])) != null:
+				fail_test("%s:%d loads rule data itself: %s" % [path, i + 1, lines[i].strip_edges()])
+	pass_test("no direct loads")

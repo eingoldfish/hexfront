@@ -53,7 +53,7 @@ func apply(state: GameState) -> void:
 	army.movement_left = plan.movement_left
 	army.hex = target
 	# Everything the army sees along the way becomes explored (ADR 0007).
-	var sight: int = army.sight_radius(UnitCatalog.load_default())
+	var sight: int = army.sight_radius(state.rules.units)
 	for hex: Vector2i in route:
 		FogOfWar.reveal_around(state, player_id, hex, sight)
 

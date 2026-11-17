@@ -29,7 +29,7 @@ func apply(state: GameState) -> void:
 	if state.current_player_index >= state.players.size():
 		state.current_player_index = 0
 		state.turn += 1
-	var catalog: UnitCatalog = UnitCatalog.load_default()
+	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(state.current_player().id):
 		army.movement_left = army.movement_points(catalog)
 
