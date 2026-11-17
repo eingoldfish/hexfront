@@ -4,6 +4,13 @@
 - **Datum:** 2026-11-17
 - **Entschieden von:** Philipp
 
+> **Hinweis vom 2026-11-17:** Nach dieser Entscheidung hat Philipp den Code auf den Stand vor
+> Phase 2 zurückgesetzt. Die Konzeptänderung selbst gilt weiter. Die Abschnitte „Auswirkungen
+> auf den bestehenden Code“ und „Auswirkungen auf das Gefecht“ beschreiben den Gefechts-Prototyp,
+> den es im Repository nicht mehr gibt. Er liegt unter dem Tag `phase-2-prototyp`. Die ADRs 0009
+> und 0010, auf die dieser Text verweist, wurden mit zurückgenommen und werden für den Neustart
+> von Phase 2 neu geschrieben.
+
 ## Kontext
 
 Philipp ändert das Spielkonzept grundlegend: Das Spiel spielt nicht mehr vom Ersten Weltkrieg

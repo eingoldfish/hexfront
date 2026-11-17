@@ -32,15 +32,11 @@ static func reveal_visible(state: GameState, player_id: int) -> void:
 		_mark(state, player_id, hex)
 
 
-## Marks the tiles within `radius` of `center` as explored for the player. Returns the tiles
-## that were new to them.
-static func reveal_around(state: GameState, player_id: int, center: Vector2i, radius: int) -> Array[Vector2i]:
-	var new_hexes: Array[Vector2i] = []
+## Marks the tiles within `radius` of `center` as explored for the player.
+static func reveal_around(state: GameState, player_id: int, center: Vector2i, radius: int) -> void:
 	for hex: Vector2i in HexMath.within(center, radius):
-		if state.map.contains(hex) and not is_explored(state, player_id, hex):
+		if state.map.contains(hex):
 			_mark(state, player_id, hex)
-			new_hexes.append(hex)
-	return new_hexes
 
 
 ## Explores the whole map for one player. For tests and debugging, never part of the rules.

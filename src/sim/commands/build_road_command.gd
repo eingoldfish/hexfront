@@ -28,7 +28,7 @@ func get_type() -> StringName:
 
 
 func validate(state: GameState) -> bool:
-	if not Command.may_act(state, player_id):
+	if state.players.is_empty() or state.current_player().id != player_id:
 		return false
 	var army: Army = state.find_army(army_id)
 	if army == null or army.owner_id != player_id or army.movement_left <= 0:
@@ -36,11 +36,10 @@ func validate(state: GameState) -> bool:
 	return not state.map.get_climate(army.hex).is_water and not state.map.has_road(army.hex)
 
 
-func apply(state: GameState) -> Array[GameEvent]:
+func apply(state: GameState) -> void:
 	var army: Army = state.find_army(army_id)
 	state.map.set_road(army.hex, true)
 	army.movement_left = 0
-	return [RoadBuiltEvent.create(player_id, army.hex)]
 
 
 func payload_to_dict() -> Dictionary:

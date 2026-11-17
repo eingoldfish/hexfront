@@ -116,37 +116,24 @@ func test_army_and_highlight_meshes_face_outward_for_godot() -> void:
 			assert_true(winding.dot(normals[i]) <= 0.0, "triangle %d wound the wrong way" % (i / 3))
 
 
-## Submits a move and returns the route the session reported for it.
-func _submit_move(target: Vector2i) -> Array[Vector2i]:
-	var routes: Array[Array] = []
-	var listener: Callable = func(_command: Command, events: Array[GameEvent]) -> void:
-		for event: GameEvent in events:
-			if event is ArmyMovedEvent:
-				routes.append((event as ArmyMovedEvent).route)
-	_session.command_applied.connect(listener)
-	assert_true(_session.submit(MoveArmyCommand.create(HUMAN, _mine.id, target)))
-	_session.command_applied.disconnect(listener)
-	assert_eq(routes.size(), 1, "one move, one ArmyMovedEvent")
-	var route: Array[Vector2i] = []
-	route.assign(routes[0])
-	return route
-
-
-func test_move_reports_its_route_tile_by_tile() -> void:
-	var route: Array[Vector2i] = _submit_move(Vector2i(0, -2))
-	assert_eq(route.front(), Vector2i.ZERO)
-	assert_eq(route.back(), Vector2i(0, -2))
-	for i: int in range(1, route.size()):
-		assert_eq(HexMath.distance(route[i - 1], route[i]), 1, "route skips a tile")
+func test_move_command_reports_its_route_tile_by_tile() -> void:
+	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
+	assert_true(_session.submit(command))
+	assert_eq(command.route.front(), Vector2i.ZERO)
+	assert_eq(command.route.back(), Vector2i(0, -2))
+	for i: int in range(1, command.route.size()):
+		assert_eq(HexMath.distance(command.route[i - 1], command.route[i]), 1, "route skips a tile")
+	assert_false(command.to_dict().has("route"), "the route is runtime info, not saved")
 
 
 func test_figure_walks_its_route_instead_of_jumping() -> void:
-	var route: Array[Vector2i] = _submit_move(Vector2i(0, -2))
-	_armies_view.walk(_mine.id, route)
+	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
+	_session.submit(command)
+	_armies_view.walk(_mine.id, command.route)
 	_armies_view.sync(_session.state)
 	assert_true(_armies_view.is_walking(_mine.id))
 	assert_ne(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), "sync must not cut the walk short")
-	await wait_seconds(ArmiesView.walk_duration(route.size() - 1) + 0.2)
+	await wait_seconds(ArmiesView.walk_duration(command.route.size() - 1) + 0.2)
 	assert_false(_armies_view.is_walking(_mine.id))
 	assert_almost_eq(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), Vector3.ONE * 0.001)
 
@@ -203,32 +190,3 @@ func test_free_move_also_selects_and_moves_bot_armies() -> void:
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "a bot army cannot stay selected")
 	_interaction.on_hex_tapped(_theirs.hex)
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
-
-
-func test_tapping_a_foreign_army_in_reach_attacks_it() -> void:
-	_theirs.hex = Vector2i(2, 0)
-	_interaction.on_hex_tapped(_mine.hex)
-	assert_eq(_highlight.shown().get(_theirs.hex), _visuals.attack_color(), "marked as a target")
-	_interaction.on_hex_tapped(_theirs.hex)
-	assert_not_null(_session.state.pending_battle)
-	assert_eq(_session.state.pending_battle.defender_army_id, _theirs.id)
-	assert_eq(_mine.hex, Vector2i(1, 0))
-
-
-func test_foreign_armies_out_of_reach_are_neither_marked_nor_attacked() -> void:
-	_interaction.on_hex_tapped(_mine.hex)
-	assert_false(_highlight.shown().has(_theirs.hex))
-	_interaction.on_hex_tapped(_theirs.hex)
-	assert_null(_session.state.pending_battle)
-	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "tapping elsewhere deselects")
-
-
-func test_a_destroyed_army_stops_walking() -> void:
-	var route: Array[Vector2i] = _submit_move(Vector2i(0, -2))
-	_armies_view.walk(_mine.id, route)
-	assert_true(_armies_view.is_walking(_mine.id))
-	_session.state.remove_army(_mine.id)
-	_armies_view.sync(_session.state)
-	assert_false(_armies_view.is_walking(_mine.id), "nobody waits for a figure that is gone")
-	assert_null(_armies_view.figure(_mine.id))
-	await wait_process_frames(2)

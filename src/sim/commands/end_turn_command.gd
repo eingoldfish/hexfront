@@ -21,10 +21,10 @@ func get_type() -> StringName:
 
 
 func validate(state: GameState) -> bool:
-	return Command.may_act(state, player_id)
+	return not state.players.is_empty() and state.current_player().id == player_id
 
 
-func apply(state: GameState) -> Array[GameEvent]:
+func apply(state: GameState) -> void:
 	state.current_player_index += 1
 	if state.current_player_index >= state.players.size():
 		state.current_player_index = 0
@@ -32,7 +32,6 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(state.current_player().id):
 		army.movement_left = army.movement_points(catalog)
-	return [TurnStartedEvent.create(state.current_player().id, state.turn)]
 
 
 func payload_to_dict() -> Dictionary:

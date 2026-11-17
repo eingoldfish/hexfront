@@ -5,19 +5,7 @@
 [resource]
 script = ExtResource("1_y35bi")
 id = &"mountain_infantry"
-display_name = "Gebirgsjäger"
+display_name = "Mountain infantry"
 movement_points = 4
 sight_radius = 2
 can_enter_mountains = true
-target_class = &"foot"
-figures = 6
-hit_points_per_figure = 40
-battle_speed = 28
-range_min = 0
-range_max = 1200
-fire_interval = 40
-accuracy_percent = 45
-damage = 10
-setup_time = 0
-blast_radius = 0
-effectiveness = Dictionary[StringName, int]({&"mounted": 130})
