@@ -63,8 +63,8 @@ func test_moving_reveals_everything_seen_along_the_route() -> void:
 	FogOfWar.reveal_visible(_state, ME)
 	var command: MoveArmyCommand = MoveArmyCommand.create(ME, army.id, Vector2i(2, 0))
 	assert_true(command.validate(_state))
-	var moved: ArmyMovedEvent = command.apply(_state)[0]
-	for step: Vector2i in moved.route:
+	command.apply(_state)
+	for step: Vector2i in command.route:
 		for hex: Vector2i in HexMath.within(step, _sight):
 			if _state.map.contains(hex):
 				assert_true(FogOfWar.is_explored(_state, ME, hex), "%s seen from %s" % [hex, step])

@@ -2,9 +2,8 @@ class_name WorldInteraction
 extends Node
 ## Turns hex taps of the local human player into army selection and move commands.
 ##
-## Tap an own army to select it: the tiles it can reach light up, and foreign armies it can
-## attack are marked. Tap a lit tile to move there, tap a marked army to attack it. Tap
-## anything else to deselect. The game only changes through commands submitted to
+## Tap an own army to select it: the tiles it can reach light up. Tap a lit tile to move
+## there. Tap anything else to deselect. The game only changes through commands submitted to
 ## the session (CLAUDE.md rules 2 and 3); reachability comes from ArmyMovement, the same rules
 ## the move command validates with, so a highlighted tile is always a legal move.
 
@@ -50,12 +49,6 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		_select(tapped.id)
 		return
 	var selected: Army = state.find_army(_selected_id)
-	if tapped != null and selected != null and selected.owner_id == _human_id:
-		# A foreign army (own ones were handled above): attack it if the selection can.
-		if ArmyMovement.plan_attack(state, selected, hex) != null:
-			_session.submit(AttackArmyCommand.create(_human_id, selected.id, hex))
-			refresh()
-			return
 	if selected != null and _free_move:
 		var jump: DebugMoveArmyCommand = DebugMoveArmyCommand.create(_human_id, selected.id, hex)
 		if jump.validate(state):
@@ -78,9 +71,6 @@ func refresh() -> void:
 	var colored: Dictionary[Vector2i, Color] = {}
 	for hex: Vector2i in ArmyMovement.reachable(_session.state, selected):
 		colored[hex] = _visuals.reachable_color()
-	if selected.owner_id == _human_id:
-		for hex: Vector2i in ArmyMovement.attackable(_session.state, selected):
-			colored[hex] = _visuals.attack_color()
 	colored[selected.hex] = _visuals.selected_color()
 	_highlight.show_hexes(colored)
 

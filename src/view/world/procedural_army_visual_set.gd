@@ -12,7 +12,6 @@ extends ArmyVisualSet
 @export var pawn_color: Color = Color.WHITE
 @export var reachable_tint: Color = Color(1, 1, 1, 0.35)
 @export var selected_tint: Color = Color(1, 0.85, 0.2, 0.6)
-@export var attack_tint: Color = Color(0.95, 0.2, 0.15, 0.6)
 
 var _army_mesh: Mesh
 var _highlight_mesh: Mesh
@@ -58,10 +57,6 @@ func reachable_color() -> Color:
 
 func selected_color() -> Color:
 	return selected_tint
-
-
-func attack_color() -> Color:
-	return attack_tint
 
 
 ## Colours repeat if there are more players than colours, so nobody is ever left without one.

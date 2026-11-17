@@ -140,8 +140,8 @@ func test_single_step_stays_legal_when_a_detour_would_be_cheaper() -> void:
 	assert_true(ArmyMovement.reachable(_state, army).has(hills), "highlighted")
 	var command: MoveArmyCommand = MoveArmyCommand.create(1, army.id, hills)
 	assert_true(command.validate(_state), "a highlighted tile is a legal move")
-	var moved: ArmyMovedEvent = command.apply(_state)[0]
-	assert_eq(moved.route, [Vector2i.ZERO, hills] as Array[Vector2i], "the one step, not the detour")
+	command.apply(_state)
+	assert_eq(command.route, [Vector2i.ZERO, hills] as Array[Vector2i], "the one step, not the detour")
 	assert_eq(army.hex, hills)
 	assert_eq(army.movement_left, 0)
 

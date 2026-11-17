@@ -23,7 +23,3 @@ extends Resource
 
 
 @abstract func selected_color() -> Color
-
-
-## Highlight on a foreign army the selected army can attack this turn.
-@abstract func attack_color() -> Color

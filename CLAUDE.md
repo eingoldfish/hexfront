@@ -8,8 +8,11 @@ Keine Maschinengewehre, Panzer, Autos oder Flugzeuge. Keine Story, offline gegen
 
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
 - **Beide PDFs sind in Teilen überholt.** Was nicht mehr gilt, steht in `docs/konzept-aenderungen.md`. Bei Widerspruch gelten die ADRs.
-- **Aktuelle Phase: 2 – Gefechts-Prototyp** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- **Aktuelle Phase: 1 – Weltkarte spielbar (abgenommen). Phase 2 wird neu begonnen, der erste Prototyp liegt unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
+
+Reihenfolge der Arbeit: zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik.
+Grafik, Balancing und weitere Truppen kommen später. Feines Balancing und enge Balance-Tests jetzt nicht.
 
 Rollen: Claude Code ist Hauptentwickler. Philipp prüft PRs und entscheidet über Architektur und Spieldesign.
 
@@ -56,8 +59,6 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
 3. **Jede Zustandsänderung ist ein Command.**
    Spieler, Bots und das Ende eines Gefechts erzeugen Commands (`src/sim/commands/`).
    Ablauf: `validate(state) -> bool` → `apply(state)`. Spieler und Bots benutzen exakt dieselben Commands.
-   `apply()` gibt zurück, was passiert ist, als Liste von Ereignissen (`src/sim/events/`). Die View spielt sie ab.
-   Ein Command enthält nur den Auftrag, nie ein Ergebnis. Ereignisse werden nicht gespeichert.
    Commands sind serialisierbar (für Speichern, Replays, späteren Mehrspieler).
 
 4. **Determinismus.**
@@ -72,6 +73,7 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
 
 6. **Inhalte als Daten.**
    Einheiten, Technologien, Rohstoffe und Geländetypen sind typisierte Custom Resources (`.tres`) in `data/`.
+   Neue Truppen, auch mit neuen Funktionen, sollen sich später leicht hinzufügen lassen: keine fest verdrahteten Truppennamen im Code.
    Keine Spielwerte als Zahlen im Code. Neue Inhalte sollen möglichst ohne neuen Code auskommen.
 
 7. **Eingabe-Abstraktion.**
@@ -93,7 +95,6 @@ docs/
 src/
   sim/             # reine Simulation (kein Node!)
     commands/
-    events/        # was ein Command bewirkt hat (für View und Tests)
     combat/
     hex/
     map/           # Kartengenerierung

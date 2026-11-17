@@ -6,7 +6,6 @@ extends Node
 ## The one place where the active looks are chosen (ADR 0006).
 @export var terrain_visuals: TerrainVisualSet
 @export var army_visuals: ArmyVisualSet
-@export var battle_visuals: BattleVisualSet
 @export var map_size: MapSizePreset
 
 ## How long the bots may think per frame. Their turns are spread over as many frames as they
@@ -36,11 +35,6 @@ var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
 @onready var _interaction: WorldInteraction = %WorldInteraction
 @onready var _hud: TurnHud = %TurnHud
 @onready var _overlay: DebugOverlay = %DebugOverlay
-@onready var _choice: BattleChoice = %BattleChoice
-
-## The battle the player is fighting right now, or null.
-var _battle_screen: BattleScreen = null
-var _battle_setup: BattleSetup = null
 
 
 func _ready() -> void:
@@ -61,8 +55,6 @@ func _ready() -> void:
 	_input.hex_tapped.connect(_interaction.on_hex_tapped)
 	_hud.end_turn_pressed.connect(_on_end_turn_pressed)
 	_hud.build_road_pressed.connect(_on_build_road_pressed)
-	_choice.play_chosen.connect(_play_battle)
-	_choice.compute_chosen.connect(_compute_battle)
 	_interaction.selection_changed.connect(func(_army_id: int) -> void: _refresh_build_road())
 	session.command_applied.connect(_on_command_applied)
 	_hud.show_state(session.state, human_player_id)
@@ -86,104 +78,20 @@ func _on_build_road_pressed() -> void:
 	session.submit(BuildRoadCommand.create(human_player_id, _interaction.selected_army_id()))
 
 
-func _on_command_applied(_command: Command, events: Array[GameEvent]) -> void:
-	for event: GameEvent in events:
-		_show_event(event)
+func _on_command_applied(command: Command) -> void:
+	# Walks start right away, so each army sets off with its own order.
+	if command is MoveArmyCommand:
+		var move: MoveArmyCommand = command
+		_armies.walk(move.army_id, move.route)
+		if _in_bot_slice and _player_can_watch(move.route):
+			_watched_walk_army_id = move.army_id
+	if command is BuildRoadCommand:
+		_roads_stale = true
 	if _in_bot_slice:
 		_view_stale = true
 	else:
 		_refresh_view()
 		set_process(_bot_runner.has_work())
-
-
-## What the view does about a single event, beyond the general refresh.
-func _show_event(event: GameEvent) -> void:
-	if event is ArmyMovedEvent:
-		# Walks start right away, so each army sets off with its own order.
-		var moved: ArmyMovedEvent = event
-		_armies.walk(moved.army_id, moved.route)
-		if _in_bot_slice and _player_can_watch(moved.route):
-			_watched_walk_army_id = moved.army_id
-	elif event is RoadBuiltEvent:
-		_roads_stale = true
-	elif event is BattleStartedEvent:
-		# Deferred: the battle's result is a command of its own, and this one is still being
-		# announced.
-		var started: BattleStartedEvent = event
-		if started.attacker_owner_id == human_player_id or started.defender_owner_id == human_player_id:
-			_ask_about_battle.call_deferred(started.attacker_owner_id == human_player_id)
-		else:
-			_resolve_battle.call_deferred()
-	elif event is BattleResolvedEvent:
-		_hud.show_battle_report(event, human_player_id)
-
-
-## Ends the open battle by computing it (auto-resolve, ADR 0010).
-func _resolve_battle() -> void:
-	if session.state.pending_battle != null:
-		session.submit(BattleSetup.auto_resolve(session.state))
-
-
-## The player is part of the open battle: fight it or have it computed (concept decision 3).
-func _ask_about_battle(attacking: bool) -> void:
-	_set_world_active(false)
-	_choice.ask(attacking)
-
-
-func _compute_battle() -> void:
-	_set_world_active(true)
-	_resolve_battle()
-
-
-## Opens the battle view over the world map. The match waits for its result.
-func _play_battle() -> void:
-	var state: GameState = session.state
-	var attacker: Army = state.find_army(state.pending_battle.attacker_army_id)
-	var defender: Army = state.find_army(state.pending_battle.defender_army_id)
-	var human_side: int = BattleSim.ATTACKER if attacker.owner_id == human_player_id else BattleSim.DEFENDER
-	_battle_setup = BattleSetup.create(state)
-	_battle_screen = BattleScreen.new()
-	_battle_screen.name = "BattleScreen"
-	add_child(_battle_screen)
-	_set_world_visible(false)
-	_battle_screen.start(
-		_battle_setup, human_side, battle_visuals,
-		[_player_index(attacker.owner_id), _player_index(defender.owner_id)] as Array[int]
-	)
-	_battle_screen.closed.connect(_on_battle_closed)
-
-
-## The player has seen the result: write it back and return to the world map.
-func _on_battle_closed() -> void:
-	var result: BattleResolvedCommand = _battle_setup.result_command(session.state)
-	remove_child(_battle_screen)
-	_battle_screen.queue_free()
-	_battle_screen = null
-	_battle_setup = null
-	_set_world_visible(true)
-	_camera.current = true
-	_set_world_active(true)
-	session.submit(result)
-
-
-## Switches the world map's input and buttons on or off (off while a battle is decided).
-func _set_world_active(active: bool) -> void:
-	_input.set_process_unhandled_input(active)
-	_hud.visible = active
-
-
-func _set_world_visible(shown: bool) -> void:
-	_world.visible = shown
-	_armies.visible = shown
-	_highlight.visible = shown
-	_fog.visible = shown and not _map_revealed
-
-
-func _player_index(player_id: int) -> int:
-	for i: int in session.state.players.size():
-		if session.state.players[i].id == player_id:
-			return i
-	return 0
 
 
 ## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early

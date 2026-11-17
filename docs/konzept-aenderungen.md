@@ -26,7 +26,7 @@ Züge und Gleise. Es gibt keine Maschinengewehre, Panzer, Autos und Flugzeuge.
 | Stelle | Was dort steht | Was jetzt gilt |
 | --- | --- | --- |
 | Kurzfazit | „danach Tiefe, dann weitere Epochen“ | Keine weiteren Epochen |
-| Phase 2 | Drei Einheiten der Epoche 1: Infanterie, Maschinengewehr, Artillerie | Infanterie, Kavallerie, Artillerie |
+| Phase 2 | Drei Einheiten der Epoche 1: Infanterie, Maschinengewehr, Artillerie | Infanterie, Kavallerie, Artillerie. Phase 2 wird neu begonnen (siehe unten). |
 | Phase 3 | „Spielkreislauf Epoche 1“, kleiner Entwicklungsbaum der Epoche 1 | Spielkreislauf mit dem einen Baum des Spiels. Dazu der Transport von Armeen über Wasser. |
 | Phase 4 | Fernwaffen im Gefecht und auf der Karte | Bleibt, als Beschuss durch Artillerie und Schiffe |
 | Phase 5 | Epochen 2 und 3, wählbare Startepoche | Entfällt. Neu: Seefahrt (Kriegsschiffe, Küstenbeschuss, berechnete Seegefechte) und Eisenbahn, Abschluss des Baums, Balancing |
@@ -39,3 +39,16 @@ Züge und Gleise. Es gibt keine Maschinengewehre, Panzer, Autos und Flugzeuge.
 Hex-Weltkarte mit Seed, Rundensystem, Armeen aus mehreren Truppen, Fog of War, Echtzeit-Gefecht
 mit Pause, Auto-Resolve, Städte und Moral, Diplomatie, 3–4 feste Rohstoffe, offline gegen Bots,
 keine Story, die Plattform-Reihenfolge Android, iOS, Laptop und alle Architektur-Grundsätze.
+
+## 2026-11-17: Phase 2 wird neu begonnen
+
+Philipp hat den Code auf den Stand vor Phase 2 zurückgesetzt. Der erste Gefechts-Prototyp liegt
+unter dem Tag `phase-2-prototyp` und ist nicht mehr Teil von `main`.
+
+Für den Neustart gilt, abweichend von der Roadmap:
+
+- **Reihenfolge:** zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik. Grafik, Balancing und weitere Truppen kommen später. Balance ist bis dahin nicht wichtig.
+- **Erweiterbarkeit:** Neue Truppen, auch mit neuen Funktionen, sollen sich später leicht hinzufügen lassen.
+- **Gefecht:** eine größere, prozedural erzeugte Umgebung nach Richtlinien aus dem Kartenfeld (zum Beispiel Fluss oder Wald auf einer Seite), dazu Kleinteile wie einzelne Bäume und Steine, ohne Höhenunterschiede. Die Ansicht ist schräg von oben in 3D, mit Wischen und Zoomen wie auf der Weltkarte.
+
+Diese Punkte werden mit den neuen ADRs zu Phase 2 festgehalten.
