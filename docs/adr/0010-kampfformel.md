@@ -1,7 +1,8 @@
 # ADR 0010 – Kampfformel und Auto-Resolve
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -23,13 +24,13 @@ Phase 2 bringt drei Truppenarten der Epoche 1: Infanterie, Maschinengewehr und A
 1. **Fester Schaden pro Schuss.** Gut vorhersehbar, aber gleiche Gefechte verlaufen immer gleich.
 2. **Trefferwurf pro Figur.** Jede Figur trifft mit einer Wahrscheinlichkeit, ein Treffer macht festen Schaden. Deckung und Entfernung ändern die Trefferchance. Das Ergebnis streut leicht, die Wirkung von Deckung ist gut ablesbar.
 
-## Empfehlung
+## Entscheidung
 
 ### Eine Simulation für beide Wege (Option A2)
 
 - Das Gefecht läuft in `src/sim/combat/` als Simulation in festen Schritten (10 pro Sekunde).
 - Alle Werte sind ganze Zahlen, auch die Positionen (in Zentimetern). Damit ist ein Gefecht bei gleichen Befehlen auf jedem Gerät gleich.
-- Die Gefechtsansicht lässt die Schritte in Echtzeit laufen und bewegt die Figuren dazwischen weich. Auto-Resolve lässt dieselben Schritte ohne Bild durchlaufen.
+- Die Gefechtsansicht lässt die Schritte in Echtzeit laufen und bewegt die Figuren dazwischen weich. Beim Vorspulen (2-fach, 5-fach, ADR 0009) laufen pro Sekunde entsprechend mehr Schritte. Auto-Resolve lässt dieselben Schritte ohne Bild durchlaufen.
 - Zufall kommt aus einem eigenen Strom der `GameRng`, abgeleitet aus Runde und Gefecht. Der Hauptstrom der Partie wird nicht verbraucht.
 - ADR 0002 bleibt gültig: In Spielstand und Replay steht nur das Ergebnis (`BattleResolvedCommand`), nicht der Verlauf.
 
@@ -81,7 +82,7 @@ anlaufende Infanterie. Artillerie schlägt das aufgebaute MG.
 ### Zahlen
 
 Dieses ADR legt die Struktur fest, nicht die endgültigen Zahlen. Die Startwerte werden so
-gewählt, dass ein Gefecht vier gegen vier Truppen etwa zwei Minuten dauert. Danach werden sie mit
+gewählt, dass ein Gefecht vier gegen vier Truppen bei normalem Tempo etwa zwei Minuten dauert. Danach werden sie mit
 vielen berechneten Gefechten und Philipps Handy-Tests eingestellt. Änderungen an den Zahlen in
 `data/` brauchen kein neues ADR, Änderungen am Ablauf der Salve schon.
 
@@ -95,5 +96,5 @@ vielen berechneten Gefechten und Philipps Handy-Tests eingestellt. Änderungen a
 - Gefechte lassen sich vollständig headless testen. Die CI kann viele Gefechte durchrechnen.
 - Ein Balance-Test prüft den Kreis der drei Truppenarten und die Gefechtsdauer.
 - Die Abnahme „Auto-Resolve weicht kaum ab“ wird messbar: gespielte Gefechte gegen berechnete Gefechte derselben Aufstellung.
-- Rechenzeit: Ein Gefecht von drei Minuten sind 1.800 Schritte mit höchstens acht Trupps. Das ist auch bei vielen Bot-Gefechten pro Runde unkritisch und wird gemessen.
+- Rechenzeit: Drei Minuten Gefecht sind 1.800 Schritte mit höchstens acht Trupps. Das ist auch bei vielen Bot-Gefechten pro Runde unkritisch und wird gemessen.
 - Spätere Truppenarten (Panzer, Flugzeuge) brauchen neue Zielklassen in `effectiveness`, aber keine neue Formel.

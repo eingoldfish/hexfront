@@ -1,7 +1,8 @@
 # ADR 0009 – Gefecht: Auslösung, Ablauf und Steuerung
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -39,7 +40,7 @@ Ablauf und Steuerung fest. Die Werte und die Schadensberechnung stehen in ADR 00
 2. **Rückzug nur für den Angreifer, dazu ein Zeitlimit.** Der Angreifer kann abbrechen und steht danach mit seinen Überlebenden wieder auf dem Ausgangsfeld. Nach drei Minuten zieht er sich automatisch zurück.
 3. **Rückzug für beide Seiten.** Der Verteidiger bräuchte ein freies Nachbarfeld. Das schafft Sonderfälle (kein Feld frei, Stadt) und gehört eher zu Phase 3.
 
-## Empfehlung
+## Entscheidung
 
 ### Auslösung auf der Weltkarte
 
@@ -49,8 +50,9 @@ Ablauf und Steuerung fest. Die Werte und die Schadensberechnung stehen in ADR 00
 - Ist ein Mensch beteiligt, wählt er: **selbst spielen** oder **berechnen lassen**. Das gilt auch, wenn ein Bot ihn angreift. Bot gegen Bot wird immer berechnet.
 - Das Ergebnis kommt als `BattleResolvedCommand` zurück (ADR 0002).
   - Angreifer gewinnt: Die verteidigende Armee wird entfernt, der Angreifer rückt auf das Feld vor.
-  - Verteidiger gewinnt oder Angreifer zieht sich zurück: Der Angreifer bleibt auf seinem Ausgangsfeld.
-  - In beiden Fällen behalten überlebende Truppen ihre Verluste. Der Angreifer hat danach keine Bewegungspunkte mehr.
+  - Verteidiger gewinnt: Die angreifende Armee ist vernichtet.
+  - Angreifer zieht sich zurück: Er bleibt auf seinem Ausgangsfeld und erleidet den Rückzugsverlust (siehe „Ende“).
+  - In allen Fällen behalten überlebende Truppen ihre Verluste. Der Angreifer hat danach keine Bewegungspunkte mehr.
 - Heilung kommt mit den Städten in Phase 3.
 
 ### Truppe und Steuerung
@@ -60,6 +62,7 @@ Ablauf und Steuerung fest. Die Werte und die Schadensberechnung stehen in ADR 00
   - Truppen schießen von selbst auf den nächsten Gegner in Reichweite. Ein angetipptes Ziel hat Vorrang.
   - Ein neuer Befehl ersetzt den alten. Es gibt keine Befehlsketten und keine Formationen.
   - Der Pause-Knopf hält das Gefecht an. In der Pause werden keine Befehle angenommen.
+  - **Vorspulen:** Ein Knopf schaltet zwischen normalem Tempo, 2-fach und 5-fach um. Befehle sind auch beim Vorspulen möglich. Das Ergebnis ändert sich dadurch nicht, weil die Simulation nur schneller durchläuft (ADR 0010).
 - Den Gegner steuert im Prototyp eine einfache Gefechts-KI: vorrücken bis in Reichweite, schießen, Artillerie hinten halten. Dieselbe KI führt im Auto-Resolve beide Seiten (ADR 0010).
 
 ### Arena
@@ -75,7 +78,13 @@ Ablauf und Steuerung fest. Die Werte und die Schadensberechnung stehen in ADR 00
 
 ### Ende
 
-- **Option C2:** Das Gefecht endet, wenn eine Seite vernichtet ist, wenn der Angreifer sich zurückzieht oder nach drei Minuten mit einem automatischen Rückzug des Angreifers.
+Philipp hat hier anders entschieden als empfohlen: **Vernichtung oder Rückzug, kein Zeitlimit.**
+
+- Das Gefecht endet, wenn eine Seite vernichtet ist oder wenn der Angreifer sich zurückzieht.
+- Es gibt **kein Zeitlimit**. Wem ein Gefecht zu lange dauert, der spult vor.
+- **Rückzug kostet:** Beim Rückzug verliert der Angreifer zusätzlich einen Prozentsatz seiner noch lebenden Figuren. Der Wert steht in `data/` (Startwert 25 %) und wird mit den Handy-Tests eingestellt.
+- Den Rückzug gibt es nur für den Angreifer. Ein Rückzug des Verteidigers bräuchte ein freies Nachbarfeld und wird mit den Städten in Phase 3 neu betrachtet.
+- Technische Grenze nur für berechnete Gefechte: Kommt die Gefechts-KI zu keinem Ende, bricht die Berechnung nach einer festen Schrittzahl ab und wertet das als Rückzug des Angreifers. Ein Test stellt sicher, dass das bei normalen Aufstellungen nie eintritt.
 
 ## Folgen
 
