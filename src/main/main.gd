@@ -22,6 +22,9 @@ var _view_stale: bool = false
 var _roads_stale: bool = false
 ## Debug view: clouds off and all armies shown. Changes what is drawn, never the game.
 var _map_revealed: bool = false
+## The bot army whose walk the player is watching; the bots wait until it has arrived, so
+## their armies move one after another instead of all at once.
+var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
@@ -61,6 +64,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _armies.is_walking(_watched_walk_army_id):
+		return
+	_watched_walk_army_id = WorldInteraction.NO_ARMY
 	_run_bot_slice()
 
 
@@ -77,6 +83,8 @@ func _on_command_applied(command: Command) -> void:
 	if command is MoveArmyCommand:
 		var move: MoveArmyCommand = command
 		_armies.walk(move.army_id, move.route)
+		if _in_bot_slice and _player_can_watch(move.route):
+			_watched_walk_army_id = move.army_id
 	if command is BuildRoadCommand:
 		_roads_stale = true
 	if _in_bot_slice:
@@ -86,7 +94,8 @@ func _on_command_applied(command: Command) -> void:
 		set_process(_bot_runner.has_work())
 
 
-## One frame's worth of bot orders, then one refresh of the view for all of them.
+## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early
+## when a bot army starts a walk the player can watch.
 func _run_bot_slice() -> void:
 	_slice_deadline_usec = Time.get_ticks_usec() + BOT_FRAME_BUDGET_USEC
 	_in_bot_slice = true
@@ -98,7 +107,19 @@ func _run_bot_slice() -> void:
 
 
 func _bot_slice_is_over() -> bool:
-	return Time.get_ticks_usec() >= _slice_deadline_usec
+	return _watched_walk_army_id != WorldInteraction.NO_ARMY or Time.get_ticks_usec() >= _slice_deadline_usec
+
+
+## True if the human player sees any part of this walk. Moves nobody can see are not waited
+## for, so far-away bots cost no time.
+func _player_can_watch(route: Array[Vector2i]) -> bool:
+	if _map_revealed:
+		return true
+	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
+	for hex: Vector2i in route:
+		if visible.has(hex):
+			return true
+	return false
 
 
 ## Brings everything on screen in line with the state.
