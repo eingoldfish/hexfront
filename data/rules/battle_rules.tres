@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BattleRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/battle_rules.gd" id="1_btlru"]
+
+[resource]
+script = ExtResource("1_btlru")
+steps_per_second = 10
+arena_width = 6000
+arena_height = 3400
+long_range_start_percent = 66
+long_range_accuracy_percent = 60
+shell_flight_steps = 15
+forest_accuracy_percent = 50
+hill_range_percent = 125
+river_speed_percent = 50
+retreat_loss_percent = 25
+max_auto_steps = 6000
