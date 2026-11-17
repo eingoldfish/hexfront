@@ -63,9 +63,8 @@ entschieden.
 3. **Rückzug für beide Seiten.** Der Verteidiger bräuchte ein freies Nachbarfeld. Das schafft Sonderfälle und passt besser zu den Städten in Phase 3.
 4. **Mit Zeitlimit.**
 
-**Empfehlung: Option 2.** So hattest du es beim ersten Prototyp entschieden. Für berechnete
-Gefechte gibt es zusätzlich eine technische Obergrenze an Schritten. Wird sie erreicht, zählt
-das als Rückzug des Angreifers.
+**Empfehlung: Option 2.** So hattest du es beim ersten Prototyp entschieden. Das gilt für
+gespielte Gefechte. Wie ein berechnetes Gefecht endet, steht in ADR 0015.
 
 ### D. Was bleibt einer Truppe nach dem Gefecht?
 

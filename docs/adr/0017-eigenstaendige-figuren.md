@@ -73,8 +73,8 @@ ohne dass sich jede Truppe sofort über das ganze Feld verstreut.
 
 ### D. Gibt es über den Figuren einen „Anführer“ für den Gegner?
 
-1. **Nein.** Die Figuren des Gegners handeln nur nach ihrem Verhalten. Auto-Resolve ist dann einfach ein Gefecht ohne Befehle auf beiden Seiten (ADR 0015).
-2. **Ja, ein Gefechts-Bot gibt Befehle wie der Spieler.** Er nutzt dieselben `BattleOrder`. Der Gegner wird planvoller, aber Auto-Resolve müsste entscheiden, ob dieser Bot auch die Seite des Spielers führt.
+1. **Nein.** Die Figuren des Gegners handeln nur nach ihrem Verhalten.
+2. **Ja, ein Gefechts-Bot gibt Befehle wie der Spieler.** Er nutzt dieselben `BattleOrder`. Der Gegner wird planvoller, zum Beispiel beim Sturm auf eine Hochfläche.
 
 **Empfehlung: Option 1 für den Prototyp.** Weil Befehle eine feste Schnittstelle sind, kann
 Option 2 später ohne Umbau dazukommen. Wer Befehle gibt (Mensch oder Bot), ist der Simulation gleich.
@@ -88,8 +88,8 @@ Option 2 später ohne Umbau dazukommen. Wer Befehle gibt (Mensch oder Bot), ist 
 
 ### F. Wie oft entscheidet eine Figur?
 
-Vorschlag ohne Alternativen, Begründung in ADR 0015, Frage F: Figuren entscheiden etwa zweimal
-pro Sekunde, zeitlich versetzt. Der Wert steht in `data/`. Bewegung und Angriffe laufen in jedem
+Vorschlag ohne Alternativen: Figuren entscheiden etwa zweimal
+pro Sekunde, zeitlich versetzt, damit das Gefecht auch mit vielen Figuren flüssig läuft. Der Wert steht in `data/`. Bewegung und Angriffe laufen in jedem
 Schritt. Ein Befehl des Spielers wirkt sofort, nicht erst bei der nächsten Entscheidung.
 
 ## Folgen

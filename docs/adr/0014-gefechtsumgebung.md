@@ -11,7 +11,7 @@ Bildschirm passte. Für den Neustart gilt:
 - Die Umgebung ist größer als ein Bildschirm und wird prozedural erzeugt.
 - Das Kartenfeld gibt Richtlinien vor, zum Beispiel Fluss auf einer Seite oder Wald auf einer Seite.
 - Dazu kommen Kleinteile wie einzelne Bäume und Steine.
-- Es gibt keine Höhenunterschiede.
+- **Höhe gibt es in Stufen wie bei Thronefall** (Klarstellung von Philipp, 2026-11-17): Hochflächen mit Wänden, die man weder hinauf noch hinunter kann. Hinauf und hinunter geht es nur über Aufgänge, zum Beispiel eine seichte Schräge oder Serpentinen. Stufenloses, hügeliges Gelände gibt es nicht.
 - Kanonen brauchen freie Sicht (ADR 0011, Frage g).
 
 Die Weltkarte liefert pro Feld: Klima/Boden, Relief, Wald, Weg, Flüsse an den sechs Kanten und
@@ -23,8 +23,8 @@ Die Umgebung entsteht in drei Stufen. Jede Stufe ist reine Simulation in `src/si
 und ohne Darstellung testbar.
 
 1. **Richtlinien lesen.** Aus dem Kartenfeld und seinen Nachbarn entsteht eine kleine Liste von Vorgaben (`BattleSiteProfile`), zum Beispiel „Wald dicht“, „Fluss an Kante Nordost“, „Ufer an Kante West“.
-2. **Zonen und Hindernisse erzeugen.** Kleine Erzeuger setzen die Vorgaben um: einer für Waldstücke, einer für den Fluss, einer für das Ufer, einer für Kleinteile. Ein neuer Erzeuger ist ein neuer Baustein, die anderen bleiben unverändert.
-3. **Raster berechnen.** Die Zonen werden auf ein Raster aus ganzen Zahlen gelegt (Startwert 2 m je Zelle). Die Simulation fragt nur dieses Raster: Wie schnell läuft man hier, gibt es Deckung, ist die Sicht versperrt, ist die Zelle begehbar?
+2. **Zonen und Hindernisse erzeugen.** Kleine Erzeuger setzen die Vorgaben um: einer für Hochflächen und Aufgänge, einer für Waldstücke, einer für den Fluss, einer für das Ufer, einer für Kleinteile. Ein neuer Erzeuger ist ein neuer Baustein, die anderen bleiben unverändert.
+3. **Raster berechnen.** Die Zonen werden auf ein Raster aus ganzen Zahlen gelegt (Startwert 2 m je Zelle). Die Simulation fragt nur dieses Raster: Wie schnell läuft man hier, gibt es Deckung, ist die Sicht versperrt, ist die Zelle begehbar, auf welcher Höhenstufe liegt sie?
 
 **Geländearten im Gefecht sind Daten** (`data/battle/terrain/*.tres`): offen, Wald, Fluss, Ufer,
 später Straße oder Sumpf. Jede Art hat Werte für Tempo, Deckung, Sicht und Begehbarkeit. Tempo
@@ -73,9 +73,9 @@ bei wenigen Minuten. Die Größe steht als Wert in `data/` und lässt sich nach 
 | Nachbarfeld ist Wasser | Ufer an dieser Seite, nicht begehbar | ja |
 | Nachbarfeld hat Wald | Waldrand an dieser Seite | ja |
 | Klima/Boden | Bodenfarbe und Art der Bäume, nur Darstellung | ja |
-| Hügel | siehe Frage D | ja |
+| Hügel | Hochflächen mit Wänden und Aufgängen, siehe Frage D | ja |
 | Weg auf dem Feld | Weg durch die Umgebung | später |
-| Gebirge | felsiges Gelände | später |
+| Gebirge | mehr und höhere Stufen | später |
 | Stadt | Stadt-Arena | Phase 3 |
 
 1. **Die Liste wie in der Tabelle.**
@@ -86,20 +86,56 @@ bei wenigen Minuten. Die Größe steht als Wert in `data/` und lässt sich nach 
 Der Fluss bremst beim Durchqueren und gibt keine Deckung. Er ist im Prototyp überall
 durchquerbar. Furten und Brücken wären eine spätere Erweiterung.
 
-### D. Bewirkt ein Hügelfeld etwas, wenn es keine Höhenunterschiede gibt?
+### D. Höhe: Hochflächen, Wände und Aufgänge
 
-1. **Nichts.** Hügel zählen nur auf der Weltkarte (langsamere Bewegung). Im Gefecht sieht ein Hügelfeld höchstens anders aus.
-2. **Unwegsames Gelände.** Ein Hügelfeld bekommt mehr Felsgruppen und Gestrüpp: flache Zonen, die bremsen und Deckung geben, Berittene stärker als Fußtruppen. Keine Höhe, aber Hügel werden zu einem Feld, das sich gut verteidigen lässt und für Kavallerie schlecht ist.
-3. **„Anhöhen“ als flache Zonen mit Bonus** auf Reichweite oder Sicht. Sie sähen flach aus und wären schwer zu erklären.
-4. **Pauschaler Bonus für den Verteidiger** auf Hügelfeldern. Einfach, aber im Gefecht unsichtbar.
+Geklärt durch Philipp: Ein Hügelfeld bekommt im Gefecht echte Höhe, aber in Stufen. Die
+Simulation bleibt dabei flach und ganzzahlig:
 
-**Empfehlung: Option 2.** Sie braucht keinen neuen Code, nur eine weitere Geländeart in den
-Daten und eine Richtlinie.
+- Jede Rasterzelle hat eine **Höhenstufe** (0, 1, …).
+- Zwischen zwei Nachbarzellen mit verschiedener Stufe liegt eine **Wand**. Sie ist nicht begehbar, in keine Richtung.
+- Ein **Aufgang** ist ein Streifen begehbarer Zellen, der zwei Stufen verbindet. Die Wegsuche (ADR 0015) behandelt ihn wie einen Durchgang.
+- Die Darstellung zeichnet Hochflächen als angehobene Flächen mit senkrechten Wänden und die Aufgänge als Schrägen.
+
+Offen sind vier Einzelheiten.
+
+**D1. Welche Aufgänge gibt es im Prototyp?**
+
+1. **Nur seichte Schrägen** (Rampen). Ein gerader Streifen von unten nach oben.
+2. **Schrägen und Serpentinen.** Serpentinen sind ein längerer Weg im Zickzack an der Wand entlang. Für die Simulation ist das derselbe Baustein mit anderer Form, für die Darstellung ein zweites Modell.
+
+**Empfehlung: Option 1 zuerst, Option 2 direkt danach als zweiter Erzeuger.** Für eine einzelne
+Stufe reicht eine Schräge. Serpentinen lohnen sich vor allem bei höheren Stufen.
+
+**D2. Wie viele Stufen?**
+
+1. **Eine Stufe über dem Grund.** Ein Hügelfeld bekommt ein bis zwei Hochflächen.
+2. **Mehrere Stufen übereinander.**
+
+**Empfehlung: Option 1 für den Prototyp.** Das Raster speichert die Stufe als Zahl, mehr Stufen
+sind also später nur eine Sache des Erzeugers (Gebirge).
+
+**D3. Wirkt Höhe auf den Kampf oder nur auf die Bewegung?**
+
+1. **Nur auf die Bewegung.** Wände lenken und sperren. Geschossen wird über Wände hinweg in beide Richtungen wie auf ebenem Boden.
+2. **Vorteil für die höhere Seite.** Wer höher steht, schießt weiter oder trifft besser. Wer unten direkt an der Wand steht, ist von oben nicht zu treffen.
+3. **Wände versperren die Sicht ganz.** Zwischen den Stufen wird gar nicht geschossen.
+
+**Empfehlung: Option 1 für den Prototyp, Option 2 als Wert in den Daten vorbereitet.** Schon
+Option 1 macht eine Hochfläche stark: Der Gegner muss durch wenige Aufgänge, Kavallerie kommt
+nicht überall hin. Den Bonus können wir nach dem Handy-Test einschalten.
+
+**D4. Wie viele Aufgänge hat eine Hochfläche?**
+
+1. **Genau einen.** Ein sehr starker Engpass, kaum zu stürmen.
+2. **Mindestens zwei** auf verschiedenen Seiten.
+
+**Empfehlung: Option 2.** Der Wert steht in `data/`. Ein Test stellt sicher, dass jede
+Hochfläche erreichbar ist und keine Aufstellung eingeschlossen wird.
 
 ### E. Sind einzelne Bäume und Steine nur Dekoration?
 
 1. **Nur Dekoration.** Figuren laufen und schießen hindurch. Das sieht bei einzeln laufenden Figuren falsch aus.
-2. **Hindernisse für die Bewegung, sonst ohne Wirkung.** Figuren laufen um Bäume und große Steine herum. Auf Sicht und Deckung wirken nur die Zonen (Wald, Felsgruppen).
+2. **Hindernisse für die Bewegung, sonst ohne Wirkung.** Figuren laufen um Bäume und große Steine herum. Auf Sicht und Deckung wirken nur die Zonen (Wald).
 3. **Volle Wirkung.** Jeder einzelne Baum und Stein versperrt auch Schüsse und gibt Deckung.
 
 **Empfehlung: Option 2.** Deckung hinter einem einzelnen Baum kann der Spieler von oben kaum
@@ -133,4 +169,6 @@ per ADR. Damit nicht sofort alles losläuft, beginnt ein gespieltes Gefecht paus
 - Die Erzeugung ist deterministisch und ohne Darstellung testbar: gleiche Eingabe, gleiche Umgebung. Tests prüfen, dass beide Aufstellungen begehbar sind und einander erreichen können.
 - Die Größe, das Raster, die Zahl der Waldstücke und Hindernisse stehen in `data/`.
 - Eine zweite Art von Umgebung (Wasser für Seegefechte, ADR 0011) ist später ein weiterer Satz Erzeuger und Geländearten.
-- Hindernisse bedeuten, dass Figuren einen Weg um sie herum finden müssen (ADR 0015).
+- Hindernisse, Wände und Aufgänge bedeuten, dass Figuren einen Weg finden müssen (ADR 0015).
+- Die Darstellung baut das Gelände prozedural aus dem Raster: Grundfläche, angehobene Hochflächen, Wände, Schrägen. Figuren stehen in der Ansicht auf der Höhe ihrer Zelle.
+- Flaches Land, Wald und Wüste bleiben ohne Stufen.
