@@ -61,7 +61,7 @@ func find_player(player_id: int) -> PlayerState:
 
 ## Creates an army with full movement. Commands call this; the view never does.
 func add_army(owner_id: int, hex: Vector2i, unit_type_ids: Array[StringName]) -> Army:
-	var army: Army = Army.create(next_army_id, owner_id, hex, unit_type_ids)
+	var army: Army = Army.create(next_army_id, owner_id, hex, unit_type_ids, rules.units)
 	army.movement_left = army.movement_points(rules.units)
 	next_army_id += 1
 	armies.append(army)

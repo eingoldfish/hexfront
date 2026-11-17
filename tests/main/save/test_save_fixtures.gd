@@ -48,6 +48,8 @@ func test_v1_content_is_restored_exactly() -> void:
 	assert_eq(state.find_army(1).hex, Vector2i(2, 0))
 	assert_eq(state.find_army(3).owner_id, 3)
 	assert_eq(state.find_army(2).units.size(), 2)
+	assert_eq(state.find_army(1).units[0].hit_points, 37, "losses from a battle are kept")
+	assert_eq(state.find_army(1).units[1].hit_points, 60)
 	assert_eq(state.next_army_id, 4)
 	assert_true(FogOfWar.is_explored(state, 1, Vector2i(2, 0)), "own start is explored")
 	assert_false(FogOfWar.is_explored(state, 1, Vector2i(-3, 0)), "another player's start is not")
