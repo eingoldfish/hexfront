@@ -64,9 +64,9 @@ läuft über Frames, und Eingaben hängen vom Timing ab. Deshalb gilt:
 - Ein Determinismus-Test spielt eine Partie zweimal mit gleichem Seed und gleichen Commands ab. Danach vergleicht er die Spielstände.
 - Die Gefechtsansicht (`src/view/battle/`) darf den `GameState` nicht ändern. Sie liefert nur den `BattleResolvedCommand`.
 
-## Nachtrag 2026-11-17: Commands melden Ereignisse (vorgeschlagen)
+## Nachtrag 2026-11-17: Commands melden Ereignisse
 
-**Status dieses Nachtrags:** Vorgeschlagen.
+**Status dieses Nachtrags:** Angenommen, entschieden von Philipp.
 
 ### Kontext
 
@@ -76,7 +76,7 @@ Spielzustand mit dem, was sie zeigt, und sie liest die gelaufene Route aus einem
 aus (laufen, Gegner entdecken, Gefecht, Verluste). Reihenfolge und Ursache lassen sich aus dem
 Vergleich zweier Zustände nicht ablesen.
 
-### Vorschlag
+### Entscheidung
 
 - `apply(state)` gibt eine Liste typisierter Ereignisse zurück, zum Beispiel `ArmyMoved`, `TilesExplored`, `RoadBuilt`, `TurnStarted`, später `BattleStarted` und `BattleResolved`.
 - Ereignisse liegen in `src/sim/events/` und sind reine Daten.

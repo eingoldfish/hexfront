@@ -39,9 +39,9 @@ Spieler und Bots haben (ADR 0002: Bots sehen nur, was ihr Spieler sehen darf).
 - Die Darstellung zeigt unerkundete Felder verdeckt und erkundete, aber nicht sichtbare Felder abgedunkelt. Fremde Armeen außerhalb der Sicht werden nicht gezeichnet.
 - Bots bekommen ihre Weltsicht über dieselbe Sichtbarkeitsfunktion (ADR 0002). Damit wird verhindert, dass sie „schummeln“.
 
-## Nachtrag 2026-11-17: Bewegung nach Spielerwissen (vorgeschlagen)
+## Nachtrag 2026-11-17: Bewegung nach Spielerwissen
 
-**Status dieses Nachtrags:** Vorgeschlagen.
+**Status dieses Nachtrags:** Angenommen, entschieden von Philipp.
 
 ### Kontext
 
@@ -51,7 +51,7 @@ Eine verdeckte fremde Armee verrät sich so, weil ihr Feld nicht leuchtet. Route
 nutzt. Mit Gefechten kommt die Frage dazu, was passiert, wenn eine Armee auf einen Gegner trifft,
 den ihr Besitzer nicht gesehen hat.
 
-### Vorschlag: planen nach Wissen, ausführen nach Wahrheit
+### Entscheidung: planen nach Wissen, ausführen nach Wahrheit
 
 1. **Planung nur mit Spielerwissen.** Markierung und Route berücksichtigen nur erkundete Felder und fremde Armeen, die der Spieler gerade sieht.
 2. **Ausführung Feld für Feld.** Steht auf dem nächsten Feld eine Armee, die bei der Planung nicht zu sehen war, bleibt die eigene Armee davor stehen. Sie behält ihre restlichen Bewegungspunkte. Der Gegner ist ab dann sichtbar.
