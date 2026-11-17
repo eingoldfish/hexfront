@@ -124,7 +124,51 @@ func test_reachable_matches_what_the_command_accepts() -> void:
 		var accepted: bool = MoveArmyCommand.create(1, army.id, hex).validate(_state)
 		assert_eq(reach.has(hex), accepted, "disagree on %s" % hex)
 		if accepted:
-			assert_eq(reach[hex], ArmyMovement.movement_after(_state, army, hex), "points left at %s" % hex)
+			assert_eq(reach[hex], ArmyMovement.plan(_state, army, hex).movement_left, "points left at %s" % hex)
+
+
+## Regression: hills behind a river cost more than a full turn, so only the single-step rule
+## gets the army there. A road detour is cheaper than the direct step but still too expensive;
+## the tile was highlighted and the move refused all the same.
+func test_single_step_stays_legal_when_a_detour_would_be_cheaper() -> void:
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	var hills: Vector2i = Vector2i(1, 0)
+	_state.map.set_relief(hills, &"hills")
+	_state.map.set_river(Vector2i.ZERO, hills, true)
+	_state.map.set_road(Vector2i.ZERO, true)
+	_state.map.set_road(Vector2i(1, -1), true)
+	assert_true(ArmyMovement.reachable(_state, army).has(hills), "highlighted")
+	var command: MoveArmyCommand = MoveArmyCommand.create(1, army.id, hills)
+	assert_true(command.validate(_state), "a highlighted tile is a legal move")
+	command.apply(_state)
+	assert_eq(command.route, [Vector2i.ZERO, hills] as Array[Vector2i], "the one step, not the detour")
+	assert_eq(army.hex, hills)
+	assert_eq(army.movement_left, 0)
+
+
+## Highlight and command must agree on every tile, whatever the terrain. Random hills, forest,
+## rivers, roads and water around the army, from a fixed seed so a failure is reproducible.
+func test_highlight_and_command_agree_on_scrambled_terrain() -> void:
+	var rng: GameRng = GameRng.new(4242)
+	var area: Array[Vector2i] = HexMath.within(Vector2i.ZERO, 4)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	for round_index: int in 40:
+		for hex: Vector2i in area:
+			_state.map.set_relief(hex, &"hills" if rng.chance(30, 100) else &"flat")
+			_state.map.set_forest(hex, rng.chance(25, 100))
+			_state.map.set_road(hex, rng.chance(35, 100))
+			_state.map.set_climate(hex, &"shallow_water" if hex != Vector2i.ZERO and rng.chance(10, 100) else &"grassland")
+			for n: Vector2i in HexMath.neighbors(hex):
+				_state.map.set_river(hex, n, rng.chance(20, 100))
+		army.movement_left = _points(army) if rng.chance(1, 2) else _points(army) - 1
+		var reach: Dictionary[Vector2i, int] = ArmyMovement.reachable(_state, army)
+		for hex: Vector2i in area:
+			var plan: MovePlan = ArmyMovement.plan(_state, army, hex)
+			var accepted: bool = MoveArmyCommand.create(1, army.id, hex).validate(_state)
+			if reach.has(hex) != accepted or (accepted and reach[hex] != plan.movement_left):
+				fail_test("round %d: highlight and command disagree on %s" % [round_index, hex])
+				return
+	pass_test("highlight and command agree")
 
 
 func test_end_turn_refills_movement_of_the_next_player() -> void:
