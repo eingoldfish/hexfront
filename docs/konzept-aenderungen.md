@@ -49,6 +49,9 @@ Für den Neustart gilt, abweichend von der Roadmap:
 
 - **Reihenfolge:** zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik. Grafik, Balancing und weitere Truppen kommen später. Balance ist bis dahin nicht wichtig.
 - **Erweiterbarkeit:** Neue Truppen, auch mit neuen Funktionen, sollen sich später leicht hinzufügen lassen.
-- **Gefecht:** eine größere, prozedural erzeugte Umgebung nach Richtlinien aus dem Kartenfeld (zum Beispiel Fluss oder Wald auf einer Seite), dazu Kleinteile wie einzelne Bäume und Steine, ohne Höhenunterschiede. Die Ansicht ist schräg von oben in 3D, mit Wischen und Zoomen wie auf der Weltkarte.
+- **Gefecht:** eine größere, prozedural erzeugte Umgebung nach Richtlinien aus dem Kartenfeld (zum Beispiel Fluss oder Wald auf einer Seite), dazu Kleinteile wie einzelne Bäume und Steine, Höhe nur in Stufen wie bei Thronefall (Hochflächen mit Wänden, dazu Aufgänge wie Schrägen oder Serpentinen). Die Ansicht ist schräg von oben in 3D, mit Wischen und Zoomen wie auf der Weltkarte.
 
-Diese Punkte werden mit den neuen ADRs zu Phase 2 festgehalten.
+- **Figuren handeln einzeln:** Jede Figur einer Truppe bewegt sich einzeln und entscheidet selbst. Der Spieler kann Figuren, ganze Truppen oder alle Figuren einer Truppenart auf Gegner ansetzen oder an Orte schicken. Das Konzept beschreibt Truppen noch als Gruppen, die nur als Ganzes gesteuert werden.
+- **Auto-Resolve rechnet, statt zu simulieren:** eine einfache Rechnung aus Zahl, Stärken und Schwächen der Truppen mit etwas Zufall. Sie muss nicht dasselbe ergeben wie ein gespieltes Gefecht.
+
+Diese Punkte werden mit den ADRs 0012 bis 0017 festgehalten. Die ADRs sind vorgeschlagen und noch nicht angenommen.
