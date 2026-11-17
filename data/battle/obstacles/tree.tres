@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BattleObstacleType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/site/battle_obstacle_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+id = &"tree"
+radius_cm = 70
+weight = 3
+visual_key = &"tree"

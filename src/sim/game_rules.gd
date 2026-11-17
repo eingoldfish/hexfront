@@ -1,7 +1,7 @@
 class_name GameRules
 extends RefCounted
 ## The content data one match is played with (CLAUDE.md rule 6): unit types, army rules,
-## terrain, map generation settings and the values of the computed battle.
+## terrain, map generation settings, the values of the computed battle and of battle sites.
 ##
 ## Loaded once and held by the GameState for the whole match. The engine only keeps a loaded
 ## resource in memory while somebody holds it, so fetching a catalog again on every use read
@@ -15,6 +15,7 @@ var army: ArmyRules
 var terrain: TerrainCatalog
 var map_gen: MapGenSettings
 var auto_resolve: AutoResolveRules
+var battle_site: BattleSiteRules
 
 
 ## The rules from the files under data/.
@@ -25,4 +26,5 @@ static func load_default() -> GameRules:
 	rules.terrain = TerrainCatalog.load_default()
 	rules.map_gen = MapGenSettings.load_default()
 	rules.auto_resolve = AutoResolveRules.load_default()
+	rules.battle_site = BattleSiteRules.load_default()
 	return rules
