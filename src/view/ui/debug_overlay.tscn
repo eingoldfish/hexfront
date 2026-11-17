@@ -23,14 +23,31 @@ mouse_filter = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 
-[node name="Panel" type="PanelContainer" parent="Margin"]
+[node name="Rows" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Panel" type="PanelContainer" parent="Margin/Rows"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="InfoLabel" type="Label" parent="Margin/Panel"]
+[node name="InfoLabel" type="Label" parent="Margin/Rows/Panel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "FPS"
+
+[node name="RevealMapButton" type="Button" parent="Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+toggle_mode = true
+theme_override_font_sizes/font_size = 22
+text = "Karte aufdecken"

@@ -3,12 +3,18 @@ extends CanvasLayer
 ## On-screen debug info for playtests on the phone: FPS, seed, turn, hovered hex and the
 ## device setup (renderer, resolution). Only in debug builds; release builds remove it.
 ##
+## The "reveal map" button lifts the fog on screen only, to watch what the bots do. The game
+## itself does not change: nothing is explored, and moves follow the normal rules.
+##
 ## Reads the GameSession, never changes it (CLAUDE.md rule 2). Refreshes a few times per
 ## second instead of every frame, so _process allocates nothing on most frames.
 
 const UPDATE_INTERVAL_SEC: float = 0.5
 const TOGGLE_ACTION: StringName = &"toggle_debug_overlay"
 const NO_VALUE: String = "–"
+
+## The tester switched the debug view of the whole map on or off.
+signal reveal_map_toggled(revealed: bool)
 
 var _session: GameSession = null
 var _has_hovered_hex: bool = false
@@ -17,6 +23,7 @@ var _build_info: String = ""
 var _since_refresh: float = 0.0
 
 @onready var _label: Label = %InfoLabel
+@onready var _reveal_button: Button = %RevealMapButton
 
 
 func _ready() -> void:
@@ -29,6 +36,7 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name()
 	)
+	_reveal_button.toggled.connect(func(pressed: bool) -> void: reveal_map_toggled.emit(pressed))
 	refresh()
 
 
@@ -54,6 +62,10 @@ func bind_session(session: GameSession) -> void:
 	if _session != null:
 		_session.command_applied.connect(_on_command_applied)
 	refresh()
+
+
+func is_map_revealed() -> bool:
+	return _reveal_button != null and _reveal_button.button_pressed
 
 
 ## Called by the world map (Phase 1) with the hex under the pointer or last touch.

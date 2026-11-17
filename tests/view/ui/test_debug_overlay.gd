@@ -94,6 +94,19 @@ func test_toggle_action_hides_and_shows() -> void:
 
 func test_overlay_does_not_block_touch_input() -> void:
 	var overlay: DebugOverlay = _overlay()
-	for path: String in ["Margin", "Margin/Panel"]:
+	for path: String in ["Margin", "Margin/Rows", "Margin/Rows/Panel"]:
 		assert_eq((overlay.get_node(path) as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, path)
 	assert_eq((overlay.get_node("%InfoLabel") as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+
+func test_reveal_map_button_reports_its_state() -> void:
+	var overlay: DebugOverlay = _overlay()
+	var button: Button = overlay.get_node("%RevealMapButton")
+	watch_signals(overlay)
+	assert_false(overlay.is_map_revealed())
+	assert_gte(button.custom_minimum_size.y, 80.0, "big enough for a thumb")
+	button.button_pressed = true
+	assert_signal_emitted_with_parameters(overlay, "reveal_map_toggled", [true])
+	assert_true(overlay.is_map_revealed())
+	button.button_pressed = false
+	assert_signal_emitted_with_parameters(overlay, "reveal_map_toggled", [false])

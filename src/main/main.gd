@@ -20,6 +20,8 @@ var _slice_deadline_usec: int = 0
 var _in_bot_slice: bool = false
 var _view_stale: bool = false
 var _roads_stale: bool = false
+## Debug view: clouds off and all armies shown. Changes what is drawn, never the game.
+var _map_revealed: bool = false
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
@@ -123,7 +125,13 @@ func _refresh_fog() -> void:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
 	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
 	_fog.show_for(session.state, human_player_id)
-	_armies.apply_visibility(session.state, human_player_id, visible)
+	_fog.visible = not _map_revealed
+	_armies.apply_visibility(session.state, human_player_id, visible, _map_revealed)
+
+
+func _on_reveal_map_toggled(revealed: bool) -> void:
+	_map_revealed = revealed
+	_refresh_fog()
 
 
 func _focus_on_own_army() -> void:
@@ -136,6 +144,7 @@ func _connect_overlay() -> void:
 	# The overlay removes itself in release builds.
 	if is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
 		_overlay.bind_session(session)
+		_overlay.reveal_map_toggled.connect(_on_reveal_map_toggled)
 		_input.hex_tapped.connect(_overlay.set_hovered_hex)
 		_input.hex_hovered.connect(_overlay.set_hovered_hex)
 
