@@ -36,6 +36,17 @@ func test_valid_command_is_applied_recorded_and_announced() -> void:
 	assert_signal_not_emitted(_session, "command_rejected")
 
 
+func test_applied_command_is_announced_with_its_events() -> void:
+	watch_signals(_session)
+	var command: EndTurnCommand = EndTurnCommand.create(1)
+	_session.submit(command)
+	var parameters: Array = get_signal_parameters(_session, "command_applied")
+	assert_same(parameters[0], command)
+	var events: Array = parameters[1]
+	assert_eq(events.size(), 1)
+	assert_is(events[0], TurnStartedEvent)
+
+
 func test_invalid_command_changes_nothing() -> void:
 	watch_signals(_session)
 	var before: Dictionary = _session.state.to_dict()
