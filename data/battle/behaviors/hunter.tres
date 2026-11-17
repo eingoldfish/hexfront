@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="FigureBehavior" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/figure_behavior.gd" id="1_behavior"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/behavior_rule.gd" id="2_rule"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/has_order_condition.gd" id="3_has_order_condition"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/follow_order_action.gd" id="4_follow_order_action"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/enemy_with_tag_condition.gd" id="5_enemy_with_tag_condition"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/attack_nearest_action.gd" id="6_attack_nearest_action"]
+[ext_resource type="Script" path="res://src/sim/combat/behaviors/behavior_condition.gd" id="90_condition"]
+
+[sub_resource type="Resource" id="block_1"]
+script = ExtResource("3_has_order_condition")
+
+[sub_resource type="Resource" id="block_2"]
+script = ExtResource("4_follow_order_action")
+
+[sub_resource type="Resource" id="block_3"]
+script = ExtResource("5_enemy_with_tag_condition")
+tag = &"gun"
+
+[sub_resource type="Resource" id="block_4"]
+script = ExtResource("6_attack_nearest_action")
+tag = &"gun"
+
+[sub_resource type="Resource" id="block_5"]
+script = ExtResource("6_attack_nearest_action")
+
+[sub_resource type="Resource" id="rule_1"]
+script = ExtResource("2_rule")
+conditions = Array[ExtResource("90_condition")]([SubResource("block_1")])
+action = SubResource("block_2")
+
+[sub_resource type="Resource" id="rule_2"]
+script = ExtResource("2_rule")
+conditions = Array[ExtResource("90_condition")]([SubResource("block_3")])
+action = SubResource("block_4")
+
+[sub_resource type="Resource" id="rule_3"]
+script = ExtResource("2_rule")
+conditions = Array[ExtResource("90_condition")]([])
+action = SubResource("block_5")
+
+[resource]
+script = ExtResource("1_behavior")
+rules = Array[ExtResource("2_rule")]([SubResource("rule_1"), SubResource("rule_2"), SubResource("rule_3")])

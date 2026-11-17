@@ -35,6 +35,7 @@ var obstacle_y: PackedInt32Array = []
 var _terrain: PackedByteArray = []
 var _level: PackedByteArray = []
 var _flags: PackedByteArray = []
+var _walk_cache: PackedByteArray = []
 
 
 ## An empty site of open ground: the hexagon is marked, nothing else.
@@ -151,9 +152,48 @@ func cell_index(cell: Vector2i) -> int:
 	return _index(cell)
 
 
+## Index of the cell a position lies in, or -1 outside the grid. With can_step_index() this
+## is the fast path for code that asks about many cells per step (movement, line of sight).
+func index_at(point: Vector2i) -> int:
+	var size: int = rules.cell_cm
+	var column: int = (point.x + columns * size / 2 + size * 1024) / size - 1024
+	var row: int = (point.y + rows * size / 2 + size * 1024) / size - 1024
+	if column < 0 or row < 0 or column >= columns or row >= rows:
+		return -1
+	return row * columns + column
+
+
+func is_walkable_index(index: int) -> bool:
+	return index >= 0 and _walkable()[index] != 0
+
+
+## can_step() by cell index.
+func can_step_index(from: int, to: int) -> bool:
+	var walk: PackedByteArray = _walkable()
+	if from < 0 or to < 0 or walk[from] == 0 or walk[to] == 0:
+		return false
+	return _level[from] == _level[to] or (_flags[from] | _flags[to]) & FLAG_RAMP != 0
+
+
+func terrain_at_index(index: int) -> BattleTerrainType:
+	return rules.terrains[_terrain[index]]
+
+
+## 1 for every cell a figure can stand in. Built on first use; the generator's setters
+## throw it away, so it is always up to date.
+func _walkable() -> PackedByteArray:
+	if _walk_cache.is_empty():
+		_walk_cache.resize(columns * rows)
+		for index: int in _walk_cache.size():
+			var open: bool = _flags[index] & FLAG_INSIDE != 0 and _flags[index] & FLAG_OBSTACLE == 0
+			_walk_cache[index] = 1 if open and rules.terrains[_terrain[index]].passable else 0
+	return _walk_cache
+
+
 ## For the generator only.
 func set_terrain(cell: Vector2i, terrain_index: int) -> void:
 	_terrain[_index(cell)] = terrain_index
+	_walk_cache.clear()
 
 
 ## For the generator only.
@@ -164,6 +204,7 @@ func set_level(cell: Vector2i, level: int) -> void:
 ## For the generator only.
 func add_flag(cell: Vector2i, flag: int) -> void:
 	_flags[_index(cell)] |= flag
+	_walk_cache.clear()
 
 
 func _in_grid(cell: Vector2i) -> bool:

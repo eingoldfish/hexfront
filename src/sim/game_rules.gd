@@ -16,6 +16,7 @@ var terrain: TerrainCatalog
 var map_gen: MapGenSettings
 var auto_resolve: AutoResolveRules
 var battle_site: BattleSiteRules
+var battle: BattleRules
 
 
 ## The rules from the files under data/.
@@ -27,4 +28,5 @@ static func load_default() -> GameRules:
 	rules.map_gen = MapGenSettings.load_default()
 	rules.auto_resolve = AutoResolveRules.load_default()
 	rules.battle_site = BattleSiteRules.load_default()
+	rules.battle = BattleRules.load_default()
 	return rules
