@@ -110,3 +110,14 @@ func test_reveal_map_button_reports_its_state() -> void:
 	assert_true(overlay.is_map_revealed())
 	button.button_pressed = false
 	assert_signal_emitted_with_parameters(overlay, "reveal_map_toggled", [false])
+
+
+func test_free_move_button_reports_its_state() -> void:
+	var overlay: DebugOverlay = _overlay()
+	var button: Button = overlay.get_node("%FreeMoveButton")
+	watch_signals(overlay)
+	assert_gte(button.custom_minimum_size.y, 80.0, "big enough for a thumb")
+	button.button_pressed = true
+	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [true])
+	button.button_pressed = false
+	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [false])

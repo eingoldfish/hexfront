@@ -3,6 +3,9 @@ extends CanvasLayer
 ## On-screen debug info for playtests on the phone: FPS, seed, turn, hovered hex and the
 ## device setup (renderer, resolution). Only in debug builds; release builds remove it.
 ##
+## The "free move" button lets a tap put the selected own army on any free tile it could
+## stand on (DebugMoveArmyCommand).
+##
 ## The "reveal map" button lifts the fog on screen only, to watch what the bots do. The game
 ## itself does not change: nothing is explored, and moves follow the normal rules.
 ##
@@ -15,6 +18,8 @@ const NO_VALUE: String = "–"
 
 ## The tester switched the debug view of the whole map on or off.
 signal reveal_map_toggled(revealed: bool)
+## The tester switched "move own armies anywhere" on or off.
+signal free_move_toggled(enabled: bool)
 
 var _session: GameSession = null
 var _has_hovered_hex: bool = false
@@ -24,6 +29,7 @@ var _since_refresh: float = 0.0
 
 @onready var _label: Label = %InfoLabel
 @onready var _reveal_button: Button = %RevealMapButton
+@onready var _free_move_button: Button = %FreeMoveButton
 
 
 func _ready() -> void:
@@ -37,6 +43,7 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_driver_name()
 	)
 	_reveal_button.toggled.connect(func(pressed: bool) -> void: reveal_map_toggled.emit(pressed))
+	_free_move_button.toggled.connect(func(pressed: bool) -> void: free_move_toggled.emit(pressed))
 	refresh()
 
 

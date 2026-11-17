@@ -145,6 +145,7 @@ func _connect_overlay() -> void:
 	if is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
 		_overlay.bind_session(session)
 		_overlay.reveal_map_toggled.connect(_on_reveal_map_toggled)
+		_overlay.free_move_toggled.connect(_interaction.set_free_move)
 		_input.hex_tapped.connect(_overlay.set_hovered_hex)
 		_input.hex_hovered.connect(_overlay.set_hovered_hex)
 
