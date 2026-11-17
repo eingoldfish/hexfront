@@ -15,7 +15,7 @@ extends RefCounted
 
 ## Pathfinder step cost for this army in the current state.
 static func step_cost(state: GameState, army: Army) -> Callable:
-	var climbs: bool = army.can_enter_mountains(UnitCatalog.load_default())
+	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	return func(from: Vector2i, to: Vector2i) -> int:
 		if state.army_at(to) != null:
 			return HexPathfinder.IMPASSABLE
@@ -39,7 +39,7 @@ static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 			cost += cost_of.call(path[i - 1], path[i])
 		if cost <= army.movement_left:
 			return MovePlan.create(path, army.movement_left - cost)
-	if _has_full_movement(army) and _is_passable_step(army, target, cost_of):
+	if army.has_full_movement(state.rules.units) and _is_passable_step(army, target, cost_of):
 		# The single step uses up everything. It goes straight to the neighbour: the cheapest
 		# route may be a detour (over a road), which was just found to be too expensive.
 		return MovePlan.create([army.hex, target] as Array[Vector2i], 0)
@@ -62,16 +62,12 @@ static func reachable(state: GameState, army: Army) -> Dictionary[Vector2i, int]
 	for hex: Vector2i in costs:
 		if hex != army.hex and FogOfWar.is_explored(state, army.owner_id, hex):
 			result[hex] = army.movement_left - costs[hex]
-	if _has_full_movement(army):
+	if army.has_full_movement(state.rules.units):
 		for n: Vector2i in HexMath.neighbors(army.hex):
 			var explored: bool = FogOfWar.is_explored(state, army.owner_id, n)
 			if explored and not result.has(n) and _is_passable_step(army, n, cost_of):
 				result[n] = 0
 	return result
-
-
-static func _has_full_movement(army: Army) -> bool:
-	return army.has_full_movement(UnitCatalog.load_default())
 
 
 ## True if `target` is a neighbour the army may step onto, whatever that costs.

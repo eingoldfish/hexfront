@@ -17,8 +17,11 @@ var _initial_state: Dictionary = {}
 var _history: Array[Command] = []
 
 
-static func start(seed_value: int, players: Array[PlayerState], map_radius: int) -> GameSession:
-	return from_state(GameState.new_game(seed_value, players, map_radius))
+## `rules` null means the game's own data under data/.
+static func start(
+	seed_value: int, players: Array[PlayerState], map_radius: int, rules: GameRules = null
+) -> GameSession:
+	return from_state(GameState.new_game(seed_value, players, map_radius, rules))
 
 
 ## Continues from an existing state, e.g. a loaded save. History starts empty from here.
@@ -29,10 +32,12 @@ static func from_state(initial: GameState) -> GameSession:
 	return session
 
 
-## Rebuilds a match from its start state and command log.
+## Rebuilds a match from its start state and command log, with the rules it was played with.
 ## Returns null if a command is no longer valid, since the replay would diverge from the original.
-static func replay(initial_state: Dictionary, commands: Array[Command]) -> GameSession:
-	var session: GameSession = from_state(GameState.from_dict(initial_state))
+static func replay(
+	initial_state: Dictionary, commands: Array[Command], rules: GameRules = null
+) -> GameSession:
+	var session: GameSession = from_state(GameState.from_dict(initial_state, rules))
 	for i: int in commands.size():
 		if not session.submit(commands[i]):
 			push_error("GameSession.replay: command %d (%s) rejected" % [i, commands[i].get_type()])

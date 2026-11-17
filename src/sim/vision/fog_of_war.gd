@@ -12,7 +12,7 @@ extends RefCounted
 ## All map tiles currently in sight of `player_id`.
 static func visible_hexes(state: GameState, player_id: int) -> Dictionary[Vector2i, bool]:
 	var result: Dictionary[Vector2i, bool] = {}
-	var catalog: UnitCatalog = UnitCatalog.load_default()
+	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(player_id):
 		for hex: Vector2i in HexMath.within(army.hex, army.sight_radius(catalog)):
 			if state.map.contains(hex):
