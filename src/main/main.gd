@@ -78,20 +78,27 @@ func _on_build_road_pressed() -> void:
 	session.submit(BuildRoadCommand.create(human_player_id, _interaction.selected_army_id()))
 
 
-func _on_command_applied(command: Command) -> void:
-	# Walks start right away, so each army sets off with its own order.
-	if command is MoveArmyCommand:
-		var move: MoveArmyCommand = command
-		_armies.walk(move.army_id, move.route)
-		if _in_bot_slice and _player_can_watch(move.route):
-			_watched_walk_army_id = move.army_id
-	if command is BuildRoadCommand:
-		_roads_stale = true
+func _on_command_applied(_command: Command, events: Array[GameEvent]) -> void:
+	for event: GameEvent in events:
+		_show_event(event)
 	if _in_bot_slice:
 		_view_stale = true
 	else:
 		_refresh_view()
 		set_process(_bot_runner.has_work())
+
+
+
+## Starts whatever the view plays back for one event; everything else follows from the state.
+func _show_event(event: GameEvent) -> void:
+	if event is ArmyMovedEvent:
+		# Walks start right away, so each army sets off with its own order.
+		var moved: ArmyMovedEvent = event
+		_armies.walk(moved.army_id, moved.route)
+		if _in_bot_slice and _player_can_watch(moved.route):
+			_watched_walk_army_id = moved.army_id
+	elif event is RoadBuiltEvent:
+		_roads_stale = true
 
 
 ## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early

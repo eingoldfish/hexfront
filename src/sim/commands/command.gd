@@ -21,8 +21,9 @@ var player_id: int = 0
 @abstract func validate(state: GameState) -> bool
 
 
-## Changes the state. Only called after validate() returned true.
-@abstract func apply(state: GameState) -> void
+## Changes the state and returns what happened, in order (ADR 0002, addendum). Only called
+## after validate() returned true.
+@abstract func apply(state: GameState) -> Array[GameEvent]
 
 
 ## Command-specific fields for serialisation; "type" and "player_id" are added by to_dict().

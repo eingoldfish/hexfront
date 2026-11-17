@@ -98,7 +98,7 @@ func refresh() -> void:
 	)
 
 
-func _on_command_applied(_command: Command) -> void:
+func _on_command_applied(_command: Command, _events: Array[GameEvent]) -> void:
 	refresh()
 
 

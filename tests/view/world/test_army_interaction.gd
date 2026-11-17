@@ -116,24 +116,38 @@ func test_army_and_highlight_meshes_face_outward_for_godot() -> void:
 			assert_true(winding.dot(normals[i]) <= 0.0, "triangle %d wound the wrong way" % (i / 3))
 
 
-func test_move_command_reports_its_route_tile_by_tile() -> void:
-	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
-	assert_true(_session.submit(command))
-	assert_eq(command.route.front(), Vector2i.ZERO)
-	assert_eq(command.route.back(), Vector2i(0, -2))
-	for i: int in range(1, command.route.size()):
-		assert_eq(HexMath.distance(command.route[i - 1], command.route[i]), 1, "route skips a tile")
-	assert_false(command.to_dict().has("route"), "the route is runtime info, not saved")
+## Submits a move and returns the route its ArmyMovedEvent reports.
+func _walked_route(target: Vector2i) -> Array[Vector2i]:
+	var routes: Array[Array] = []
+	var remember: Callable = func(_command: Command, events: Array[GameEvent]) -> void:
+		for event: GameEvent in events:
+			if event is ArmyMovedEvent:
+				routes.append((event as ArmyMovedEvent).route)
+	_session.command_applied.connect(remember)
+	assert_true(_session.submit(MoveArmyCommand.create(HUMAN, _mine.id, target)))
+	_session.command_applied.disconnect(remember)
+	assert_eq(routes.size(), 1, "one move, one ArmyMovedEvent")
+	var route: Array[Vector2i] = []
+	if not routes.is_empty():
+		route.assign(routes[0])
+	return route
+
+
+func test_move_reports_its_route_tile_by_tile() -> void:
+	var route: Array[Vector2i] = _walked_route(Vector2i(0, -2))
+	assert_eq(route.front(), Vector2i.ZERO)
+	assert_eq(route.back(), Vector2i(0, -2))
+	for i: int in range(1, route.size()):
+		assert_eq(HexMath.distance(route[i - 1], route[i]), 1, "route skips a tile")
 
 
 func test_figure_walks_its_route_instead_of_jumping() -> void:
-	var command: MoveArmyCommand = MoveArmyCommand.create(HUMAN, _mine.id, Vector2i(0, -2))
-	_session.submit(command)
-	_armies_view.walk(_mine.id, command.route)
+	var route: Array[Vector2i] = _walked_route(Vector2i(0, -2))
+	_armies_view.walk(_mine.id, route)
 	_armies_view.sync(_session.state)
 	assert_true(_armies_view.is_walking(_mine.id))
 	assert_ne(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), "sync must not cut the walk short")
-	await wait_seconds(ArmiesView.walk_duration(command.route.size() - 1) + 0.2)
+	await wait_seconds(ArmiesView.walk_duration(route.size() - 1) + 0.2)
 	assert_false(_armies_view.is_walking(_mine.id))
 	assert_almost_eq(_armies_view.figure(_mine.id).position, _layout.to_world(Vector2i(0, -2)), Vector3.ONE * 0.001)
 
