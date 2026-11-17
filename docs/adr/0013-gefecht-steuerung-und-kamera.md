@@ -125,3 +125,15 @@ Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
 - Oben stehen Pause, Tempo und Rückzug (ADR 0012), unten die Auswahl-Leiste. Alle Knöpfe sind mindestens 48 dp groß.
 - Bei vier Truppen und drei Truppenarten hat die Leiste höchstens neun Knöpfe. Wächst die Armeegröße später, wird die Leiste scrollbar.
 - Später können Fähigkeiten eigene Knöpfe mitbringen (ADR 0016). Die Leiste ist dafür vorbereitet.
+
+## Nachtrag 2026-11-17: Leiste nach Truppenart
+
+Entscheidung von Philipp nach dem ersten Blick auf die Gefechtsansicht, damit die Leiste übersichtlich bleibt:
+
+- **Keine Knöpfe je Truppe mehr.** Die Leiste hat einen Knopf je Truppenart in der Armee, dazu „Alle“, „Keine“ und „Frei“.
+- **Der Knopf einer Truppenart zeigt einen Zähler:** alle lebenden Figuren dieser Art, über alle Truppen hinweg. Das Wort „Alle“ davor entfällt.
+- **Truppenarten lassen sich zusammen auswählen.** Ein Druck nimmt die Art zur Auswahl dazu, ein zweiter nimmt sie wieder heraus. So lassen sich zum Beispiel Infanterie und Kavallerie mit einem Antippen gemeinsam bewegen. Ein gewählter Knopf ist als gedrückt dargestellt.
+- Eine einzelne Truppe wählt man weiter durch Antippen einer ihrer Figuren, eine einzelne Figur durch ein zweites Antippen (Frage B, unverändert).
+- Der Sprung der Kamera zu einer Truppe über ihren Knopf entfällt mit den Knöpfen.
+
+Damit ist der Satz „einen Knopf je eigener Truppe“ unter Frage B überholt.

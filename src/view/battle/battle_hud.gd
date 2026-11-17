@@ -1,15 +1,16 @@
 class_name BattleHud
 extends Control
 ## Buttons of a battle (ADR 0013): pause, speed and retreat at the top, the selection bar
-## at the bottom. The bar is built from the player's army: one button per troop, one per
-## kind of troop in the army, then "all", "none" and "free". No troop name is written here.
+## at the bottom. The bar is built from the player's army: one button per kind of troop in
+## it, showing how many figures of that kind are left, then "all", "none" and "free". A kind
+## button switches its kind in or out of the selection, so several kinds can be picked
+## together (addendum to ADR 0013). No troop name is written here.
 ##
 ## The HUD only reports presses; the battle screen decides what they do.
 
 signal pause_pressed
 signal speed_pressed
 signal retreat_confirmed
-signal troop_pressed(unit_index: int)
 signal type_pressed(unit_type_id: StringName)
 signal all_pressed
 signal clear_pressed
@@ -20,6 +21,8 @@ const BUTTON_SIZE: Vector2 = Vector2(150, 80)
 const FONT_SIZE: int = 22
 const RETREAT_TEXT: String = "Rückzug"
 const RETREAT_CONFIRM_TEXT: String = "Wirklich?"
+const SELECTED_COLOR: Color = Color(1.0, 0.85, 0.2)
+const SELECTED_TEXT_COLOR: Color = Color(0.1, 0.1, 0.1)
 
 @onready var _pause_button: Button = %PauseButton
 @onready var _speed_button: Button = %SpeedButton
@@ -27,8 +30,8 @@ const RETREAT_CONFIRM_TEXT: String = "Wirklich?"
 @onready var _status: Label = %StatusLabel
 @onready var _bar: HBoxContainer = %SelectionBar
 
-var _troop_buttons: Dictionary[int, Button] = {}
-var _troop_names: Dictionary[int, String] = {}
+var _type_buttons: Dictionary[StringName, Button] = {}
+var _type_names: Dictionary[StringName, String] = {}
 var _retreat_armed: bool = false
 
 
@@ -43,41 +46,45 @@ func show_army(army: Army, units: UnitCatalog, can_retreat: bool) -> void:
 	for child: Node in _bar.get_children():
 		_bar.remove_child(child)
 		child.queue_free()
-	_troop_buttons.clear()
-	_troop_names.clear()
+	_type_buttons.clear()
+	_type_names.clear()
 	_retreat_button.visible = can_retreat
-	var seen_types: Array[StringName] = []
-	for unit_index: int in army.units.size():
-		var unit_type: UnitType = units.find(army.units[unit_index].type_id)
-		_troop_names[unit_index] = unit_type.display_name
+	for unit: Unit in army.units:
+		if _type_buttons.has(unit.type_id):
+			continue
+		var type_id: StringName = unit.type_id
+		_type_names[type_id] = units.find(type_id).display_name
 		var button: Button = _add_button("")
-		button.pressed.connect(func() -> void: troop_pressed.emit(unit_index))
-		_troop_buttons[unit_index] = button
-		if not seen_types.has(unit_type.id):
-			seen_types.append(unit_type.id)
-	# "All of a kind" only helps if the army has more troops than kinds.
-	if seen_types.size() < army.units.size():
-		for type_id: StringName in seen_types:
-			var all_of_kind: Button = _add_button("Alle\n%s" % units.find(type_id).display_name)
-			all_of_kind.pressed.connect(func() -> void: type_pressed.emit(type_id))
+		# Shown pressed while its kind is selected; the screen sets that, not the press.
+		button.toggle_mode = true
+		button.add_theme_stylebox_override(&"pressed", _selected_style())
+		button.add_theme_color_override(&"font_pressed_color", SELECTED_TEXT_COLOR)
+		button.pressed.connect(func() -> void: type_pressed.emit(type_id))
+		_type_buttons[type_id] = button
 	_add_button("Alle").pressed.connect(func() -> void: all_pressed.emit())
 	_add_button("Keine").pressed.connect(func() -> void: clear_pressed.emit())
 	_add_button("Frei").pressed.connect(func() -> void: free_pressed.emit())
 
 
-## Updates what changes during the battle: figures left per troop, pause, speed.
-func show_state(figures_left: Array[int], is_paused: bool, speed: int, status: String) -> void:
-	for unit_index: int in _troop_buttons:
-		var left: int = figures_left[unit_index] if unit_index < figures_left.size() else 0
-		_troop_buttons[unit_index].text = "%s\n%d" % [_troop_names[unit_index], left]
-		_troop_buttons[unit_index].disabled = left == 0
+## Updates what changes during the battle: figures left per kind of troop, which kinds are
+## selected, pause, speed.
+func show_state(
+	figures_by_type: Dictionary[StringName, int], selected_types: Array[StringName],
+	is_paused: bool, speed: int, status: String
+) -> void:
+	for type_id: StringName in _type_buttons:
+		var left: int = figures_by_type.get(type_id, 0)
+		var button: Button = _type_buttons[type_id]
+		button.text = "%s\n%d" % [_type_names[type_id], left]
+		button.disabled = left == 0
+		button.set_pressed_no_signal(selected_types.has(type_id))
 	_pause_button.text = "Weiter" if is_paused else "Pause"
 	_speed_button.text = "%d×" % speed
 	_status.text = status
 
 
-func troop_button(unit_index: int) -> Button:
-	return _troop_buttons.get(unit_index)
+func type_button(unit_type_id: StringName) -> Button:
+	return _type_buttons.get(unit_type_id)
 
 
 func bar_buttons() -> Array[Button]:
@@ -102,6 +109,15 @@ func _on_retreat_pressed() -> void:
 func _disarm_retreat() -> void:
 	_retreat_armed = false
 	_retreat_button.text = RETREAT_TEXT
+
+
+## The look of a kind button whose kind is selected: the colour of the marks under the
+## selected figures, so bar and battlefield say the same thing.
+func _selected_style() -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = SELECTED_COLOR
+	style.set_corner_radius_all(6)
+	return style
 
 
 func _add_button(text: String) -> Button:
