@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_arty1")
 id = &"artillery"
-display_name = "Artillery"
-movement_points = 3
+display_name = "Artillerie"
+movement_points = 4
 sight_radius = 2
 target_class = &"gun"
 figures = 2

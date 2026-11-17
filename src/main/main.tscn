@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://src/view/world/world_interaction.gd" id="11_interaction"]
 [ext_resource type="PackedScene" path="res://src/view/ui/turn_hud.tscn" id="12_hud"]
 [ext_resource type="Script" path="res://src/view/world/fog_view.gd" id="13_fog"]
+[ext_resource type="Resource" path="res://assets/visual_sets/battle_procedural.tres" id="14_battle_visuals"]
+[ext_resource type="PackedScene" path="res://src/view/battle/battle_choice.tscn" id="15_choice"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -25,6 +27,7 @@ ambient_light_energy = 0.55
 script = ExtResource("1_main")
 terrain_visuals = ExtResource("2_visuals")
 army_visuals = ExtResource("8_army_visuals")
+battle_visuals = ExtResource("14_battle_visuals")
 map_size = ExtResource("3_size")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -67,6 +70,9 @@ script = ExtResource("11_interaction")
 layer = 10
 
 [node name="TurnHud" parent="Ui" instance=ExtResource("12_hud")]
+unique_name_in_owner = true
+
+[node name="BattleChoice" parent="Ui" instance=ExtResource("15_choice")]
 unique_name_in_owner = true
 
 [node name="DebugOverlay" parent="." instance=ExtResource("7_overlay")]

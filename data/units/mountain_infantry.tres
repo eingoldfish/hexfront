@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_y35bi")
 id = &"mountain_infantry"
-display_name = "Mountain infantry"
+display_name = "Gebirgsjäger"
 movement_points = 4
 sight_radius = 2
 can_enter_mountains = true
