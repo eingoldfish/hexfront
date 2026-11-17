@@ -7,8 +7,8 @@ extends RefCounted
 ## computed battle stays repeatable.
 ##
 ## - Every squad goes for the enemy it is most effective against; among equals, the closest.
-## - A squad that needs time to set up (machine gun, artillery) stays where it is as long as
-##   it can fire at anything from there. Otherwise it would never get a shot off.
+## - A squad that can fire at something from where it stands stays there. For artillery,
+##   which needs time to set up, that is the whole point.
 ## - A squad with a minimum range (artillery) backs away from enemies that come too close.
 ## - The defender holds its position until the fight reaches it.
 
@@ -40,7 +40,7 @@ static func _order(sim: BattleSim, squad: BattleSquad) -> void:
 
 
 ## The defender waits for the attacker to come to it: it has no reason to give up its
-## position, and its machine guns and artillery are deployed there. Once it takes losses
+## position, and its artillery is deployed there. Once it takes losses
 ## without being able to answer (the attacker shells it from afar), it goes on the attack.
 static func _holds_position(sim: BattleSim, squad: BattleSquad) -> bool:
 	if squad.side != BattleSim.DEFENDER:

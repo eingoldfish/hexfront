@@ -24,9 +24,9 @@ func before_each() -> void:
 	_setup = BattleSetup.new()
 	_setup.sim = BattleSim.create(_rules.battle, arena, GameRng.new(11))
 	var infantry: UnitType = _rules.units.find(&"infantry")
-	var machine_gun: UnitType = _rules.units.find(&"machine_gun")
+	var artillery: UnitType = _rules.units.find(&"artillery")
 	_mine = _setup.sim.add_squad(A, infantry, infantry.max_hit_points(), Vector2i(500, 1200))
-	_gun = _setup.sim.add_squad(A, machine_gun, machine_gun.max_hit_points(), Vector2i(500, 2200))
+	_gun = _setup.sim.add_squad(A, artillery, artillery.max_hit_points(), Vector2i(500, 2200))
 	_enemy = _setup.sim.add_squad(D, infantry, infantry.max_hit_points(), Vector2i(5000, 1700))
 	_view = BattleView.new()
 	add_child_autofree(_view)
@@ -36,7 +36,7 @@ func before_each() -> void:
 func test_shows_every_squad_with_its_figures_and_weapon() -> void:
 	assert_eq(_view.figures_shown(_mine.id), _mine.type.figures)
 	assert_eq(_view.figures_shown(_gun.id), _gun.type.figures)
-	assert_not_null(_view.squad_node(_gun.id).get_node_or_null("Weapon"), "the machine gun stands with its crew")
+	assert_not_null(_view.squad_node(_gun.id).get_node_or_null("Weapon"), "the gun stands with its crew")
 	assert_null(_view.squad_node(_mine.id).get_node_or_null("Weapon"))
 	assert_eq(_view.squad_node(_enemy.id).position, Vector3(50.0, 0.0, 17.0), "centimetres become metres")
 

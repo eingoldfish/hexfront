@@ -24,7 +24,7 @@ func before_each() -> void:
 	FogOfWar.reveal_all(_state, ME)
 	FogOfWar.reveal_all(_state, OTHER)
 	_mine = _state.add_army(ME, Vector2i.ZERO, [&"infantry", &"infantry"] as Array[StringName])
-	_theirs = _state.add_army(OTHER, ENEMY_HEX, [&"infantry", &"machine_gun"] as Array[StringName])
+	_theirs = _state.add_army(OTHER, ENEMY_HEX, [&"infantry", &"cavalry"] as Array[StringName])
 	_session = GameSession.from_state(_state)
 
 
@@ -118,7 +118,7 @@ func test_squads_follow_the_armies() -> void:
 	var wounded: BattleSquad = setup.sim.find_squad(setup.attacker_squad_ids[1])
 	assert_eq(wounded.hit_points, 55, "troops enter with the losses they carry")
 	assert_eq(wounded.side, A)
-	assert_eq(setup.sim.find_squad(setup.defender_squad_ids[1]).type.id, &"machine_gun")
+	assert_eq(setup.sim.find_squad(setup.defender_squad_ids[1]).type.id, &"cavalry")
 	assert_eq(setup.sim.find_squad(setup.defender_squad_ids[1]).side, D)
 
 
@@ -187,7 +187,7 @@ func test_attacker_wins_takes_the_tile_and_keeps_its_losses() -> void:
 	var report: BattleResolvedEvent = events[0]
 	assert_eq(report.winner_id, ME)
 	assert_eq(report.attacker_figures_lost, 6 + 1, "one troop destroyed, one figure of the other")
-	assert_eq(report.defender_figures_lost, 6 + 3)
+	assert_eq(report.defender_figures_lost, 6 + 4, "infantry and cavalry, all of them")
 	assert_true(events[1] is ArmyDestroyedEvent)
 	assert_eq((events[1] as ArmyDestroyedEvent).army_id, _theirs.id)
 	var advance: ArmyMovedEvent = events[2]

@@ -77,8 +77,9 @@ func weapon_mesh(type_id: StringName) -> Mesh:
 	if not _weapons.has(type_id):
 		var box: BoxMesh = BoxMesh.new()
 		match type_id:
-			&"machine_gun":
-				box.size = Vector3(0.7, 0.7, 2.2)
+			&"cavalry":
+				# The horses, as one long body in front of the riders.
+				box.size = Vector3(5.0, 1.2, 1.4)
 			&"artillery":
 				box.size = Vector3(1.6, 1.3, 4.2)
 			_:

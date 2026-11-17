@@ -6,7 +6,7 @@ const D: int = BattleSim.DEFENDER
 
 var _rules: GameRules
 var _infantry: UnitType
-var _machine_gun: UnitType
+var _cavalry: UnitType
 var _artillery: UnitType
 var _sim: BattleSim
 
@@ -14,7 +14,7 @@ var _sim: BattleSim
 func before_each() -> void:
 	_rules = GameRules.load_default()
 	_infantry = _rules.units.find(&"infantry")
-	_machine_gun = _rules.units.find(&"machine_gun")
+	_cavalry = _rules.units.find(&"cavalry")
 	_artillery = _rules.units.find(&"artillery")
 	var arena: BattleArena = BattleArena.create(_rules.battle.arena_width, _rules.battle.arena_height)
 	_sim = BattleSim.create(_rules.battle, arena, GameRng.new(3))
@@ -36,7 +36,7 @@ func test_attacker_goes_for_the_enemy() -> void:
 func test_defender_holds_until_the_fight_reaches_it() -> void:
 	_squad(A, _infantry, Vector2i(500, 1700))
 	var defender: BattleSquad = _squad(D, _infantry, Vector2i(5500, 1700))
-	var second: BattleSquad = _squad(D, _machine_gun, Vector2i(5500, 2300))
+	var second: BattleSquad = _squad(D, _cavalry, Vector2i(5500, 2300))
 	BattleAi.give_orders(_sim, D)
 	_sim.step()
 	assert_eq(defender.position, Vector2i(5500, 1700))
@@ -55,9 +55,9 @@ func test_defender_fires_at_enemies_that_come_into_range() -> void:
 
 
 func test_deployed_weapons_stay_put_while_they_can_fire() -> void:
-	var gun: BattleSquad = _squad(A, _machine_gun, Vector2i(1000, 1700))
-	var near: BattleSquad = _squad(D, _infantry, Vector2i(1000 + _machine_gun.range_max - 100, 1700))
-	_squad(D, _artillery, Vector2i(5500, 1700))
+	var gun: BattleSquad = _squad(A, _artillery, Vector2i(1000, 1700))
+	var near: BattleSquad = _squad(D, _infantry, Vector2i(1000 + _artillery.range_max - 100, 1700))
+	_squad(D, _cavalry, Vector2i(5800, 300))
 	BattleAi.give_orders(_sim, A)
 	_sim.step()
 	assert_eq(gun.position, Vector2i(1000, 1700), "fires from where it is deployed")
@@ -65,11 +65,11 @@ func test_deployed_weapons_stay_put_while_they_can_fire() -> void:
 
 
 func test_squads_prefer_the_enemy_they_are_most_effective_against() -> void:
-	var rifles: BattleSquad = _squad(A, _infantry, Vector2i(500, 1700))
+	var riders: BattleSquad = _squad(A, _cavalry, Vector2i(500, 1700))
 	_squad(D, _infantry, Vector2i(3000, 1700))
 	var gun: BattleSquad = _squad(D, _artillery, Vector2i(5500, 1700))
 	BattleAi.give_orders(_sim, A)
-	assert_eq(rifles.attack_target_id, gun.id, "infantry hunts the guns, even behind a closer enemy")
+	assert_eq(riders.attack_target_id, gun.id, "cavalry hunts the guns, even behind a closer enemy")
 
 
 func test_artillery_backs_away_from_enemies_inside_its_minimum_range() -> void:

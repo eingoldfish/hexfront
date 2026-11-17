@@ -2,9 +2,12 @@
 
 Rundenbasiertes 4X-Strategiespiel auf einer prozedural generierten Hex-Weltkarte (Vorbild Polytopia).
 Gefechte wechseln in eine hineingezoomte Echtzeit-Ansicht mit Pause (Vorbild Thronefall, Low-Poly-Stil).
-Epochen vom Ersten Weltkrieg bis in eine fiktive Zukunft. Keine Story, offline gegen Bots.
+Ein einziges Zeitalter mit dem technologischen Stand von etwa 1750 bis 1850 (ADR 0011):
+Musketen, Kavallerie, Kanonen, Segelschiffe, später Dampfschiffe und Eisenbahn.
+Keine Maschinengewehre, Panzer, Autos oder Flugzeuge. Keine Story, offline gegen Bots.
 
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
+- **Beide PDFs sind in Teilen überholt.** Was nicht mehr gilt, steht in `docs/konzept-aenderungen.md`. Bei Widerspruch gelten die ADRs.
 - **Aktuelle Phase: 2 – Gefechts-Prototyp** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
 
@@ -68,7 +71,7 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
    aus `src/sim/combat/`. Keine zweite, abweichende Berechnung.
 
 6. **Inhalte als Daten.**
-   Einheiten, Technologien, Epochen, Rohstoffe und Geländetypen sind typisierte Custom Resources (`.tres`) in `data/`.
+   Einheiten, Technologien, Rohstoffe und Geländetypen sind typisierte Custom Resources (`.tres`) in `data/`.
    Keine Spielwerte als Zahlen im Code. Neue Inhalte sollen möglichst ohne neuen Code auskommen.
 
 7. **Eingabe-Abstraktion.**
@@ -84,7 +87,7 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
 
 ```
 addons/            # nur GUT und per ADR freigegebene Addons
-data/              # Inhalte als .tres (units/, techs/, eras/, terrain/, resources/)
+data/              # Inhalte als .tres (units/, techs/, terrain/, resources/, rules/)
 docs/
   adr/             # Architecture Decision Records: NNNN-titel.md
 src/
@@ -157,6 +160,7 @@ Bei diesen Themen ein kurzes ADR in `docs/adr/` anlegen (Kontext, Optionen, Empf
 - Bildschirmausrichtung, Kartengrößen, Steuerung im Gefecht
 - Kampfformel, Wirtschaftswerte, Siegbedingungen
 - Alles, wo das Konzept offen ist (Konzeptpunkte 12–15: Fernwaffen auf der Karte, Moral-Faktoren, Aufstände)
+- Seefahrt, Gleise und neue Gefechtsmechaniken wie Sturmangriff, Karree oder Moral (ADR 0011)
 - Bezahlmodell, In-App-Käufe, Analytics, Netzwerkzugriff
 
 Bei reinen Implementierungsdetails innerhalb dieser Regeln selbst entscheiden.
@@ -180,7 +184,10 @@ Bei reinen Implementierungsdetails innerhalb dieser Regeln selbst entscheiden.
 | Truppe (einzelne Einheit) | `Unit` |
 | Stadt / Moral / Miliz | `City` / `morale` / `militia` |
 | Rohstoff | `ResourceType` (nicht mit Godot-`Resource` verwechseln) |
-| Epoche / Entwicklungsbaum | `Era` / `tech_tree` |
+| Entwicklungsbaum | `tech_tree` |
+| Infanterie / Kavallerie / Artillerie | `infantry` / `cavalry` / `artillery` |
+| Schiff / Flotte | `Ship` / `Fleet` |
+| Gleis | `Rail` |
 | Weg | `Road` |
 | Auto-Resolve | `auto_resolve` |
 | Fernwaffe | `ranged_strike` |

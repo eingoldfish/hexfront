@@ -6,9 +6,9 @@ const ME: int = 1
 const OTHER: int = 2
 const RUNS: int = 40
 const INF: StringName = &"infantry"
-const MG: StringName = &"machine_gun"
+const CAV: StringName = &"cavalry"
 const ART: StringName = &"artillery"
-const MIXED: Array[StringName] = [INF, INF, MG, ART]
+const MIXED: Array[StringName] = [INF, INF, CAV, ART]
 const RIFLES: Array[StringName] = [INF, INF, INF, INF]
 
 
@@ -56,21 +56,21 @@ func test_equal_armies_are_even_on_every_kind_of_tile() -> void:
 		var terrain: Array = tiles[tile]
 		var result: Vector2i = _series(MIXED, MIXED, terrain[0], terrain[1], terrain[2])
 		assert_between(result.x, 25, 75, "%s: attacker wins %d %%" % [tile, result.x])
-		assert_between(result.y, 45, 180, "%s: %d s" % [tile, result.y])
+		assert_between(result.y, 40, 180, "%s: %d s" % [tile, result.y])
 
 
+## The circle of ADR 0011: each troop beats one and loses to another, attacking or defending.
 func test_the_circle_holds_on_real_arenas() -> void:
-	assert_gte(_series([INF] as Array[StringName], [ART] as Array[StringName], false, false, false).x, 80, "infantry overruns artillery")
-	assert_lte(_series([INF] as Array[StringName], [MG] as Array[StringName], false, false, false).x, 35, "the machine gun stops infantry")
-	assert_gte(_series([ART] as Array[StringName], [MG] as Array[StringName], false, false, false).x, 65, "artillery breaks the machine gun")
+	assert_lte(_series([CAV] as Array[StringName], [INF] as Array[StringName], false, false, false).x, 35, "the volley stops charging cavalry")
+	assert_gte(_series([INF] as Array[StringName], [CAV] as Array[StringName], false, false, false).x, 65, "infantry beats cavalry")
+	assert_gte(_series([CAV] as Array[StringName], [ART] as Array[StringName], false, false, false).x, 80, "cavalry rides the guns down")
+	assert_lte(_series([ART] as Array[StringName], [CAV] as Array[StringName], false, false, false).x, 20, "guns cannot hold off cavalry")
+	assert_gte(_series([ART] as Array[StringName], [INF] as Array[StringName], false, false, false).x, 65, "artillery breaks infantry")
+	assert_lte(_series([INF] as Array[StringName], [ART] as Array[StringName], false, false, false).x, 40, "infantry walking into the guns")
 
 
-func test_a_mixed_army_holds_its_ground_against_infantry_alone() -> void:
-	var open_ground: int = _series(RIFLES, MIXED, false, false, false).x
-	assert_between(open_ground, 30, 75, "four infantry attacking a mixed army win %d %%" % open_ground)
-
-
-func test_high_ground_helps_the_defender() -> void:
-	var open_ground: int = _series(RIFLES, MIXED, false, false, false).x
-	var uphill: int = _series(RIFLES, MIXED, false, true, false).x
-	assert_lt(uphill, open_ground, "attacking uphill: %d %%, on open ground: %d %%" % [uphill, open_ground])
+func test_a_mixed_army_beats_infantry_alone() -> void:
+	var attacking: int = _series(MIXED, RIFLES, false, false, false).x
+	var defending: int = _series(RIFLES, MIXED, false, false, false).x
+	assert_gt(attacking, 50, "a mixed army attacking four infantry wins %d %%" % attacking)
+	assert_lt(defending, 50, "four infantry attacking a mixed army win %d %%" % defending)

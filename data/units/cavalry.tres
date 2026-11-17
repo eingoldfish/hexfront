@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="1_cavl1"]
+
+[resource]
+script = ExtResource("1_cavl1")
+id = &"cavalry"
+display_name = "Kavallerie"
+movement_points = 4
+sight_radius = 2
+target_class = &"mounted"
+figures = 4
+hit_points_per_figure = 34
+battle_speed = 65
+range_min = 0
+range_max = 250
+fire_interval = 10
+accuracy_percent = 75
+damage = 7
+setup_time = 0
+blast_radius = 0
+effectiveness = Dictionary[StringName, int]({&"gun": 200, &"foot": 90})

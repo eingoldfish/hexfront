@@ -2,7 +2,8 @@ class_name UnitType
 extends Resource
 ## A kind of troop, e.g. infantry. Values live in data/units/*.tres (CLAUDE.md rule 6).
 ##
-## In a battle a troop is a squad of several figures that acts as one body (ADR 0009). The
+## In a battle a troop is a squad of several figures that acts as one body (ADR 0009). Close
+## combat (bayonets, sabres) is a weapon with a very short range, not a rule of its own. The
 ## battle values below follow ADR 0010. Distances are centimetres and times are battle steps
 ## (10 per second), all whole numbers, so a battle runs the same on every device.
 
@@ -39,6 +40,9 @@ extends Resource
 @export var setup_time: int = 0
 ## Radius in centimetres around the point of impact that is hit; 0 for aimed fire.
 @export var blast_radius: int = 0
+## True if it fires in an arc over whatever stands in between (howitzers, mortars). Cannons
+## fire directly and need a free line of sight like muskets do (ADR 0011).
+@export var indirect_fire: bool = false
 ## Damage in percent against each target class. A class that is not listed takes 100.
 @export var effectiveness: Dictionary[StringName, int] = {}
 

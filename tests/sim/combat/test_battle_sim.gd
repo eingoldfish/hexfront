@@ -6,7 +6,7 @@ const D: int = BattleSim.DEFENDER
 
 var _rules: GameRules
 var _infantry: UnitType
-var _machine_gun: UnitType
+var _cavalry: UnitType
 var _artillery: UnitType
 var _arena: BattleArena
 var _sim: BattleSim
@@ -15,7 +15,7 @@ var _sim: BattleSim
 func before_each() -> void:
 	_rules = GameRules.load_default()
 	_infantry = _rules.units.find(&"infantry")
-	_machine_gun = _rules.units.find(&"machine_gun")
+	_cavalry = _rules.units.find(&"cavalry")
 	_artillery = _rules.units.find(&"artillery")
 	_arena = BattleArena.create(_rules.battle.arena_width, _rules.battle.arena_height)
 	_sim = BattleSim.create(_rules.battle, _arena, GameRng.new(7))
@@ -40,6 +40,8 @@ func _average_damage(shooter_type: UnitType, target_position: Vector2i, steps: i
 		sim.add_squad(A, shooter_type, shooter_type.max_hit_points(), target_position - Vector2i(1000, 0))
 		# A huge squad that survives the test, so damage is not cut off by its death.
 		var target: BattleSquad = sim.add_squad(D, _artillery, 1_000_000, target_position)
+		# It only takes the fire; shooting back would thin out the squad under test.
+		target.cooldown = 100_000
 		for _i: int in steps:
 			sim.step()
 		total += 1_000_000 - target.hit_points
@@ -114,18 +116,31 @@ func test_a_new_order_replaces_the_old_one() -> void:
 	assert_eq(squad.attack_target_id, BattleSquad.NO_TARGET)
 
 
-func test_machine_gun_must_set_up_again_after_moving() -> void:
-	var gun: BattleSquad = _squad(A, _machine_gun, Vector2i(1000, 1000))
+func test_artillery_must_set_up_again_after_moving() -> void:
+	var gun: BattleSquad = _squad(A, _artillery, Vector2i(1000, 1000))
 	var target: BattleSquad = _squad(D, _artillery, Vector2i(2500, 1000))
 	target.hit_points = 1_000_000
 	target.cooldown = 100_000
-	_sim.order_move(gun.id, Vector2i(1000 + _machine_gun.battle_speed, 1000))
+	_sim.order_move(gun.id, Vector2i(1000 + _artillery.battle_speed, 1000))
 	_steps(1)
-	assert_eq(gun.setup_left, _machine_gun.setup_time)
-	_steps(_machine_gun.setup_time)
+	assert_eq(gun.setup_left, _artillery.setup_time)
+	_steps(_artillery.setup_time)
 	assert_eq(target.hit_points, 1_000_000, "still setting up")
-	_steps(40)
+	_steps(_artillery.fire_interval + _rules.battle.shell_flight_steps + 20)
 	assert_lt(target.hit_points, 1_000_000, "deployed and firing")
+
+
+func test_close_combat_is_a_weapon_with_a_very_short_range() -> void:
+	var riders: BattleSquad = _squad(A, _cavalry, Vector2i(1000, 1000))
+	var target: BattleSquad = _squad(D, _artillery, Vector2i(3000, 1000))
+	target.hit_points = 1_000_000
+	target.cooldown = 100_000
+	_sim.order_attack(riders.id, target.id)
+	_steps(10)
+	assert_eq(target.hit_points, 1_000_000, "nothing happens until the riders are upon the enemy")
+	_steps(60)
+	assert_lte(BattleMath.distance(riders.position, target.position), _cavalry.range_max)
+	assert_lt(target.hit_points, 1_000_000)
 
 
 func test_artillery_cannot_fire_at_close_range() -> void:
@@ -173,13 +188,17 @@ func test_shell_hits_every_enemy_in_the_blast_and_no_friend() -> void:
 	assert_eq(friend.hit_points, _infantry.max_hit_points())
 
 
-func test_forest_blocks_aimed_fire_but_not_artillery() -> void:
+func test_forest_blocks_muskets_and_cannons_but_not_indirect_fire() -> void:
 	_arena.forests.append(Vector3i(2000, 1000, 300))
 	var rifle: BattleSquad = _squad(A, _infantry, Vector2i(1300, 1000))
-	var gun: BattleSquad = _squad(A, _artillery, Vector2i(600, 1000))
+	var cannon: BattleSquad = _squad(A, _artillery, Vector2i(600, 1000))
+	var mortar_type: UnitType = _artillery.duplicate()
+	mortar_type.indirect_fire = true
+	var mortar: BattleSquad = _squad(A, mortar_type, Vector2i(600, 1100))
 	var behind: BattleSquad = _squad(D, _infantry, Vector2i(2700, 1000))
 	assert_false(_sim.can_fire_at(rifle, behind), "no line of sight")
-	assert_true(_sim.can_fire_at(gun, behind), "fires over the trees")
+	assert_false(_sim.can_fire_at(cannon, behind), "cannons fire directly (ADR 0011)")
+	assert_true(_sim.can_fire_at(mortar, behind), "a weapon that fires in an arc reaches over the trees")
 
 
 func test_forest_gives_cover() -> void:
@@ -219,12 +238,12 @@ func test_a_squad_that_lost_figures_fires_weaker() -> void:
 
 
 func test_effectiveness_scales_the_damage() -> void:
-	# Infantry is listed as especially effective against guns (the artillery's class).
-	var bonus: int = _infantry.effectiveness_against(_artillery.target_class)
-	assert_gt(bonus, 100)
+	var bonus: int = 150
+	var bonus_type: UnitType = _infantry.duplicate()
+	bonus_type.effectiveness = {_artillery.target_class: bonus} as Dictionary[StringName, int]
 	var neutral_type: UnitType = _infantry.duplicate()
 	neutral_type.effectiveness = {} as Dictionary[StringName, int]
-	var with_bonus: int = _average_damage(_infantry, Vector2i(3000, 1000), 300, _arena)
+	var with_bonus: int = _average_damage(bonus_type, Vector2i(3000, 1000), 300, _arena)
 	var without: int = _average_damage(neutral_type, Vector2i(3000, 1000), 300, _arena)
 	assert_almost_eq(float(with_bonus), without * bonus / 100.0, without * 0.08)
 
@@ -250,7 +269,7 @@ func test_battle_ends_when_one_side_is_destroyed() -> void:
 
 func test_retreat_ends_the_battle_and_costs_a_share_of_the_survivors() -> void:
 	var first: BattleSquad = _squad(A, _infantry, Vector2i(1000, 1000))
-	var second: BattleSquad = _squad(A, _machine_gun, Vector2i(1000, 1500))
+	var second: BattleSquad = _squad(A, _cavalry, Vector2i(1000, 1500))
 	var defender: BattleSquad = _squad(D, _infantry, Vector2i(5000, 1000))
 	first.hit_points = 40
 	_sim.retreat_attacker()
@@ -258,7 +277,7 @@ func test_retreat_ends_the_battle_and_costs_a_share_of_the_survivors() -> void:
 	@warning_ignore("integer_division")
 	assert_eq(first.hit_points, 40 - 40 * loss / 100)
 	@warning_ignore("integer_division")
-	assert_eq(second.hit_points, _machine_gun.max_hit_points() - _machine_gun.max_hit_points() * loss / 100)
+	assert_eq(second.hit_points, _cavalry.max_hit_points() - _cavalry.max_hit_points() * loss / 100)
 	assert_eq(defender.hit_points, _infantry.max_hit_points())
 	assert_eq(_sim.winner(), D)
 	assert_true(_sim.outcome().attacker_retreated)
@@ -272,8 +291,8 @@ func test_same_seed_and_orders_give_the_same_battle() -> void:
 		var sim: BattleSim = BattleSim.create(_rules.battle, _arena, GameRng.new(99))
 		var squads: Array[BattleSquad] = []
 		for i: int in 3:
-			squads.append(sim.add_squad(A, [_infantry, _machine_gun, _artillery][i], 60, Vector2i(600, 800 + 700 * i)))
-			squads.append(sim.add_squad(D, [_infantry, _machine_gun, _artillery][i], 60, Vector2i(5400, 800 + 700 * i)))
+			squads.append(sim.add_squad(A, [_infantry, _cavalry, _artillery][i], 60, Vector2i(600, 800 + 700 * i)))
+			squads.append(sim.add_squad(D, [_infantry, _cavalry, _artillery][i], 60, Vector2i(5400, 800 + 700 * i)))
 		sim.order_attack(squads[0].id, squads[1].id)
 		for step: int in 600:
 			if step == 100:
