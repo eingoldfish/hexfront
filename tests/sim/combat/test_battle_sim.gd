@@ -140,8 +140,12 @@ func test_artillery_cannot_fire_at_close_range() -> void:
 
 
 func test_shell_lands_late_where_the_target_stood() -> void:
+	# A squad fast enough to leave the blast while the shell is in the air.
+	var runner_type: UnitType = _infantry.duplicate()
+	@warning_ignore("integer_division")
+	runner_type.battle_speed = _artillery.blast_radius / _rules.battle.shell_flight_steps + 20
 	_squad(A, _artillery, Vector2i(500, 1000))
-	var target: BattleSquad = _squad(D, _infantry, Vector2i(3000, 1000))
+	var target: BattleSquad = _squad(D, runner_type, Vector2i(3000, 1000))
 	target.cooldown = 100_000
 	_steps(1)
 	assert_eq(_sim.shells.size(), 1)
@@ -150,7 +154,7 @@ func test_shell_lands_late_where_the_target_stood() -> void:
 	_steps(_rules.battle.shell_flight_steps)
 	assert_eq(_sim.shells.size(), 0, "landed")
 	assert_gt(BattleMath.distance(target.position, Vector2i(3000, 1000)), _artillery.blast_radius)
-	assert_eq(target.hit_points, _infantry.max_hit_points(), "walked out of the blast")
+	assert_eq(target.hit_points, runner_type.max_hit_points(), "ran out of the blast")
 
 
 func test_shell_hits_every_enemy_in_the_blast_and_no_friend() -> void:
