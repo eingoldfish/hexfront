@@ -13,5 +13,6 @@ shell_flight_steps = 15
 forest_accuracy_percent = 50
 hill_range_percent = 125
 river_speed_percent = 50
+ai_think_interval = 5
 retreat_loss_percent = 25
 max_auto_steps = 6000

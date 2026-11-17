@@ -27,6 +27,10 @@ const DEFAULT_PATH: String = "res://data/rules/battle_rules.tres"
 ## Speed of a squad wading through a river, in percent of its normal speed.
 @export var river_speed_percent: int = 0
 
+@export_group("Battle AI")
+## Steps between two rounds of orders from the battle AI.
+@export var ai_think_interval: int = 0
+
 @export_group("End of battle")
 ## Share of each surviving squad's hit points an attacker loses on top when it retreats.
 @export var retreat_loss_percent: int = 0
