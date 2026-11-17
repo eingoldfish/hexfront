@@ -3,8 +3,8 @@ extends CanvasLayer
 ## On-screen debug info for playtests on the phone: FPS, seed, turn, hovered hex and the
 ## device setup (renderer, resolution). Only in debug builds; release builds remove it.
 ##
-## The "free move" button lets a tap put the selected own army on any free tile it could
-## stand on (DebugMoveArmyCommand).
+## The "free move" button lets a tap put the selected army, own or bot, on any free tile it
+## could stand on (DebugMoveArmyCommand).
 ##
 ## The "reveal map" button lifts the fog on screen only, to watch what the bots do. The game
 ## itself does not change: nothing is explored, and moves follow the normal rules.

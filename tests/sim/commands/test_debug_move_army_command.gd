@@ -51,9 +51,21 @@ func test_only_onto_free_tiles_the_army_could_stand_on() -> void:
 	assert_false(_jump(climbers, Vector2i(5, 0)).validate(_state), "nobody enters high mountains")
 
 
-func test_only_own_armies_on_the_own_turn() -> void:
+func test_the_current_player_may_also_move_other_players_armies() -> void:
 	var theirs: Army = _state.add_army(OTHER, Vector2i(6, 0), [&"infantry"] as Array[StringName])
-	assert_false(DebugMoveArmyCommand.create(ME, theirs.id, Vector2i(2, 0)).validate(_state), "not my army")
+	var points: int = theirs.movement_left
+	var far: Vector2i = Vector2i(0, -RADIUS)
+	var command: DebugMoveArmyCommand = DebugMoveArmyCommand.create(ME, theirs.id, far)
+	assert_true(command.validate(_state))
+	command.apply(_state)
+	assert_eq(theirs.hex, far)
+	assert_eq(theirs.movement_left, points)
+	assert_true(FogOfWar.is_explored(_state, OTHER, far), "its owner sees the new surroundings")
+	assert_false(FogOfWar.is_explored(_state, ME, far), "the tester learns nothing from it")
+
+
+func test_only_on_the_issuers_turn_and_for_known_armies() -> void:
+	var theirs: Army = _state.add_army(OTHER, Vector2i(6, 0), [&"infantry"] as Array[StringName])
 	assert_false(_jump(theirs, Vector2i(2, 0)).validate(_state), "not their turn")
 	assert_false(DebugMoveArmyCommand.create(ME, 999, Vector2i(2, 0)).validate(_state), "unknown army")
 

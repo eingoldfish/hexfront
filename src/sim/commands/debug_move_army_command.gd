@@ -1,7 +1,8 @@
 class_name DebugMoveArmyCommand
 extends Command
-## Playtest tool: puts one of the current player's armies on any free tile of the map it
-## could stand on, however far away and whether explored or not. Costs no movement points.
+## Playtest tool: the current player puts any army, their own or somebody else's, on any free
+## tile of the map it could stand on, however far away and whether explored or not. Costs no
+## movement points. Moving a bot's army next to something shows how the bot reacts.
 ##
 ## A command like any other, because every change to the state is one (CLAUDE.md rule 3);
 ## so it is saved and replayed correctly. Only the debug overlay offers it, and that exists
@@ -41,7 +42,7 @@ func validate(state: GameState) -> bool:
 	if state.players.is_empty() or state.current_player().id != player_id:
 		return false
 	var army: Army = state.find_army(army_id)
-	if army == null or army.owner_id != player_id or state.army_at(target) != null:
+	if army == null or state.army_at(target) != null:
 		return false
 	return state.map.can_land_army_stand_on(target, army.can_enter_mountains(state.rules.units))
 
@@ -49,8 +50,8 @@ func validate(state: GameState) -> bool:
 func apply(state: GameState) -> void:
 	var army: Army = state.find_army(army_id)
 	army.hex = target
-	# The army sees its new surroundings like after any move (ADR 0007).
-	FogOfWar.reveal_around(state, player_id, target, army.sight_radius(state.rules.units))
+	# The army's owner sees its new surroundings like after any move (ADR 0007).
+	FogOfWar.reveal_around(state, army.owner_id, target, army.sight_radius(state.rules.units))
 
 
 func payload_to_dict() -> Dictionary:
