@@ -140,8 +140,7 @@ func can_fire_at(shooter: BattleSquad, target: BattleSquad) -> bool:
 	var reach: int = range_of(shooter)
 	if gap_squared > reach * reach or gap_squared < shooter.type.range_min * shooter.type.range_min:
 		return false
-	# Artillery fires in an arc over whatever stands in between.
-	return shooter.type.blast_radius > 0 or arena.has_line_of_sight(shooter.position, target.position)
+	return shooter.type.indirect_fire or arena.has_line_of_sight(shooter.position, target.position)
 
 
 ## Chance in percent that one figure of `type` hits a squad standing at `target_position`

@@ -108,3 +108,21 @@ Entscheidung von Philipp nach dem Abgleich auf echten Arenen:
 - Grund: Ohne diese Änderung überrannten vier Infanterie-Trupps eine gemischte Armee in 85 % der berechneten Gefechte, weil die Artillerie gegen sie wirkungslos war.
 - Ebenfalls eingestellt: 60 statt 40 Lebenspunkte je Figur bei MG und Artillerie, 200 statt 150 % Wirkung der Artillerie gegen MG-Besatzungen.
 - Der Ablauf einer Salve ist unverändert. Geändert wurden nur Werte in `data/`.
+
+## Nachtrag 2026-11-17: Truppen des einen Zeitalters (ADR 0011)
+
+Mit ADR 0011 spielt das Spiel im Zeitalter der Musketen. Für die Kampfformel heißt das:
+
+- **Unverändert:** eine Simulation für gespieltes und berechnetes Gefecht, der Ablauf einer Salve, die Wirkung des Geländes.
+- **Rollentabelle ersetzt:** Das Maschinengewehr entfällt, die Kavallerie kommt dazu.
+
+| Truppe | Stärke | Schwäche |
+| --- | --- | --- |
+| Infanterie | schwere Musketensalve, hält Kavallerie auf | lädt lange nach, kurze Reichweite, leidet unter Artillerie |
+| Kavallerie | sehr schnell, stark im Nahkampf, reitet Geschütze nieder | wenige Figuren, verliert gegen die Salve der Infanterie |
+| Artillerie | große Reichweite, Flächenschaden gegen Infanterie | Aufbauzeit, braucht freie Sicht, im Nahkampf wehrlos |
+
+- **Neuer Kreis:** Infanterie schlägt Kavallerie, Kavallerie schlägt Artillerie, Artillerie schlägt Infanterie.
+- **Nahkampf** ist keine eigene Regel, sondern eine Waffe mit sehr kurzer Reichweite (2,5 m).
+- **Freie Sicht:** Neuer Wert `indirect_fire` je Truppenart. Kanonen haben ihn nicht und brauchen wie Musketen freie Sicht. Wald zwischen Geschütz und Ziel schützt also.
+- Die Nachträge zur Granaten-Flugzeit und zu den Lebenspunkten der Geschützbesatzung gelten weiter.

@@ -37,8 +37,8 @@ func test_starting_army_cannot_climb_mountains() -> void:
 		assert_false(_catalog.find(type_id).can_enter_mountains, "%s can climb" % type_id)
 
 
-func test_first_era_troops_exist() -> void:
-	for type_id: StringName in [&"infantry", &"machine_gun", &"artillery"]:
+func test_the_three_basic_troops_exist() -> void:
+	for type_id: StringName in [&"infantry", &"cavalry", &"artillery"]:
 		assert_not_null(_catalog.find(type_id), "missing %s" % type_id)
 
 
@@ -64,23 +64,25 @@ func test_battle_values_are_complete_and_sane() -> void:
 			assert_gt(unit_type.effectiveness[other_class], 0, name)
 
 
-## The roles from ADR 0010, as far as single values show them.
-func test_roles_of_the_first_era() -> void:
+## The roles from ADR 0011, as far as single values show them.
+func test_roles_of_the_three_basic_troops() -> void:
 	var infantry: UnitType = _catalog.find(&"infantry")
-	var machine_gun: UnitType = _catalog.find(&"machine_gun")
+	var cavalry: UnitType = _catalog.find(&"cavalry")
 	var artillery: UnitType = _catalog.find(&"artillery")
 	assert_eq(infantry.setup_time, 0, "infantry fires as soon as it stands")
-	assert_gt(machine_gun.setup_time, 0)
-	assert_lt(machine_gun.fire_interval, infantry.fire_interval, "the machine gun fires fastest")
-	assert_lt(machine_gun.battle_speed, infantry.battle_speed)
-	assert_gt(artillery.range_max, machine_gun.range_max, "artillery outranges the machine gun")
-	assert_gt(machine_gun.range_max, infantry.range_max)
-	assert_gt(artillery.range_min, 0, "artillery cannot fire at close range")
+	assert_eq(cavalry.setup_time, 0)
+	assert_gt(artillery.setup_time, 0, "guns have to be unlimbered")
+	assert_gt(cavalry.battle_speed, infantry.battle_speed * 2, "cavalry is by far the fastest")
+	assert_lt(artillery.battle_speed, infantry.battle_speed)
+	assert_lt(cavalry.range_max, infantry.range_max / 3, "cavalry fights hand to hand")
+	assert_gt(artillery.range_max, infantry.range_max * 2, "artillery outranges muskets")
+	assert_gt(infantry.fire_interval, cavalry.fire_interval, "muskets take long to reload")
 	assert_gt(artillery.blast_radius, 0)
 	assert_eq(infantry.blast_radius, 0)
-	assert_gt(machine_gun.effectiveness_against(infantry.target_class), 100)
-	assert_gt(artillery.effectiveness_against(machine_gun.target_class), 100)
-	assert_gt(infantry.effectiveness_against(artillery.target_class), 100)
+	assert_false(artillery.indirect_fire, "cannons need a free line of sight")
+	assert_gt(infantry.effectiveness_against(cavalry.target_class), 100)
+	assert_gt(cavalry.effectiveness_against(artillery.target_class), 100)
+	assert_gt(artillery.effectiveness_against(infantry.target_class), 100)
 	assert_eq(infantry.effectiveness_against(infantry.target_class), 100, "unlisted classes take normal damage")
 
 
