@@ -20,6 +20,9 @@ var armies: Array[Army] = []
 var next_army_id: int = 1
 ## Explored tiles per player id (ADR 0007). What is in sight right now is computed by FogOfWar.
 var explored: Dictionary[int, ExploredTiles] = {}
+## The battle waiting for its result, or null (ADR 0009).
+var pending_battle: PendingBattle = null
+var next_battle_id: int = 1
 
 
 ## `match_rules` null means the game's own data under data/.
@@ -68,6 +71,14 @@ func add_army(owner_id: int, hex: Vector2i, unit_type_ids: Array[StringName]) ->
 	return army
 
 
+## Takes an army off the map, e.g. after it was destroyed in a battle.
+func remove_army(army_id: int) -> void:
+	for i: int in armies.size():
+		if armies[i].id == army_id:
+			armies.remove_at(i)
+			return
+
+
 func find_army(army_id: int) -> Army:
 	for army: Army in armies:
 		if army.id == army_id:
@@ -103,6 +114,8 @@ func to_dict() -> Dictionary:
 		"armies": army_dicts,
 		"next_army_id": next_army_id,
 		"explored": _explored_to_dict(),
+		"pending_battle": pending_battle.to_dict() if pending_battle != null else null,
+		"next_battle_id": next_battle_id,
 	}
 
 
@@ -131,7 +144,36 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 		return false
 	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], checked.terrain):
 		return false
-	return _armies_are_valid(data, checked) and _explored_is_valid(data)
+	return _armies_are_valid(data, checked) and _explored_is_valid(data) and _battle_is_valid(data)
+
+
+## The open battle, if any, must be between two existing armies of different players that
+## stand next to each other, the attacker belonging to the player whose turn it is.
+static func _battle_is_valid(data: Dictionary) -> bool:
+	if not DictCheck.has_int(data, "next_battle_id", 1, DictCheck.MAX_SAFE_JSON_INT) or not data.has("pending_battle"):
+		return false
+	if data["pending_battle"] == null:
+		return true
+	if not data["pending_battle"] is Dictionary or not PendingBattle.is_valid_dict(data["pending_battle"]):
+		return false
+	var battle: PendingBattle = PendingBattle.from_dict(data["pending_battle"])
+	if battle.id >= int(data["next_battle_id"]):
+		return false
+	var attacker: Dictionary = {}
+	var defender: Dictionary = {}
+	for army_data: Dictionary in data["armies"]:
+		if int(army_data["id"]) == battle.attacker_army_id:
+			attacker = army_data
+		elif int(army_data["id"]) == battle.defender_army_id:
+			defender = army_data
+	if attacker.is_empty() or defender.is_empty() or int(attacker["owner_id"]) == int(defender["owner_id"]):
+		return false
+	var current: Dictionary = (data["players"] as Array)[int(data["current_player_index"])]
+	if int(attacker["owner_id"]) != int(current["id"]):
+		return false
+	var from: Array = attacker["hex"]
+	var to: Array = defender["hex"]
+	return HexMath.distance(Vector2i(int(from[0]), int(from[1])), Vector2i(int(to[0]), int(to[1]))) == 1
 
 
 ## One explored bitmap per player, each as long as the map.
@@ -196,4 +238,7 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	var entries: Dictionary = data["explored"]
 	for key: String in entries:
 		state.explored[key.to_int()] = ExploredTiles.from_base64(entries[key], state.map.tile_count())
+	if data["pending_battle"] != null:
+		state.pending_battle = PendingBattle.from_dict(data["pending_battle"])
+	state.next_battle_id = int(data["next_battle_id"])
 	return state

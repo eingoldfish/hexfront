@@ -32,6 +32,14 @@ var player_id: int = 0
 @abstract func payload_to_dict() -> Dictionary
 
 
+## True if `acting_player_id` may give orders now: it is their turn and no battle is waiting
+## for its result. While a battle is open, only BattleResolvedCommand is legal (ADR 0009).
+static func may_act(state: GameState, acting_player_id: int) -> bool:
+	if state.players.is_empty() or state.current_player().id != acting_player_id:
+		return false
+	return state.pending_battle == null
+
+
 func to_dict() -> Dictionary:
 	var data: Dictionary = payload_to_dict()
 	data["type"] = String(get_type())

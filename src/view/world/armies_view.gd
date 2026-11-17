@@ -36,6 +36,10 @@ func sync(state: GameState, animate: bool = true) -> void:
 			_move(_figures[army.id], target, animate)
 	for army_id: int in _figures.keys():
 		if not alive.has(army_id):
+			# An army can be destroyed while its figure still walks (it attacked and lost).
+			if _walking.has(army_id):
+				_walking[army_id].kill()
+				_walking.erase(army_id)
 			_figures[army_id].queue_free()
 			_figures.erase(army_id)
 

@@ -115,3 +115,32 @@ func test_bot_armies_out_of_sight_do_not_wait_for_each_other() -> void:
 	var session: GameSession = main.get("session")
 	var bot_armies: Array[Army] = _bot_armies(session)
 	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 2)
+
+
+## The human attacks a bot army: the battle is computed, the loser leaves the map and the
+## report appears.
+func test_an_attack_is_resolved_and_reported() -> void:
+	var main: Node = await _revealed_main()
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var armies: ArmiesView = main.get_node("%Armies")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var theirs: Army = _bot_armies(session)[0]
+	# Put the bot army on a free tile next to the human's.
+	for hex: Vector2i in HexMath.neighbors(mine.hex):
+		if session.submit(DebugMoveArmyCommand.create(human_id, theirs.id, hex)):
+			break
+	assert_eq(HexMath.distance(mine.hex, theirs.hex), 1, "start positions have a free neighbour")
+	var armies_before: int = session.state.armies.size()
+
+	assert_true(session.submit(AttackArmyCommand.create(human_id, mine.id, theirs.hex)))
+	await wait_until(func() -> bool: return session.state.pending_battle == null, MAX_BOT_SECONDS)
+	assert_null(session.state.pending_battle, "the battle was computed")
+	assert_eq(session.state.armies.size(), armies_before - 1, "one army is gone")
+	await wait_process_frames(2)
+	assert_ne(hud.report_text(), "", "the player is told how it went")
+	var mine_survived: bool = session.state.find_army(mine.id) != null
+	assert_eq(armies.figure(mine.id) != null, mine_survived, "figures follow the armies")
+	assert_eq(armies.figure(theirs.id) != null, not mine_survived)
+	assert_true(session.submit(EndTurnCommand.create(human_id)), "the match goes on")

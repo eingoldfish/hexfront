@@ -98,6 +98,18 @@ func _show_event(event: GameEvent) -> void:
 			_watched_walk_army_id = moved.army_id
 	elif event is RoadBuiltEvent:
 		_roads_stale = true
+	elif event is BattleStartedEvent:
+		# Deferred: the battle's result is a command of its own, and this one is still being
+		# announced.
+		_resolve_battle.call_deferred()
+	elif event is BattleResolvedEvent:
+		_hud.show_battle_report(event, human_player_id)
+
+
+## Ends the open battle. Until the battle view exists every battle is computed (ADR 0010).
+func _resolve_battle() -> void:
+	if session.state.pending_battle != null:
+		session.submit(BattleSetup.auto_resolve(session.state))
 
 
 ## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early

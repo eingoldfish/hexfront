@@ -13,12 +13,20 @@ extends RefCounted
 ##   that costs more than it has. Without this, mountains (cost 6) would be out of reach for
 ##   mountain units with 4 points; this way they cross them slowly, one tile per turn.
 ##
+## Moving onto a foreign army the owner sees is an attack (ADR 0009): plan_attack() finds the
+## way there by the same rules, and the army stops on the tile in front of the enemy.
+##
 ## Humans and bots plan with the same function, so the highlight never gives away a hidden
 ## army and bots cannot aim at land they do not know.
 
 
-## Pathfinder step cost for this army as its owner knows the world.
-static func step_cost(state: GameState, army: Army) -> Callable:
+## No tile: maps never reach this coordinate.
+const NO_ATTACK: Vector2i = Vector2i(HexMap.MAX_RADIUS * 4, 0)
+
+
+## Pathfinder step cost for this army as its owner knows the world. `attack_hex` is the one
+## occupied tile the route may end on: the tile of the army it attacks.
+static func step_cost(state: GameState, army: Army, attack_hex: Vector2i = NO_ATTACK) -> Callable:
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	var owner_id: int = army.owner_id
 	var in_sight: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, owner_id)
@@ -26,7 +34,8 @@ static func step_cost(state: GameState, army: Army) -> Callable:
 		if not FogOfWar.is_explored(state, owner_id, to):
 			return HexPathfinder.IMPASSABLE
 		var other: Army = state.army_at(to)
-		if other != null and other.id != army.id and (other.owner_id == owner_id or in_sight.has(to)):
+		var blocks: bool = other != null and other.id != army.id and (other.owner_id == owner_id or in_sight.has(to))
+		if blocks and to != attack_hex:
 			return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
 
@@ -52,11 +61,35 @@ static func walk(state: GameState, army: Army, planned: MovePlan) -> MovePlan:
 ## validates and applies with it, and reachable() marks exactly the tiles this accepts.
 ## A plan is what the owner expects; walk() tells what comes of it.
 static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	return _plan_with(state, army, target, step_cost(state, army))
+
+
+## How the army gets at the foreign army on `target` this turn, or null if it cannot attack
+## it. The path ends on the enemy's tile; the army itself goes as far as the tile before.
+## Needs the same movement points as moving onto that tile would.
+static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	var enemy: Army = state.army_at(target)
+	if enemy == null or enemy.owner_id == army.owner_id:
+		return null
+	if not FogOfWar.visible_hexes(state, army.owner_id).has(target):
+		return null
+	return _plan_with(state, army, target, step_cost(state, army, target))
+
+
+## The tiles with foreign armies this army can attack this turn.
+static func attackable(state: GameState, army: Army) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in FogOfWar.visible_hexes(state, army.owner_id):
+		if plan_attack(state, army, hex) != null:
+			result.append(hex)
+	return result
+
+
+static func _plan_with(state: GameState, army: Army, target: Vector2i, cost_of: Callable) -> MovePlan:
 	if target == army.hex or army.movement_left <= 0:
 		return null
 	if not FogOfWar.is_explored(state, army.owner_id, target):
 		return null
-	var cost_of: Callable = step_cost(state, army)
 	var path: Array[Vector2i] = HexPathfinder.find_path(army.hex, target, cost_of)
 	if not path.is_empty():
 		var cost: int = 0
