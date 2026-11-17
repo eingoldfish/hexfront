@@ -7,6 +7,9 @@ extends RefCounted
 ## says when its time is up; the runner continues where it stopped.
 ##
 ## Bots give the same commands as a human, through the session (CLAUDE.md rule 3).
+##
+## A battle between two bots is computed right here (ADR 0012). A battle a human is part of
+## waits for that player's choice: the runner has no work until its result is in.
 
 ## Bots never need this many orders before a human is next; it only stops an endless loop.
 const MAX_COMMANDS_PER_ROUND: int = 1000
@@ -28,7 +31,10 @@ func _init(session: GameSession, max_commands_per_round: int = MAX_COMMANDS_PER_
 
 ## True while a bot is next and can still act.
 func has_work() -> bool:
-	return not _stuck and _session.state.current_player().is_bot
+	var state: GameState = _session.state
+	if _stuck or not state.current_player().is_bot:
+		return false
+	return state.pending_battle == null or not state.pending_battle.involves_human(state)
 
 
 ## Submits bot orders until a human is next or `out_of_time` returns true. At least one order
@@ -37,7 +43,7 @@ func run_slice(out_of_time: Callable) -> int:
 	var submitted: int = 0
 	while has_work():
 		var bot: ExplorerBot = _bots[_session.state.current_player().id]
-		var command: Command = bot.next_command(_session.state)
+		var command: Command = _next_command(bot)
 		if command == null or _commands_since_human >= _max_commands:
 			push_error("BotRunner: bot %d does not finish its turn; bots stopped." % bot.player_id)
 			_stuck = true
@@ -50,3 +56,10 @@ func run_slice(out_of_time: Callable) -> int:
 	if not _session.state.current_player().is_bot:
 		_commands_since_human = 0
 	return submitted
+
+
+## The result of an open battle among bots, otherwise the bot's next order.
+func _next_command(bot: ExplorerBot) -> Command:
+	if _session.state.pending_battle != null:
+		return AutoResolve.resolve(_session.state)
+	return bot.next_command(_session.state)

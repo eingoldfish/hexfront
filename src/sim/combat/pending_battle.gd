@@ -65,6 +65,17 @@ static func from_dict(data: Dictionary) -> PendingBattle:
 	return battle
 
 
+## True if a human owns one of the two armies. Such a battle waits for that player's choice
+## between playing and computing; a battle among bots is always computed (ADR 0012).
+func involves_human(state: GameState) -> bool:
+	for army_id: int in [attacker_army_id, defender_army_id]:
+		var army: Army = state.find_army(army_id)
+		var owner: PlayerState = state.find_player(army.owner_id) if army != null else null
+		if owner != null and not owner.is_bot:
+			return true
+	return false
+
+
 ## True if the battle fits the armies of `state`: both exist, belong to different players
 ## and stand where the battle says, next to each other.
 func matches(state: GameState) -> bool:

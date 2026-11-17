@@ -26,7 +26,12 @@ func _play(session: GameSession, rounds: int) -> int:
 	var guard: int = 0
 	while session.state.turn <= rounds and guard < 10000:
 		guard += 1
-		var command: Command = bots[session.state.current_player().id].next_command(session.state)
+		# Battles among bots are computed at once, as the bot runner does it in the game.
+		var command: Command
+		if session.state.pending_battle != null:
+			command = AutoResolve.resolve(session.state)
+		else:
+			command = bots[session.state.current_player().id].next_command(session.state)
 		if not session.submit(command):
 			rejected += 1
 	assert_lt(guard, 10000, "bots never ended their turns")
@@ -98,3 +103,54 @@ func test_bot_match_replays_from_its_command_log() -> void:
 	var replayed: GameSession = GameSession.replay(session.get_initial_state(), session.get_history())
 	assert_not_null(replayed)
 	assert_eq(replayed.state.to_dict(), session.state.to_dict())
+
+
+# --- Attacking (ADR 0012) ---
+
+
+## The bot's army at the centre of a fully known grassland map, a foreign army next to it.
+func _state_with_neighbour(own_types: Array, their_types: Array) -> GameState:
+	var state: GameState = BattleTestWorld.state()
+	state.players = [PlayerState.create(BOT, "Bot", true), PlayerState.create(OTHER, "Other", true)] as Array[PlayerState]
+	BattleTestWorld.army(state, BOT, Vector2i.ZERO, own_types)
+	BattleTestWorld.army(state, OTHER, Vector2i(1, 0), their_types)
+	return state
+
+
+func test_bot_attacks_an_army_it_is_not_outnumbered_by() -> void:
+	var state: GameState = _state_with_neighbour([&"infantry"], [&"infantry"])
+	var command: Command = ExplorerBot.new(BOT).next_command(state)
+	assert_is(command, AttackArmyCommand)
+	assert_eq((command as AttackArmyCommand).target, Vector2i(1, 0))
+	assert_true(command.validate(state), "the bot only gives legal orders")
+
+
+func test_bot_leaves_a_bigger_army_alone() -> void:
+	var state: GameState = _state_with_neighbour([&"infantry"], [&"infantry", &"infantry"])
+	var command: Command = ExplorerBot.new(BOT).next_command(state)
+	assert_false(command is AttackArmyCommand)
+
+
+func test_bot_picks_the_weakest_of_several_targets() -> void:
+	var state: GameState = _state_with_neighbour([&"infantry", &"infantry"], [&"infantry", &"infantry"])
+	BattleTestWorld.army(state, OTHER, Vector2i(-1, 0), [&"artillery"])
+	var command: AttackArmyCommand = ExplorerBot.new(BOT).next_command(state) as AttackArmyCommand
+	assert_eq(command.target, Vector2i(-1, 0))
+
+
+func test_bot_does_not_attack_what_it_cannot_see() -> void:
+	var state: GameState = BattleTestWorld.state()
+	state.players = [PlayerState.create(BOT, "Bot", true), PlayerState.create(OTHER, "Other", true)] as Array[PlayerState]
+	BattleTestWorld.army(state, BOT, Vector2i.ZERO, [&"infantry"])
+	BattleTestWorld.army(state, OTHER, Vector2i(4, 0), [&"artillery"])
+	assert_false(ExplorerBot.new(BOT).next_command(state) is AttackArmyCommand)
+
+
+func test_each_army_attacks_at_most_once_per_turn() -> void:
+	var state: GameState = _state_with_neighbour([&"infantry", &"infantry"], [&"artillery"])
+	var bot: ExplorerBot = ExplorerBot.new(BOT)
+	var first: Command = bot.next_command(state)
+	assert_is(first, AttackArmyCommand)
+	first.apply(state)
+	BattleResolvedCommand.create(BOT, BattleOutcome.ATTACKER_RETREATED, [8, 8] as Array[int], [1] as Array[int]).apply(state)
+	assert_is(bot.next_command(state), EndTurnCommand, "the army has had its order this turn")

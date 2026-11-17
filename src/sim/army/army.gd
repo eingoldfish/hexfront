@@ -45,6 +45,14 @@ func can_enter_mountains(catalog: UnitCatalog) -> bool:
 	)
 
 
+## All figures of all troops together.
+func figure_count() -> int:
+	var total: int = 0
+	for unit: Unit in units:
+		total += unit.figures
+	return total
+
+
 func has_full_movement(catalog: UnitCatalog) -> bool:
 	return movement_left == movement_points(catalog)
 

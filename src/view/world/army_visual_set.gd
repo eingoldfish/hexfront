@@ -23,3 +23,7 @@ extends Resource
 
 
 @abstract func selected_color() -> Color
+
+
+## Tint of a tile with a foreign army the selected army can attack.
+@abstract func attack_color() -> Color

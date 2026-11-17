@@ -204,3 +204,50 @@ func test_free_move_also_selects_and_moves_bot_armies() -> void:
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "a bot army cannot stay selected")
 	_interaction.on_hex_tapped(_theirs.hex)
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+
+
+# --- Attacking (ADR 0012) ---
+
+
+func _put_enemy_next_to_me() -> void:
+	_session.submit(DebugMoveArmyCommand.create(HUMAN, _theirs.id, Vector2i(1, 0)))
+
+
+func test_attackable_army_is_marked_in_its_own_colour() -> void:
+	_put_enemy_next_to_me()
+	_interaction.on_hex_tapped(_mine.hex)
+	var shown: Dictionary[Vector2i, Color] = _highlight.shown()
+	assert_eq(shown[Vector2i(1, 0)], _visuals.attack_color())
+	assert_ne(_visuals.attack_color(), _visuals.reachable_color(), "an attack must not look like a move")
+
+
+func test_army_out_of_reach_is_not_marked() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_false(_highlight.shown().has(_theirs.hex))
+
+
+func test_tapping_a_marked_army_attacks_via_command() -> void:
+	_put_enemy_next_to_me()
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(Vector2i(1, 0))
+	assert_not_null(_session.state.pending_battle)
+	assert_true(_session.get_history().back() is AttackArmyCommand, "the view changes the game only by command")
+	assert_eq(_highlight.shown().size(), 0, "no highlights while the battle is open")
+
+
+func test_tapping_an_army_out_of_reach_only_deselects() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_null(_session.state.pending_battle)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+
+
+func test_taps_do_nothing_while_a_battle_is_open() -> void:
+	_put_enemy_next_to_me()
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(Vector2i(1, 0))
+	var orders: int = _session.get_history().size()
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(Vector2i(0, 1))
+	assert_eq(_session.get_history().size(), orders)
+	assert_eq(_mine.hex, Vector2i.ZERO)
