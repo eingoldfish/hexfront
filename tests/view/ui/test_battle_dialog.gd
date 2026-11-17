@@ -58,11 +58,25 @@ func test_choice_tells_the_defender_they_are_attacked() -> void:
 	assert_eq(_label("BattleTitle").text, "Du wirst angegriffen")
 
 
-func test_playing_is_not_offered_yet() -> void:
+func test_play_button_only_reports_the_choice() -> void:
 	var state: GameState = BattleTestWorld.with_battle(1, [&"infantry"], [&"artillery"])
+	var before: Dictionary = state.to_dict()
 	_dialog.show_choice(state, ME)
 	assert_true(_button("PlayButton").visible)
-	assert_true(_button("PlayButton").disabled, "the battle view does not exist yet")
+	assert_false(_button("PlayButton").disabled)
+	watch_signals(_dialog)
+	_button("PlayButton").pressed.emit()
+	assert_signal_emitted(_dialog, "play_chosen")
+	assert_eq(state.to_dict(), before, "the dialog never changes the game")
+
+
+func test_dialog_makes_room_for_the_battle_without_saying_it_was_read() -> void:
+	var state: GameState = BattleTestWorld.with_battle(1, [&"infantry"], [&"artillery"])
+	_dialog.show_choice(state, ME)
+	watch_signals(_dialog)
+	_dialog.hide_for_battle()
+	assert_false(_dialog.is_open())
+	assert_signal_not_emitted(_dialog, "closed")
 
 
 func test_compute_button_only_reports_the_choice() -> void:

@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://src/view/ui/turn_hud.tscn" id="12_hud"]
 [ext_resource type="Script" path="res://src/view/world/fog_view.gd" id="13_fog"]
 [ext_resource type="PackedScene" path="res://src/view/ui/battle_dialog.tscn" id="14_battle_dialog"]
+[ext_resource type="PackedScene" path="res://src/view/battle/battle_screen.tscn" id="15_battle_screen"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -27,6 +28,7 @@ script = ExtResource("1_main")
 terrain_visuals = ExtResource("2_visuals")
 army_visuals = ExtResource("8_army_visuals")
 map_size = ExtResource("3_size")
+battle_scene = ExtResource("15_battle_screen")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_world")

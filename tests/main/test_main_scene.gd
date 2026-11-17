@@ -203,3 +203,44 @@ func test_bot_attack_stops_the_bots_until_the_human_has_decided() -> void:
 		_answer_battle_dialog(main)
 		await wait_until(func() -> bool: return dialog.is_open() or not session.state.current_player().is_bot, MAX_BOT_SECONDS)
 	assert_false(session.state.current_player().is_bot, "the bots finished their turns")
+
+
+func test_human_plays_a_battle_and_comes_back_to_the_world_map() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var dialog: BattleDialog = main.get_node("%BattleDialog")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	var world: WorldMapView = main.get_node("%WorldMap")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var theirs: Army = _bot_army_next_to_human(main)
+	interaction.on_hex_tapped(mine.hex)
+	interaction.on_hex_tapped(theirs.hex)
+	assert_true(dialog.is_open())
+
+	(dialog.get_node("%PlayButton") as Button).pressed.emit()
+	var screen: BattleScreen = main.get("_battle_screen")
+	assert_not_null(screen, "the battle screen is up")
+	assert_false(dialog.is_open())
+	assert_false(world.visible, "the world map makes way")
+	assert_not_null(session.state.pending_battle, "the game itself waits for the result")
+	var orders: int = session.get_history().size()
+
+	# Play it the lazy way: everyone free, then let time pass.
+	screen.toggle_pause()
+	screen.selection.select_all()
+	screen.release_selection()
+	var frames: int = 0
+	while main.get("_battle_screen") != null and frames < 8000:
+		screen.advance(0.5)
+		frames += 1
+	assert_null(main.get("_battle_screen"), "the battle ended and its screen is gone")
+	assert_eq(session.get_history().size(), orders + 1)
+	assert_true(session.get_history().back() is BattleResolvedCommand, "the result came back as a command")
+	assert_null(session.state.pending_battle)
+	assert_true(world.visible, "the world map is back")
+	assert_true(dialog.is_open(), "showing the result")
+	(dialog.get_node("%ContinueButton") as Button).pressed.emit()
+	assert_eq(session.state.current_player().id, human_id)

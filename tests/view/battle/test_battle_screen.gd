@@ -1,0 +1,308 @@
+extends GutTest
+## The battle screen (ADR 0013): running the battle, selecting, giving orders, the buttons.
+
+const SCREEN_SCENE: PackedScene = preload("res://src/view/battle/battle_screen.tscn")
+const ME: int = BattleTestWorld.ME
+const OTHER: int = BattleTestWorld.OTHER
+const ATTACKER: int = BattleFigure.ATTACKER
+const DEFENDER: int = BattleFigure.DEFENDER
+## Roughly 48 dp on a typical phone after the canvas stretch (CLAUDE.md touch targets).
+const MIN_TOUCH_HEIGHT: float = 80.0
+
+var _state: GameState
+var _screen: BattleScreen
+
+
+func _start(attacker_types: Array, defender_types: Array, human: int = ME) -> void:
+	_state = BattleTestWorld.with_battle(5, attacker_types, defender_types)
+	_screen = SCREEN_SCENE.instantiate()
+	add_child_autofree(_screen)
+	_screen.start(_state, human)
+
+
+func _hud() -> BattleHud:
+	return _screen.get_node("%BattleHud")
+
+
+func _own(index: int = 0) -> BattleFigure:
+	return _screen.sim.living_of(ATTACKER)[index]
+
+
+func _texts(buttons: Array[Button]) -> Array[String]:
+	var result: Array[String] = []
+	for button: Button in buttons:
+		result.append(button.text.replace("\n", " "))
+	return result
+
+
+# --- Running ---
+
+
+func test_battle_starts_paused_with_the_players_figures_holding() -> void:
+	_start([&"infantry"], [&"infantry"])
+	assert_true(_screen.is_paused)
+	_screen.advance(2.0)
+	assert_eq(_screen.sim.step_count, 0, "nothing runs in the pause")
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		assert_not_null(figure.order, "the player's figures wait for orders")
+	for figure: BattleFigure in _screen.sim.living_of(DEFENDER):
+		assert_null(figure.order)
+
+
+func test_time_runs_the_simulation_at_the_chosen_speed() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	_screen.advance(0.5)
+	assert_eq(_screen.sim.step_count, 5, "ten steps per second")
+	assert_eq(_screen.speed(), 1)
+	_screen.next_speed()
+	assert_eq(_screen.speed(), 2)
+	_screen.advance(0.25)
+	assert_eq(_screen.sim.step_count, 10)
+	_screen.next_speed()
+	assert_eq(_screen.speed(), 4)
+	_screen.next_speed()
+	assert_eq(_screen.speed(), 1, "back to normal")
+
+
+func test_a_long_frame_runs_only_so_many_steps() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	_screen.advance(30.0)
+	assert_eq(_screen.sim.step_count, BattleScreen.MAX_STEPS_PER_FRAME, "the battle slows down instead of freezing the game")
+	_screen.advance(0.1)
+	assert_lte(_screen.sim.step_count, BattleScreen.MAX_STEPS_PER_FRAME + 2, "the missed time is not caught up")
+
+
+func test_finished_battle_hands_back_a_valid_result() -> void:
+	_start([&"cavalry", &"cavalry"], [&"artillery"])
+	watch_signals(_screen)
+	_screen.toggle_pause()
+	_screen.selection.select_all()
+	_screen.release_selection()
+	var frames: int = 0
+	while not _screen.sim.is_over() and frames < 5000:
+		_screen.advance(0.5)
+		frames += 1
+	assert_true(_screen.sim.is_over())
+	assert_signal_not_emitted(_screen, "finished", "the end stays on screen for a moment")
+	_screen.advance(BattleScreen.END_SECONDS + 0.1)
+	assert_signal_emitted(_screen, "finished")
+	var command: BattleResolvedCommand = get_signal_parameters(_screen, "finished")[0]
+	assert_true(command.validate(_state))
+	_screen.advance(5.0)
+	assert_signal_emit_count(_screen, "finished", 1)
+
+
+# --- Selecting (ADR 0013, question B) ---
+
+
+func test_first_tap_takes_the_troop_second_tap_the_figure() -> void:
+	_start([&"infantry", &"cavalry"], [&"infantry"])
+	var rider: BattleFigure = _screen.sim.living_of(ATTACKER).filter(func(f: BattleFigure) -> bool: return f.unit_index == 1)[0]
+	_screen.on_ground_tapped(rider.position)
+	assert_eq(_screen.selection.ids().size(), 5, "the whole troop of the tapped figure")
+	assert_true(_screen.selection.is_troop_selected(1))
+	_screen.on_ground_tapped(rider.position)
+	assert_eq(_screen.selection.ids(), [rider.id] as Array[int], "now only this figure")
+
+
+func test_tap_picks_the_nearest_figure_within_a_fingers_width() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.on_ground_tapped(_own().position + Vector2i(60, 40))
+	assert_false(_screen.selection.is_empty(), "close enough")
+	_screen.selection.clear()
+	_screen.on_ground_tapped(_own().position + Vector2i(0, 5000))
+	assert_true(_screen.selection.is_empty(), "nobody there")
+
+
+func test_bar_selects_by_troop_by_kind_and_all() -> void:
+	_start([&"infantry", &"infantry", &"cavalry"], [&"infantry"])
+	var hud: BattleHud = _hud()
+	hud.troop_pressed.emit(1)
+	assert_true(_screen.selection.is_troop_selected(1))
+	assert_eq(_screen.selection.ids().size(), 8)
+	hud.type_pressed.emit(_state.rules.units.find(&"infantry").id)
+	assert_eq(_screen.selection.ids().size(), 16, "every figure of that kind, whatever its troop")
+	hud.all_pressed.emit()
+	assert_eq(_screen.selection.ids().size(), 21)
+	hud.clear_pressed.emit()
+	assert_true(_screen.selection.is_empty())
+
+
+func test_enemy_figures_cannot_be_selected() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.on_ground_tapped(_screen.sim.living_of(DEFENDER)[0].position)
+	assert_true(_screen.selection.is_empty())
+
+
+# --- Orders (ADR 0013, questions D and E) ---
+
+
+func test_no_orders_in_the_pause_but_selection_works() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.on_ground_tapped(_own().position)
+	assert_false(_screen.selection.is_empty(), "selecting is allowed")
+	assert_false(_screen.can_give_orders())
+	var before: Vector2i = _own().order.point
+	_screen.on_ground_tapped(Vector2i(0, 4000))
+	assert_eq(_own().order.point, before, "the tap on the ground changed nothing")
+	_screen.release_selection()
+	assert_not_null(_own().order)
+
+
+func test_tap_on_the_ground_sends_the_selection_there() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	_screen.selection.select_all()
+	var point: Vector2i = Vector2i(-3000, 3500)
+	_screen.on_ground_tapped(point)
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		assert_eq(figure.order.kind, BattleOrder.MOVE)
+		assert_lt(BattleSim.distance(figure.order.point, point), 800)
+	assert_eq(_screen.selection.ids().size(), 8, "the selection stays after an order")
+
+
+func test_tap_outside_the_site_is_no_order() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	_screen.selection.select_all()
+	var before: Vector2i = _own().order.point
+	_screen.on_ground_tapped(Vector2i(50000, 0))
+	assert_eq(_own().order.point, before)
+
+
+func test_tap_on_an_enemy_orders_an_attack_on_its_troop() -> void:
+	_start([&"infantry"], [&"infantry", &"artillery"])
+	_screen.toggle_pause()
+	_screen.selection.select_all()
+	var gun: BattleFigure = _screen.sim.living_of(DEFENDER).filter(func(f: BattleFigure) -> bool: return f.unit_index == 1)[0]
+	_screen.on_ground_tapped(gun.position)
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		assert_eq(figure.order.kind, BattleOrder.ATTACK)
+		assert_eq(figure.order.target_side, DEFENDER)
+		assert_eq(figure.order.target_unit_index, 1)
+
+
+func test_free_button_takes_the_order_back() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	_screen.selection.select_troop(0)
+	_hud().free_pressed.emit()
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		assert_null(figure.order)
+
+
+func test_orders_without_selection_do_nothing() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	var before: Vector2i = _own().order.point
+	_screen.on_ground_tapped(Vector2i(0, 4000))
+	assert_eq(_own().order.point, before)
+
+
+func test_defending_player_commands_the_defender() -> void:
+	_start([&"infantry"], [&"cavalry"], OTHER)
+	for figure: BattleFigure in _screen.sim.living_of(DEFENDER):
+		assert_not_null(figure.order, "the human's figures hold")
+	_screen.on_ground_tapped(_screen.sim.living_of(DEFENDER)[0].position)
+	assert_eq(_screen.selection.ids().size(), 5)
+	_screen.retreat()
+	assert_false(_screen.sim.is_over(), "only the attacker can retreat")
+	assert_false((_hud().get_node("%RetreatButton") as Button).visible)
+
+
+# --- Buttons ---
+
+
+func test_bar_is_built_from_the_army_not_from_names() -> void:
+	_start([&"infantry", &"infantry", &"cavalry"], [&"infantry"])
+	var units: UnitCatalog = _state.rules.units
+	var infantry: String = units.find(&"infantry").display_name
+	var cavalry: String = units.find(&"cavalry").display_name
+	assert_eq(_texts(_hud().bar_buttons()), [
+		"%s 8" % infantry, "%s 8" % infantry, "%s 5" % cavalry,
+		"Alle %s" % infantry, "Alle %s" % cavalry, "Alle", "Keine", "Frei",
+	] as Array[String])
+
+
+func test_army_of_different_troops_needs_no_buttons_per_kind() -> void:
+	_start([&"infantry", &"cavalry"], [&"infantry"])
+	assert_eq(_hud().bar_buttons().size(), 2 + 3)
+
+
+func test_buttons_are_big_enough_to_touch() -> void:
+	_start([&"infantry", &"cavalry"], [&"infantry"])
+	for button: Button in _hud().bar_buttons():
+		assert_gte(button.custom_minimum_size.y, MIN_TOUCH_HEIGHT, button.text)
+	for node_name: String in ["PauseButton", "SpeedButton", "RetreatButton"]:
+		assert_gte((_hud().get_node("%" + node_name) as Button).custom_minimum_size.y, MIN_TOUCH_HEIGHT, node_name)
+
+
+func test_troop_button_counts_down_and_goes_dead_with_its_troop() -> void:
+	_start([&"infantry", &"cavalry"], [&"infantry"])
+	_screen.toggle_pause()
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		if figure.unit_index == 1:
+			_screen.sim.hurt(figure, 9999)
+	_screen.advance(0.2)
+	var button: Button = _hud().troop_button(1)
+	assert_string_ends_with(button.text, "0")
+	assert_true(button.disabled)
+	assert_false(_hud().troop_button(0).disabled)
+
+
+func test_pause_and_speed_buttons_show_what_they_do() -> void:
+	_start([&"infantry"], [&"infantry"])
+	var pause: Button = _hud().get_node("%PauseButton")
+	var speed: Button = _hud().get_node("%SpeedButton")
+	assert_eq(pause.text, "Weiter")
+	pause.pressed.emit()
+	assert_false(_screen.is_paused)
+	assert_eq(pause.text, "Pause")
+	speed.pressed.emit()
+	assert_eq(speed.text, "2×")
+
+
+func test_retreat_needs_a_second_press() -> void:
+	_start([&"infantry"], [&"infantry"])
+	_screen.toggle_pause()
+	var retreat: Button = _hud().get_node("%RetreatButton")
+	assert_true(retreat.visible)
+	retreat.pressed.emit()
+	assert_false(_screen.sim.is_over(), "the first press only asks")
+	assert_eq(retreat.text, BattleHud.RETREAT_CONFIRM_TEXT)
+	retreat.pressed.emit()
+	assert_true(_screen.sim.is_over())
+	assert_eq(_screen.sim.outcome, BattleOutcome.ATTACKER_RETREATED)
+
+
+# --- Input ---
+
+
+func test_tap_on_screen_becomes_a_position_on_the_site() -> void:
+	_start([&"infantry"], [&"infantry"])
+	var input: BattleInput = _screen.get_node("%BattleInput")
+	var camera: WorldCamera = _screen.get_node("%BattleCamera")
+	camera.focus_on(Vector3(12.0, 0.0, -7.0))
+	watch_signals(input)
+	var center: Vector2 = camera.get_viewport().get_visible_rect().size * 0.5
+	for pressed: bool in [true, false]:
+		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
+		touch.index = 0
+		touch.position = center
+		touch.pressed = pressed
+		input._unhandled_input(touch)
+	assert_signal_emitted(input, "ground_tapped")
+	var point: Vector2i = get_signal_parameters(input, "ground_tapped")[0]
+	assert_almost_eq(point.x, 1200, 5)
+	assert_almost_eq(point.y, -700, 5)
+
+
+func test_camera_starts_over_the_players_figures_and_stays_on_the_site() -> void:
+	_start([&"infantry"], [&"infantry"])
+	var camera: WorldCamera = _screen.get_node("%BattleCamera")
+	var own: Vector2i = _own().position
+	assert_lt(Vector2(camera.focus.x, camera.focus.z).distance_to(Vector2(own) * BattleSiteView.CM), 6.0)
+	camera.pan_pixels(Vector2(-100000, 0))
+	assert_lte(Vector2(camera.focus.x, camera.focus.z).length(), 80.01, "the camera stays within the site")

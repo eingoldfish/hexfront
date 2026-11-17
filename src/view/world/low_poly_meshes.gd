@@ -76,6 +76,60 @@ static func army_token(
 	return st.commit()
 
 
+## Placeholder battle figure on foot: a cone body with a small head. `height` is the whole
+## figure; it stands on the origin.
+static func pawn(height: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	_add_cone(st, Vector3.ZERO, height * 0.3, height * 0.75, 6, color, color, 1.0)
+	_add_cone(st, Vector3(0, height * 0.62, 0), height * 0.2, height * 0.38, 5, color, color, 1.0)
+	return st.commit()
+
+
+## Placeholder rider: a long low body (the horse) along local Z with a pawn on top.
+static func rider(height: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var horse: Color = color.darkened(0.35)
+	_add_box(st, Vector3(0, height * 0.28, 0), Vector3(height * 0.32, height * 0.3, height * 0.9), horse)
+	_add_cone(st, Vector3(0, height * 0.4, -height * 0.55), height * 0.14, height * 0.35, 4, horse, horse, 1.0)
+	_add_cone(st, Vector3(0, height * 0.42, height * 0.05), height * 0.2, height * 0.45, 6, color, color, 1.0)
+	_add_cone(st, Vector3(0, height * 0.75, height * 0.05), height * 0.14, height * 0.25, 5, color, color, 1.0)
+	return st.commit()
+
+
+## Placeholder gun: a carriage with a barrel pointing along local -Z and a crewman behind.
+static func gun(height: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var metal: Color = Color(0.2, 0.2, 0.22)
+	_add_box(st, Vector3(0, height * 0.22, 0), Vector3(height * 0.7, height * 0.2, height * 0.5), color.darkened(0.3))
+	_add_box(st, Vector3(0, height * 0.42, -height * 0.45), Vector3(height * 0.16, height * 0.16, height * 1.1), metal)
+	_add_cone(st, Vector3(height * 0.45, 0, height * 0.55), height * 0.2, height * 0.6, 6, color, color, 1.0)
+	_add_cone(st, Vector3(height * 0.45, height * 0.48, height * 0.55), height * 0.14, height * 0.28, 5, color, color, 1.0)
+	return st.commit()
+
+
+## A box centred at `center`.
+static func box(size: Vector3, color: Color, center: Vector3 = Vector3.ZERO) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	_add_box(st, center, size, color)
+	return st.commit()
+
+
+static func _add_box(st: SurfaceTool, center: Vector3, size: Vector3, color: Color) -> void:
+	var h: Vector3 = size * 0.5
+	var corners: Array[Vector3] = []
+	for dy: float in [-1.0, 1.0]:
+		for dz: float in [-1.0, 1.0]:
+			for dx: float in [-1.0, 1.0]:
+				corners.append(center + Vector3(h.x * dx, h.y * dy, h.z * dz))
+	# Corner index: bit 0 = +x, bit 1 = +z, bit 2 = +y.
+	_quad(st, corners[4], corners[6], corners[7], corners[5], color)
+	_quad(st, corners[0], corners[1], corners[3], corners[2], color.darkened(0.4))
+	_quad(st, corners[2], corners[3], corners[7], corners[6], color.darkened(0.15))
+	_quad(st, corners[1], corners[0], corners[4], corners[5], color.darkened(0.15))
+	_quad(st, corners[0], corners[2], corners[6], corners[4], color.darkened(0.25))
+	_quad(st, corners[3], corners[1], corners[5], corners[7], color.darkened(0.25))
+
+
 ## A flat strip along local X, centred at the origin; used for river segments on tile edges.
 static func strip(length: float, width: float, height: float, color: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()

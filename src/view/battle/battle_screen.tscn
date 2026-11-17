@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/view/battle/battle_screen.gd" id="1_screen"]
+[ext_resource type="Resource" path="res://assets/visual_sets/battle_procedural.tres" id="2_visuals"]
+[ext_resource type="Script" path="res://src/view/battle/battle_site_view.gd" id="3_site"]
+[ext_resource type="Script" path="res://src/view/battle/battle_figures_view.gd" id="4_figures"]
+[ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://src/view/battle/battle_input.gd" id="6_input"]
+[ext_resource type="PackedScene" path="res://src/view/battle/battle_hud.tscn" id="7_hud"]
+
+[node name="BattleScreen" type="Node"]
+script = ExtResource("1_screen")
+visuals = ExtResource("2_visuals")
+
+[node name="BattleSite" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_site")
+
+[node name="BattleFigures" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_figures")
+
+[node name="BattleCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+script = ExtResource("5_camera")
+distance = 260.0
+min_view_size = 14.0
+max_view_size_factor = 1.7
+
+[node name="BattleInput" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_input")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 11
+
+[node name="BattleHud" parent="Ui" instance=ExtResource("7_hud")]
+unique_name_in_owner = true

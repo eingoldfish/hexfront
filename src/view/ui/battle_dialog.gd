@@ -7,6 +7,8 @@ extends Control
 ## command; the dialog never changes the game (CLAUDE.md rule 2). While it is open it
 ## swallows all touches, so nothing on the map can be tapped.
 
+## The player wants to fight the battle themselves.
+signal play_chosen
 ## The player wants the battle computed.
 signal compute_chosen
 ## The player has read the result.
@@ -23,6 +25,7 @@ signal closed
 
 func _ready() -> void:
 	visible = false
+	_play_button.pressed.connect(func() -> void: play_chosen.emit())
 	_compute_button.pressed.connect(func() -> void: compute_chosen.emit())
 	_continue_button.pressed.connect(_close)
 
@@ -79,6 +82,11 @@ func _show_page(is_choice: bool) -> void:
 	_result.visible = not is_choice
 	_continue_button.visible = not is_choice
 	visible = true
+
+
+## Makes room for the battle screen. The dialog comes back with the result.
+func hide_for_battle() -> void:
+	visible = false
 
 
 func _close() -> void:
