@@ -108,3 +108,15 @@ func test_dimming_is_skipped_while_sight_is_unchanged_but_covers_new_layers() ->
 	var hubs: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_ROAD_HUBS)
 	assert_eq(hubs.hexes, [Vector2i(6, 0)] as Array[Vector2i])
 	assert_ne(hubs.colors[0], hubs.base_colors[0], "the new road out of sight is dimmed")
+
+
+func test_debug_reveal_shows_every_army() -> void:
+	var armies: ArmiesView = ArmiesView.new()
+	add_child_autofree(armies)
+	armies.setup(_layout, _army_visuals)
+	armies.sync(_state, false)
+	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(_state, ME)
+	armies.apply_visibility(_state, ME, visible, true)
+	assert_true(armies.figure(_theirs.id).visible, "revealed for debugging")
+	armies.apply_visibility(_state, ME, visible)
+	assert_false(armies.figure(_theirs.id).visible, "hidden again without the debug view")
