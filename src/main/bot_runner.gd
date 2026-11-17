@@ -1,0 +1,52 @@
+class_name BotRunner
+extends RefCounted
+## Lets the bots of a match take their turns in slices.
+##
+## A round of bot turns can take longer than one frame on a phone. Run in one go, the game
+## would freeze until the last bot is done. So the caller asks for one slice per frame and
+## says when its time is up; the runner continues where it stopped.
+##
+## Bots give the same commands as a human, through the session (CLAUDE.md rule 3).
+
+## Bots never need this many orders before a human is next; it only stops an endless loop.
+const MAX_COMMANDS_PER_ROUND: int = 1000
+
+var _session: GameSession
+var _bots: Dictionary[int, ExplorerBot] = {}
+var _max_commands: int = MAX_COMMANDS_PER_ROUND
+var _commands_since_human: int = 0
+var _stuck: bool = false
+
+
+func _init(session: GameSession, max_commands_per_round: int = MAX_COMMANDS_PER_ROUND) -> void:
+	_session = session
+	_max_commands = max_commands_per_round
+	for player: PlayerState in session.state.players:
+		if player.is_bot:
+			_bots[player.id] = ExplorerBot.new(player.id)
+
+
+## True while a bot is next and can still act.
+func has_work() -> bool:
+	return not _stuck and _session.state.current_player().is_bot
+
+
+## Submits bot orders until a human is next or `out_of_time` returns true. At least one order
+## goes out per call, so a slow device still gets ahead. Returns how many were submitted.
+func run_slice(out_of_time: Callable) -> int:
+	var submitted: int = 0
+	while has_work():
+		var bot: ExplorerBot = _bots[_session.state.current_player().id]
+		var command: Command = bot.next_command(_session.state)
+		if command == null or _commands_since_human >= _max_commands:
+			push_error("BotRunner: bot %d does not finish its turn; bots stopped." % bot.player_id)
+			_stuck = true
+			break
+		_session.submit(command)
+		submitted += 1
+		_commands_since_human += 1
+		if out_of_time.call():
+			break
+	if not _session.state.current_player().is_bot:
+		_commands_since_human = 0
+	return submitted

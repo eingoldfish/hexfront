@@ -1,7 +1,7 @@
 class_name FogView
 extends MultiMeshInstance3D
 ## Clouds over every tile the viewing player has not explored yet (ADR 0007). One MultiMesh,
-## rebuilt when the explored area grows (after commands, never per frame).
+## rebuilt only when the explored area grew; asking again without news costs nothing.
 
 ## Per-tile height variation of the cloud tops, so the layer looks puffy instead of flat.
 const PUFF_STEPS: int = 4
@@ -10,6 +10,11 @@ const PUFF_STEP_HEIGHT: float = 0.05
 var _layout: HexLayout
 var _height: float = 0.0
 var _clouded: Array[Vector2i] = []
+## What the clouds currently show, to skip rebuilding when nothing changed.
+var _shown_player: int = -1
+var _shown_explored: int = -1
+## How often the clouds were rebuilt (for tests: unchanged fog must not be rebuilt).
+var rebuild_count: int = 0
 
 
 func setup(layout: HexLayout, visuals: TerrainVisualSet) -> void:
@@ -18,10 +23,19 @@ func setup(layout: HexLayout, visuals: TerrainVisualSet) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = visuals.cloud_mesh()
+	_shown_player = -1
+	_shown_explored = -1
 
 
 ## Covers exactly the map tiles the player has not explored.
 func show_for(state: GameState, player_id: int) -> void:
+	var tiles: ExploredTiles = state.explored.get(player_id)
+	var explored: int = tiles.explored_count() if tiles != null else 0
+	if player_id == _shown_player and explored == _shown_explored:
+		return
+	_shown_player = player_id
+	_shown_explored = explored
+	rebuild_count += 1
 	_clouded.clear()
 	for hex: Vector2i in state.map.all_hexes():
 		if not FogOfWar.is_explored(state, player_id, hex):

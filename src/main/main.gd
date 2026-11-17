@@ -8,12 +8,18 @@ extends Node
 @export var army_visuals: ArmyVisualSet
 @export var map_size: MapSizePreset
 
-## Bots never need more than one pass per player; this only guards against an endless loop.
-const MAX_BOT_COMMANDS_PER_ROUND: int = 1000
+## How long the bots may think per frame. Their turns are spread over as many frames as they
+## need, so the game keeps drawing (walking armies, camera) instead of freezing.
+const BOT_FRAME_BUDGET_USEC: int = 4000
 
 var session: GameSession
 var human_player_id: int = 0
-var _bots: Dictionary[int, ExplorerBot] = {}
+var _bot_runner: BotRunner
+var _slice_deadline_usec: int = 0
+## While a bot slice runs, the view is refreshed once at its end, not after every order.
+var _in_bot_slice: bool = false
+var _view_stale: bool = false
+var _roads_stale: bool = false
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
@@ -29,9 +35,7 @@ var _bots: Dictionary[int, ExplorerBot] = {}
 func _ready() -> void:
 	session = GameSession.start(_new_seed(), _placeholder_players(), map_size.radius)
 	human_player_id = _first_human(session.state)
-	for player: PlayerState in session.state.players:
-		if player.is_bot:
-			_bots[player.id] = ExplorerBot.new(player.id)
+	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
 	_world.show_map(map, terrain_visuals)
 	_armies.setup(_world.layout, army_visuals)
@@ -50,6 +54,12 @@ func _ready() -> void:
 	session.command_applied.connect(_on_command_applied)
 	_hud.show_state(session.state, human_player_id)
 	_connect_overlay()
+	# Only runs while bots are at work.
+	set_process(_bot_runner.has_work())
+
+
+func _process(_delta: float) -> void:
+	_run_bot_slice()
 
 
 func _on_end_turn_pressed() -> void:
@@ -61,32 +71,45 @@ func _on_build_road_pressed() -> void:
 
 
 func _on_command_applied(command: Command) -> void:
+	# Walks start right away, so each army sets off with its own order.
 	if command is MoveArmyCommand:
 		var move: MoveArmyCommand = command
 		_armies.walk(move.army_id, move.route)
 	if command is BuildRoadCommand:
+		_roads_stale = true
+	if _in_bot_slice:
+		_view_stale = true
+	else:
+		_refresh_view()
+		set_process(_bot_runner.has_work())
+
+
+## One frame's worth of bot orders, then one refresh of the view for all of them.
+func _run_bot_slice() -> void:
+	_slice_deadline_usec = Time.get_ticks_usec() + BOT_FRAME_BUDGET_USEC
+	_in_bot_slice = true
+	_bot_runner.run_slice(_bot_slice_is_over)
+	_in_bot_slice = false
+	if _view_stale:
+		_refresh_view()
+	set_process(_bot_runner.has_work())
+
+
+func _bot_slice_is_over() -> bool:
+	return Time.get_ticks_usec() >= _slice_deadline_usec
+
+
+## Brings everything on screen in line with the state.
+func _refresh_view() -> void:
+	_view_stale = false
+	if _roads_stale:
+		_roads_stale = false
 		_world.refresh_roads(session.state.map, terrain_visuals)
 	_armies.sync(session.state)
 	_refresh_fog()
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)
 	_refresh_build_road()
-	if session.state.current_player().is_bot:
-		# Deferred: let this command's signal finish before the bot submits the next one.
-		_run_bots.call_deferred()
-
-
-## Lets every bot in a row take its turn, one command at a time, until a human is next.
-func _run_bots() -> void:
-	var budget: int = MAX_BOT_COMMANDS_PER_ROUND
-	while session.state.current_player().is_bot and budget > 0:
-		var bot: ExplorerBot = _bots[session.state.current_player().id]
-		var command: Command = bot.next_command(session.state)
-		if command == null:
-			push_error("Bot %d produced no command; stopping the bot loop." % bot.player_id)
-			return
-		session.submit(command)
-		budget -= 1
 
 
 func _refresh_build_road() -> void:

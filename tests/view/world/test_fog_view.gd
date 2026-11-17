@@ -73,3 +73,38 @@ func test_foreign_armies_only_show_in_sight() -> void:
 	armies.sync(_state, false)
 	armies.apply_visibility(_state, ME, FogOfWar.visible_hexes(_state, ME))
 	assert_true(armies.figure(_theirs.id).visible, "enemy in sight is shown")
+
+
+func test_clouds_are_only_rebuilt_when_something_new_was_explored() -> void:
+	var fog: FogView = FogView.new()
+	add_child_autofree(fog)
+	fog.setup(_layout, _terrain_visuals)
+	fog.show_for(_state, ME)
+	fog.show_for(_state, ME)
+	assert_eq(fog.rebuild_count, 1, "nothing new: no rebuild")
+	var clouded_before: int = fog.clouded().size()
+	FogOfWar.reveal_around(_state, ME, Vector2i(-5, 0), 1)
+	fog.show_for(_state, ME)
+	assert_eq(fog.rebuild_count, 2)
+	assert_lt(fog.clouded().size(), clouded_before, "newly explored tiles lose their clouds")
+	fog.show_for(_state, OTHER)
+	assert_eq(fog.clouded().size(), _state.map.tile_count(), "another viewer gets their own fog")
+
+
+func test_dimming_is_skipped_while_sight_is_unchanged_but_covers_new_layers() -> void:
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(_state.map, _terrain_visuals)
+	var nothing: Dictionary[Vector2i, bool] = {}
+	view.apply_visibility(nothing, 0.5)
+	view.apply_visibility({} as Dictionary[Vector2i, bool], 0.5)
+	assert_eq(view.visibility_pass_count, 1, "same sight: no second pass")
+	view.apply_visibility(FogOfWar.visible_hexes(_state, ME), 0.5)
+	assert_eq(view.visibility_pass_count, 2, "changed sight is applied")
+	# Rebuilt road layers start undimmed, so the same sight has to be applied again.
+	_state.map.set_road(Vector2i(6, 0), true)
+	view.refresh_roads(_state.map, _terrain_visuals)
+	view.apply_visibility(FogOfWar.visible_hexes(_state, ME), 0.5)
+	var hubs: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_ROAD_HUBS)
+	assert_eq(hubs.hexes, [Vector2i(6, 0)] as Array[Vector2i])
+	assert_ne(hubs.colors[0], hubs.base_colors[0], "the new road out of sight is dimmed")
