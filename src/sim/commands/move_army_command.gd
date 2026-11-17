@@ -2,8 +2,11 @@ class_name MoveArmyCommand
 extends Command
 ## Moves one of the current player's armies to a tile it can reach this turn. The route is
 ## the cheapest path, recomputed in apply(), so the command only stores the target and stays
-## valid for replays as long as the rules do not change. The walked route is reported as an
-## ArmyMovedEvent.
+## valid for replays as long as the rules do not change.
+##
+## The move is planned with what the player knows. If an army they had not seen stands on
+## the route, the army stops in front of it and keeps the points it did not use (ADR 0007,
+## addendum). Events: ArmyMovedEvent with the tiles really walked, MoveBlockedEvent if stopped.
 
 const TYPE: StringName = &"move_army"
 
@@ -46,15 +49,20 @@ func validate(state: GameState) -> bool:
 
 func apply(state: GameState) -> Array[GameEvent]:
 	var army: Army = state.find_army(army_id)
-	var plan: MovePlan = ArmyMovement.plan(state, army, target)
-	var route: Array[Vector2i] = plan.path
-	army.movement_left = plan.movement_left
-	army.hex = target
+	var walk: MovePlan = ArmyMovement.walk(state, army, ArmyMovement.plan(state, army, target))
+	var route: Array[Vector2i] = walk.path
+	army.movement_left = walk.movement_left
+	army.hex = route.back()
 	# Everything the army sees along the way becomes explored (ADR 0007).
 	var sight: int = army.sight_radius(state.rules.units)
 	for hex: Vector2i in route:
 		FogOfWar.reveal_around(state, player_id, hex, sight)
-	return [ArmyMovedEvent.create(army, route)]
+	var events: Array[GameEvent] = []
+	if route.size() > 1:
+		events.append(ArmyMovedEvent.create(army, route))
+	if walk.is_blocked:
+		events.append(MoveBlockedEvent.create(army, walk.blocked_hex))
+	return events
 
 
 func payload_to_dict() -> Dictionary:
