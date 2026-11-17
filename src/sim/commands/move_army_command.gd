@@ -43,14 +43,14 @@ func validate(state: GameState) -> bool:
 	var army: Army = state.find_army(army_id)
 	if army == null or army.owner_id != player_id or not state.map.contains(target):
 		return false
-	return ArmyMovement.can_reach(state, army, target)
+	return ArmyMovement.plan(state, army, target) != null
 
 
 func apply(state: GameState) -> void:
 	var army: Army = state.find_army(army_id)
-	var found: Dictionary = ArmyMovement.route(state, army, target)
-	route = found["path"]
-	army.movement_left = ArmyMovement.movement_after(state, army, target)
+	var plan: MovePlan = ArmyMovement.plan(state, army, target)
+	route = plan.path
+	army.movement_left = plan.movement_left
 	army.hex = target
 	# Everything the army sees along the way becomes explored (ADR 0007).
 	var sight: int = army.sight_radius(UnitCatalog.load_default())

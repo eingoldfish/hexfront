@@ -22,55 +22,58 @@ static func step_cost(state: GameState, army: Army) -> Callable:
 		return state.map.land_move_cost(from, to, climbs)
 
 
-## Cheapest route to `target` (start and target included) and its cost; empty route if none.
-static func route(state: GameState, army: Army, target: Vector2i) -> Dictionary:
+## How the army gets to `target` this turn, or null if it cannot.
+##
+## The one place that decides whether a move is legal and what it costs: the move command
+## validates and applies with it, and reachable() marks exactly the tiles this accepts.
+static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	if target == army.hex or army.movement_left <= 0:
+		return null
+	if not FogOfWar.is_explored(state, army.owner_id, target):
+		return null
 	var cost_of: Callable = step_cost(state, army)
 	var path: Array[Vector2i] = HexPathfinder.find_path(army.hex, target, cost_of)
-	var cost: int = 0
-	for i: int in range(1, path.size()):
-		cost += cost_of.call(path[i - 1], path[i])
-	return {"path": path, "cost": cost}
+	if not path.is_empty():
+		var cost: int = 0
+		for i: int in range(1, path.size()):
+			cost += cost_of.call(path[i - 1], path[i])
+		if cost <= army.movement_left:
+			return MovePlan.create(path, army.movement_left - cost)
+	if _has_full_movement(army) and _is_passable_step(army, target, cost_of):
+		# The single step uses up everything. It goes straight to the neighbour: the cheapest
+		# route may be a detour (over a road), which was just found to be too expensive.
+		return MovePlan.create([army.hex, target] as Array[Vector2i], 0)
+	return null
 
 
 ## True if the army can reach `target` this turn.
 static func can_reach(state: GameState, army: Army, target: Vector2i) -> bool:
-	if target == army.hex or army.movement_left <= 0:
-		return false
-	if not FogOfWar.is_explored(state, army.owner_id, target):
-		return false
-	var found: Dictionary = route(state, army, target)
-	var path: Array[Vector2i] = found["path"]
-	if path.is_empty():
-		return false
-	return int(found["cost"]) <= army.movement_left or _full_move_step(state, army, path)
-
-
-## Movement points left after moving to `target`. Expects can_reach() to be true.
-static func movement_after(state: GameState, army: Army, target: Vector2i) -> int:
-	var found: Dictionary = route(state, army, target)
-	var cost: int = found["cost"]
-	if cost > army.movement_left:
-		return 0  # The full-movement single step uses up everything.
-	return army.movement_left - cost
+	return plan(state, army, target) != null
 
 
 ## Every tile the army can reach this turn, mapped to the movement left after getting there.
+## Agrees with plan() tile by tile (tested), but needs one search instead of one per tile.
 static func reachable(state: GameState, army: Army) -> Dictionary[Vector2i, int]:
 	var result: Dictionary[Vector2i, int] = {}
 	if army.movement_left <= 0:
 		return result
-	var costs: Dictionary[Vector2i, int] = HexPathfinder.reachable(army.hex, army.movement_left, step_cost(state, army))
+	var cost_of: Callable = step_cost(state, army)
+	var costs: Dictionary[Vector2i, int] = HexPathfinder.reachable(army.hex, army.movement_left, cost_of)
 	for hex: Vector2i in costs:
 		if hex != army.hex and FogOfWar.is_explored(state, army.owner_id, hex):
 			result[hex] = army.movement_left - costs[hex]
-	if army.has_full_movement(UnitCatalog.load_default()):
-		var cost_of: Callable = step_cost(state, army)
+	if _has_full_movement(army):
 		for n: Vector2i in HexMath.neighbors(army.hex):
 			var explored: bool = FogOfWar.is_explored(state, army.owner_id, n)
-			if explored and not result.has(n) and int(cost_of.call(army.hex, n)) >= 0:
+			if explored and not result.has(n) and _is_passable_step(army, n, cost_of):
 				result[n] = 0
 	return result
 
 
-static func _full_move_step(_state: GameState, army: Army, path: Array[Vector2i]) -> bool:
-	return path.size() == 2 and army.has_full_movement(UnitCatalog.load_default())
+static func _has_full_movement(army: Army) -> bool:
+	return army.has_full_movement(UnitCatalog.load_default())
+
+
+## True if `target` is a neighbour the army may step onto, whatever that costs.
+static func _is_passable_step(army: Army, target: Vector2i, cost_of: Callable) -> bool:
+	return HexMath.distance(army.hex, target) == 1 and int(cost_of.call(army.hex, target)) >= 0
