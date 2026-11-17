@@ -8,7 +8,8 @@ extends RefCounted
 ## The session keeps the start state and every applied command, so a match can be replayed
 ## exactly from them (determinism, ADR 0002).
 
-signal command_applied(command: Command)
+## `events` is what the command caused, in order (ADR 0002, addendum).
+signal command_applied(command: Command, events: Array[GameEvent])
 signal command_rejected(command: Command)
 
 ## Read-only for everything outside src/sim/.
@@ -50,9 +51,9 @@ func submit(command: Command) -> bool:
 	if command == null or not command.validate(state):
 		command_rejected.emit(command)
 		return false
-	command.apply(state)
+	var events: Array[GameEvent] = command.apply(state)
 	_history.append(command)
-	command_applied.emit(command)
+	command_applied.emit(command, events)
 	return true
 
 
