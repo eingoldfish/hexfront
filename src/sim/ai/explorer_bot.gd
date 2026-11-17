@@ -5,8 +5,9 @@ extends RefCounted
 ## Each army heads for the closest explored tile that borders unexplored land ("frontier"),
 ## measured in movement cost, and walks as far along that route as its points allow.
 ##
-## It plans only with what its player knows (ADR 0002, ADR 0007): unexplored tiles count as
-## impassable and foreign armies only block tiles they are seen on. Its orders are the same
+## It plans only with what its player knows (ADR 0002, ADR 0007), through the same movement
+## rules as a human: unexplored tiles are closed and foreign armies only block tiles they are
+## seen on. Its orders are the same
 ## commands a human uses, handed out one at a time so every order sees the result of the
 ## previous one.
 
@@ -21,8 +22,8 @@ func _init(bot_player_id: int) -> void:
 
 
 ## The next order for this bot, or null if it is not its turn. Ends with an EndTurnCommand.
-## Every army is marked finished before its order goes out, so a refused order (only possible
-## if an unseen army stood in the way) is never retried in a loop.
+## Every army is marked finished before its order goes out, so an order that achieves nothing
+## (an unseen army stood in the way) is never repeated in a loop.
 func next_command(state: GameState) -> Command:
 	if state.players.is_empty() or state.current_player().id != player_id:
 		return null
@@ -46,7 +47,7 @@ func _step_target(state: GameState, army: Army) -> Vector2i:
 	var frontier: Vector2i = _closest_frontier(state, army)
 	if frontier == army.hex:
 		return army.hex
-	var route: Array[Vector2i] = HexPathfinder.find_path(army.hex, frontier, _planning_cost(state, army))
+	var route: Array[Vector2i] = HexPathfinder.find_path(army.hex, frontier, ArmyMovement.step_cost(state, army))
 	var reachable: Dictionary[Vector2i, int] = ArmyMovement.reachable(state, army)
 	# The farthest tile along the route that the army can reach this turn.
 	for i: int in range(route.size() - 1, 0, -1):
@@ -58,7 +59,7 @@ func _step_target(state: GameState, army: Army) -> Vector2i:
 ## Cheapest-to-reach explored tile that touches unexplored land; the army's tile if none.
 func _closest_frontier(state: GameState, army: Army) -> Vector2i:
 	var costs: Dictionary[Vector2i, int] = HexPathfinder.reachable(
-		army.hex, HexPathfinder.MAX_EXPANSIONS, _planning_cost(state, army)
+		army.hex, HexPathfinder.MAX_EXPANSIONS, ArmyMovement.step_cost(state, army)
 	)
 	var best: Vector2i = army.hex
 	var best_cost: int = -1
@@ -69,20 +70,6 @@ func _closest_frontier(state: GameState, army: Army) -> Vector2i:
 			best = hex
 			best_cost = costs[hex]
 	return best
-
-
-## Step costs as this bot knows them: unexplored land is unknown (impassable for planning),
-## foreign armies block only where this player sees them.
-func _planning_cost(state: GameState, army: Army) -> Callable:
-	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, player_id)
-	var climbs: bool = army.can_enter_mountains(state.rules.units)
-	return func(from: Vector2i, to: Vector2i) -> int:
-		if not FogOfWar.is_explored(state, player_id, to):
-			return HexPathfinder.IMPASSABLE
-		var other: Army = state.army_at(to)
-		if other != null and other.id != army.id and (other.owner_id == player_id or visible.has(to)):
-			return HexPathfinder.IMPASSABLE
-		return state.map.land_move_cost(from, to, climbs)
 
 
 func _borders_unexplored(state: GameState, hex: Vector2i) -> bool:

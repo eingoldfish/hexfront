@@ -3,7 +3,7 @@ extends Command
 ## Moves one of the current player's armies to a tile it can reach this turn. The route is
 ## the cheapest path, recomputed in apply(), so the command only stores the target and stays
 ## valid for replays as long as the rules do not change. The walked route comes back as an
-## ArmyMovedEvent.
+## ArmyMovedEvent. The army may stop short: in front of an army its owner did not see.
 
 const TYPE: StringName = &"move_army"
 
@@ -46,14 +46,20 @@ func validate(state: GameState) -> bool:
 
 func apply(state: GameState) -> Array[GameEvent]:
 	var army: Army = state.find_army(army_id)
-	var plan: MovePlan = ArmyMovement.plan(state, army, target)
-	army.movement_left = plan.movement_left
-	army.hex = target
-	var events: Array[GameEvent] = [ArmyMovedEvent.create(army, plan.path)]
+	var planned: MovePlan = ArmyMovement.plan(state, army, target)
+	# The plan used only what the player knows; an army they did not see may stand in the way.
+	var walked: MovePlan = ArmyMovement.walk(state, army, planned)
+	var events: Array[GameEvent] = []
+	army.movement_left = walked.movement_left
+	army.hex = walked.path.back()
+	if walked.path.size() > 1:
+		events.append(ArmyMovedEvent.create(army, walked.path))
+	if walked.path.size() < planned.path.size():
+		events.append(MoveBlockedEvent.create(army, planned.path[walked.path.size()]))
 	# Everything the army sees along the way becomes explored (ADR 0007).
 	var sight: int = army.sight_radius(state.rules.units)
 	var explored: Array[Vector2i] = []
-	for hex: Vector2i in plan.path:
+	for hex: Vector2i in walked.path:
 		explored.append_array(FogOfWar.reveal_around(state, player_id, hex, sight))
 	if not explored.is_empty():
 		events.append(TilesExploredEvent.create(player_id, explored))
