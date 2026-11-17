@@ -9,3 +9,4 @@ display_name = "Hills"
 extra_move_cost = 2
 elevation_level = 1
 allows_forest = true
+defense_bonus_percent = 25

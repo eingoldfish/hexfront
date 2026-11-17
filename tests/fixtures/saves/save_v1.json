@@ -759,6 +759,8 @@
       }
     ],
     "next_army_id": 4,
+    "pending_battle": null,
+    "next_battle_number": 1,
     "explored": {
       "1": "AAAAAAAHeIAP8AAHAAAAAA==",
       "2": "AAAAADjAA3yABzgAAAAAAA==",

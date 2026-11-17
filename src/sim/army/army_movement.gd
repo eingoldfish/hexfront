@@ -8,7 +8,7 @@ extends RefCounted
 ## - Moves are planned with what the army's owner knows and carried out against the truth
 ##   (ADR 0007, addendum): own armies and foreign armies in sight block a tile, a foreign army
 ##   out of sight does not. The army then stops in front of it, see walk().
-##   Moving onto a visible enemy (attack) follows with the battle commands.
+## - Moving onto a visible foreign army is an attack, see plan_attack() (ADR 0012).
 ## - An army with full movement points may always step onto one passable neighbour, even if
 ##   that costs more than it has. Without this, mountains (cost 6) would be out of reach for
 ##   mountain units with 4 points; this way they cross them slowly, one tile per turn.
@@ -20,14 +20,21 @@ extends RefCounted
 ## unknown and count as impassable, other armies block only where the owner knows of them.
 ## Players and bots plan with this one function, so neither can use what they cannot see.
 static func step_cost(state: GameState, army: Army) -> Callable:
+	return _step_cost(state, army, false, Vector2i.ZERO)
+
+
+## step_cost() that, for an attack, lets the army step onto the defender's tile.
+static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex: Vector2i) -> Callable:
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, army.owner_id)
 	return func(from: Vector2i, to: Vector2i) -> int:
 		if not FogOfWar.is_explored(state, army.owner_id, to):
 			return HexPathfinder.IMPASSABLE
 		var other: Army = state.army_at(to)
-		if other != null and other.id != army.id and (other.owner_id == army.owner_id or visible.has(to)):
-			return HexPathfinder.IMPASSABLE
+		var is_attacked: bool = attacks and to == attacked_hex
+		if other != null and other.id != army.id and not is_attacked:
+			if other.owner_id == army.owner_id or visible.has(to):
+				return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
 
 
@@ -41,7 +48,34 @@ static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 		return null
 	if not FogOfWar.is_explored(state, army.owner_id, target):
 		return null
-	var cost_of: Callable = step_cost(state, army)
+	return _plan_with(state, army, target, step_cost(state, army))
+
+
+## How the army attacks the foreign army on `target` this turn, or null if it cannot: the
+## path ends on the defender's tile, which must be reachable like any other tile if the
+## defender were not there. Only armies the attacker's owner sees can be attacked, so there
+## are no battles by accident (ADR 0012, questions A and B).
+static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	if army.movement_left <= 0:
+		return null
+	var defender: Army = state.army_at(target)
+	if defender == null or defender.owner_id == army.owner_id:
+		return null
+	if not FogOfWar.visible_hexes(state, army.owner_id).has(target):
+		return null
+	return _plan_with(state, army, target, _step_cost(state, army, true, target))
+
+
+## Every tile with a foreign army this army can attack this turn.
+static func attackable(state: GameState, army: Army) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for other: Army in state.armies:
+		if other.owner_id != army.owner_id and plan_attack(state, army, other.hex) != null:
+			result.append(other.hex)
+	return result
+
+
+static func _plan_with(state: GameState, army: Army, target: Vector2i, cost_of: Callable) -> MovePlan:
 	var path: Array[Vector2i] = HexPathfinder.find_path(army.hex, target, cost_of)
 	if not path.is_empty():
 		var cost: int = 0

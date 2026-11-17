@@ -18,10 +18,22 @@ extends Resource
 ## asks for a tag, never for the troop's id, so a new troop with a known tag just works.
 @export var tags: Array[StringName] = []
 @export var abilities: Array[BattleAbility] = []
+## Corrects the strength the computed battle derives from the values above, for what the
+## derivation cannot see, such as speed or range (ADR 0015, question A2). 100 changes nothing.
+@export var auto_resolve_percent: int = 100
 
 
 func has_tag(tag: StringName) -> bool:
 	return tags.has(tag)
+
+
+## Damage in hundredths of a hit point one figure is expected to deal in `steps` steps to
+## targets with these tags, using its best ability against them.
+func expected_damage_x100(target_tags: Array[StringName], steps: int) -> int:
+	var best: int = 0
+	for ability: BattleAbility in abilities:
+		best = maxi(best, ability.expected_damage_x100(target_tags, steps))
+	return best
 
 
 ## What is wrong with the values, one line per problem; empty if the troop can fight.
@@ -35,6 +47,8 @@ func problems() -> PackedStringArray:
 		found.append("speed must not be negative")
 	if radius < 1:
 		found.append("radius must be at least 1")
+	if auto_resolve_percent < 1:
+		found.append("auto_resolve_percent must be at least 1")
 	if tags.is_empty():
 		found.append("needs at least one tag")
 	for i: int in abilities.size():

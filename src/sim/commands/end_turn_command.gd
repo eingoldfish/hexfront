@@ -21,7 +21,7 @@ func get_type() -> StringName:
 
 
 func validate(state: GameState) -> bool:
-	return not state.players.is_empty() and state.current_player().id == player_id
+	return is_turn_of(state, player_id)
 
 
 func apply(state: GameState) -> Array[GameEvent]:
