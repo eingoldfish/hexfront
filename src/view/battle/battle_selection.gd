@@ -1,8 +1,8 @@
 class_name BattleSelection
 extends RefCounted
 ## Which of the player's figures are selected in a battle (ADR 0013, question B). Figures
-## can be picked one by one, by troop, by kind of troop or all at once; nothing here knows
-## a troop by name.
+## can be picked one by one, by troop (a tap on the site), by kind of troop (the bar; kinds
+## add up) or all at once. Nothing here knows a troop by name.
 
 signal changed
 
@@ -47,14 +47,34 @@ func select_troop(unit_index: int) -> void:
 	_replace(_sim.living_of(_side).filter(func(figure: BattleFigure) -> bool: return figure.unit_index == unit_index))
 
 
-func select_type(unit_type_id: StringName) -> void:
-	_replace(_sim.living_of(_side).filter(func(figure: BattleFigure) -> bool: return figure.unit_type.id == unit_type_id))
-
-
 func select_figure(figure_id: int) -> void:
 	var figure: BattleFigure = _sim.figure(figure_id)
 	if figure != null and figure.is_alive and figure.side == _side:
 		_replace([figure] as Array[BattleFigure])
+
+
+## Adds every living figure of a kind of troop to the selection, or takes them out again
+## if they are all in it already. So several kinds can be picked one after the other and
+## ordered about together.
+func toggle_type(unit_type_id: StringName) -> void:
+	var of_kind: Array[BattleFigure] = _of_type(unit_type_id)
+	var remove: bool = is_type_selected(unit_type_id)
+	for figure: BattleFigure in of_kind:
+		if remove:
+			_ids.erase(figure.id)
+		else:
+			_ids[figure.id] = true
+	changed.emit()
+
+
+## True if every living figure of this kind of troop is selected (and there is one).
+func is_type_selected(unit_type_id: StringName) -> bool:
+	var of_kind: Array[BattleFigure] = _of_type(unit_type_id)
+	return not of_kind.is_empty() and of_kind.all(func(figure: BattleFigure) -> bool: return _ids.has(figure.id))
+
+
+func _of_type(unit_type_id: StringName) -> Array[BattleFigure]:
+	return _sim.living_of(_side).filter(func(figure: BattleFigure) -> bool: return figure.unit_type.id == unit_type_id)
 
 
 ## True if exactly the living figures of this troop are selected.

@@ -49,8 +49,7 @@ func _ready() -> void:
 	_hud.pause_pressed.connect(toggle_pause)
 	_hud.speed_pressed.connect(next_speed)
 	_hud.retreat_confirmed.connect(retreat)
-	_hud.troop_pressed.connect(_on_troop_pressed)
-	_hud.type_pressed.connect(func(type_id: StringName) -> void: selection.select_type(type_id))
+	_hud.type_pressed.connect(func(type_id: StringName) -> void: selection.toggle_type(type_id))
 	_hud.all_pressed.connect(func() -> void: selection.select_all())
 	_hud.clear_pressed.connect(func() -> void: selection.clear())
 	_hud.free_pressed.connect(release_selection)
@@ -69,6 +68,7 @@ func start(state: GameState, human_player_id: int) -> void:
 		_human_side = BattleFigure.DEFENDER
 	sim = BattleSim.from_state(state, human_player_id)
 	selection = BattleSelection.new(sim, maxi(_human_side, 0))
+	selection.changed.connect(_refresh_hud)
 	is_paused = true
 	_speed_index = 0
 	_step_debt = 0.0
@@ -167,14 +167,6 @@ func on_ground_tapped(point_cm: Vector2i) -> void:
 		sim.give_order(selection.ids(), BattleOrder.move_to(point_cm))
 
 
-func _on_troop_pressed(unit_index: int) -> void:
-	# Pressing the button of the troop that is selected already shows where it is.
-	if selection.is_troop_selected(unit_index):
-		_focus_on(selection.ids())
-	else:
-		selection.select_troop(unit_index)
-
-
 ## The living figure nearest to a point, if it is within a finger's width of it.
 func _figure_near(point_cm: Vector2i) -> BattleFigure:
 	var reach: int = _pick_radius_cm()
@@ -213,7 +205,15 @@ func _focus_on(figure_ids: Array[int]) -> void:
 
 
 func _refresh_hud() -> void:
-	_hud.show_state(sim.figures_left(maxi(_human_side, 0)), is_paused, speed(), _status_text())
+	var own_side: int = maxi(_human_side, 0)
+	var by_type: Dictionary[StringName, int] = {}
+	for figure: BattleFigure in sim.living_of(own_side):
+		by_type[figure.unit_type.id] = by_type.get(figure.unit_type.id, 0) + 1
+	var selected_types: Array[StringName] = []
+	for type_id: StringName in by_type:
+		if selection.is_type_selected(type_id):
+			selected_types.append(type_id)
+	_hud.show_state(by_type, selected_types, is_paused, speed(), _status_text())
 
 
 func _status_text() -> String:

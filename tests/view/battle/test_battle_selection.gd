@@ -20,17 +20,48 @@ func test_starts_empty_and_reports_changes() -> void:
 	assert_eq(_selection.ids().size(), 21)
 
 
-func test_troop_kind_and_single_figure() -> void:
+func test_troop_and_single_figure() -> void:
 	_selection.select_troop(2)
 	assert_eq(_selection.ids().size(), 5)
 	assert_true(_selection.is_troop_selected(2))
 	assert_false(_selection.is_troop_selected(0))
-	_selection.select_type(_battle.figure(0).unit_type.id)
-	assert_eq(_selection.ids().size(), 16)
-	assert_false(_selection.is_troop_selected(0), "two troops are more than one")
 	_selection.select_figure(3)
 	assert_eq(_selection.ids(), [3] as Array[int])
 	_selection.clear()
+	assert_true(_selection.is_empty())
+
+
+func test_kinds_of_troops_add_up_and_come_off_again() -> void:
+	var foot: StringName = _battle.figure(0).unit_type.id
+	var riders: StringName = _battle.figure(16).unit_type.id
+	_selection.toggle_type(foot)
+	assert_eq(_selection.ids().size(), 16, "both troops of that kind")
+	assert_true(_selection.is_type_selected(foot))
+	assert_false(_selection.is_troop_selected(0), "two troops are more than one")
+	_selection.toggle_type(riders)
+	assert_eq(_selection.ids().size(), 21, "the second kind joins the first")
+	_selection.toggle_type(foot)
+	assert_eq(_selection.ids().size(), 5, "pressing a selected kind takes it out")
+	assert_false(_selection.is_type_selected(foot))
+	assert_true(_selection.is_type_selected(riders))
+
+
+func test_toggling_a_partly_selected_kind_completes_it() -> void:
+	var foot: StringName = _battle.figure(0).unit_type.id
+	_selection.select_troop(0)
+	assert_false(_selection.is_type_selected(foot))
+	_selection.toggle_type(foot)
+	assert_eq(_selection.ids().size(), 16)
+	assert_true(_selection.is_type_selected(foot))
+
+
+func test_kind_without_living_figures_is_never_selected() -> void:
+	var riders: StringName = _battle.figure(16).unit_type.id
+	for figure: BattleFigure in _battle.living_of(ATTACKER):
+		if figure.unit_type.id == riders:
+			_battle.hurt(figure, 9999)
+	_selection.toggle_type(riders)
+	assert_false(_selection.is_type_selected(riders))
 	assert_true(_selection.is_empty())
 
 

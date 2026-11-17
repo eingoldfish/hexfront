@@ -116,18 +116,51 @@ func test_tap_picks_the_nearest_figure_within_a_fingers_width() -> void:
 	assert_true(_screen.selection.is_empty(), "nobody there")
 
 
-func test_bar_selects_by_troop_by_kind_and_all() -> void:
-	_start([&"infantry", &"infantry", &"cavalry"], [&"infantry"])
+func test_kind_buttons_add_up_and_switch_off_again() -> void:
+	_start([&"infantry", &"infantry", &"cavalry", &"artillery"], [&"infantry"])
 	var hud: BattleHud = _hud()
-	hud.troop_pressed.emit(1)
-	assert_true(_screen.selection.is_troop_selected(1))
-	assert_eq(_screen.selection.ids().size(), 8)
-	hud.type_pressed.emit(_state.rules.units.find(&"infantry").id)
+	var infantry: StringName = _state.rules.units.find(&"infantry").id
+	var cavalry: StringName = _state.rules.units.find(&"cavalry").id
+	hud.type_button(infantry).pressed.emit()
 	assert_eq(_screen.selection.ids().size(), 16, "every figure of that kind, whatever its troop")
+	hud.type_button(cavalry).pressed.emit()
+	assert_eq(_screen.selection.ids().size(), 21, "the second kind joins the first")
+	assert_true(hud.type_button(infantry).button_pressed, "both buttons show as selected")
+	assert_true(hud.type_button(cavalry).button_pressed)
+	hud.type_button(infantry).pressed.emit()
+	assert_eq(_screen.selection.ids().size(), 5, "pressing again takes that kind out")
+	assert_false(hud.type_button(infantry).button_pressed)
+	assert_true(hud.type_button(cavalry).button_pressed)
 	hud.all_pressed.emit()
-	assert_eq(_screen.selection.ids().size(), 21)
+	assert_eq(_screen.selection.ids().size(), 23)
+	for button: Button in [hud.type_button(infantry), hud.type_button(cavalry)]:
+		assert_true(button.button_pressed, "\"all\" lights every kind")
 	hud.clear_pressed.emit()
 	assert_true(_screen.selection.is_empty())
+	assert_false(hud.type_button(cavalry).button_pressed)
+
+
+func test_two_kinds_move_with_one_tap() -> void:
+	_start([&"infantry", &"cavalry", &"artillery"], [&"infantry"])
+	_screen.toggle_pause()
+	_hud().type_button(_state.rules.units.find(&"infantry").id).pressed.emit()
+	_hud().type_button(_state.rules.units.find(&"cavalry").id).pressed.emit()
+	var point: Vector2i = Vector2i(-3000, 3500)
+	_screen.on_ground_tapped(point)
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		var was_sent: bool = BattleSim.distance(figure.order.point, point) < 1200
+		assert_eq(was_sent, figure.unit_index != 2, "infantry and cavalry go, the guns stay")
+
+
+func test_kind_button_shows_a_partly_selected_kind_as_not_selected() -> void:
+	_start([&"infantry", &"infantry"], [&"infantry"])
+	var button: Button = _hud().type_button(_state.rules.units.find(&"infantry").id)
+	_screen.on_ground_tapped(_own().position)
+	assert_eq(_screen.selection.ids().size(), 8, "one troop of two, picked on the site")
+	assert_false(button.button_pressed)
+	button.pressed.emit()
+	assert_eq(_screen.selection.ids().size(), 16, "the button completes the kind")
+	assert_true(button.button_pressed)
 
 
 func test_enemy_figures_cannot_be_selected() -> void:
@@ -215,20 +248,18 @@ func test_defending_player_commands_the_defender() -> void:
 # --- Buttons ---
 
 
-func test_bar_is_built_from_the_army_not_from_names() -> void:
+func test_bar_has_one_button_per_kind_of_troop_with_its_figures() -> void:
 	_start([&"infantry", &"infantry", &"cavalry"], [&"infantry"])
 	var units: UnitCatalog = _state.rules.units
-	var infantry: String = units.find(&"infantry").display_name
-	var cavalry: String = units.find(&"cavalry").display_name
 	assert_eq(_texts(_hud().bar_buttons()), [
-		"%s 8" % infantry, "%s 8" % infantry, "%s 5" % cavalry,
-		"Alle %s" % infantry, "Alle %s" % cavalry, "Alle", "Keine", "Frei",
-	] as Array[String])
+		"%s 16" % units.find(&"infantry").display_name, "%s 5" % units.find(&"cavalry").display_name,
+		"Alle", "Keine", "Frei",
+	] as Array[String], "no button per troop, and the count is of the whole kind")
 
 
-func test_army_of_different_troops_needs_no_buttons_per_kind() -> void:
-	_start([&"infantry", &"cavalry"], [&"infantry"])
-	assert_eq(_hud().bar_buttons().size(), 2 + 3)
+func test_bar_stays_short_however_many_troops_of_a_kind() -> void:
+	_start([&"infantry", &"infantry", &"infantry", &"infantry"], [&"infantry"])
+	assert_eq(_hud().bar_buttons().size(), 1 + 3)
 
 
 func test_buttons_are_big_enough_to_touch() -> void:
@@ -239,17 +270,21 @@ func test_buttons_are_big_enough_to_touch() -> void:
 		assert_gte((_hud().get_node("%" + node_name) as Button).custom_minimum_size.y, MIN_TOUCH_HEIGHT, node_name)
 
 
-func test_troop_button_counts_down_and_goes_dead_with_its_troop() -> void:
+func test_kind_button_counts_down_and_goes_dead_with_its_kind() -> void:
 	_start([&"infantry", &"cavalry"], [&"infantry"])
 	_screen.toggle_pause()
-	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
-		if figure.unit_index == 1:
-			_screen.sim.hurt(figure, 9999)
+	var cavalry: Button = _hud().type_button(_state.rules.units.find(&"cavalry").id)
+	var riders: Array[BattleFigure] = _screen.sim.living_of(ATTACKER).filter(func(f: BattleFigure) -> bool: return f.unit_index == 1)
+	_screen.sim.hurt(riders[0], 9999)
 	_screen.advance(0.2)
-	var button: Button = _hud().troop_button(1)
-	assert_string_ends_with(button.text, "0")
-	assert_true(button.disabled)
-	assert_false(_hud().troop_button(0).disabled)
+	assert_string_ends_with(cavalry.text, "4")
+	assert_false(cavalry.disabled)
+	for rider: BattleFigure in riders:
+		_screen.sim.hurt(rider, 9999)
+	_screen.advance(0.2)
+	assert_string_ends_with(cavalry.text, "0")
+	assert_true(cavalry.disabled)
+	assert_false(_hud().type_button(_state.rules.units.find(&"infantry").id).disabled)
 
 
 func test_pause_and_speed_buttons_show_what_they_do() -> void:
