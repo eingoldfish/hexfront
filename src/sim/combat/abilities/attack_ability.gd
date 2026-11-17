@@ -37,6 +37,10 @@ func damage_against(target_tags: Array[StringName]) -> int:
 	return result
 
 
+func expected_damage_x100(target_tags: Array[StringName], steps: int) -> int:
+	return damage_against(target_tags) * accuracy_percent * steps / interval_steps
+
+
 func is_in_range(distance: int) -> bool:
 	return distance >= range_min and distance <= range_max
 

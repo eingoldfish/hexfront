@@ -15,6 +15,13 @@ extends Resource
 @export var visual_key: StringName = &""
 
 
+## Damage in hundredths of a hit point that one figure is expected to deal with this ability
+## in `steps` simulation steps to targets with these tags. The computed battle (AutoResolve)
+## builds on this, so it needs no values of its own. 0 for abilities that do not hurt.
+func expected_damage_x100(_target_tags: Array[StringName], _steps: int) -> int:
+	return 0
+
+
 ## What is wrong with the values, one line per problem; empty if the ability is usable.
 ## Content is data, so mistakes in it must surface in a test, not in the middle of a battle.
 @abstract func problems() -> PackedStringArray

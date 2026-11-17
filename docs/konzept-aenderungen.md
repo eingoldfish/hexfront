@@ -55,3 +55,17 @@ Für den Neustart gilt, abweichend von der Roadmap:
 - **Auto-Resolve rechnet, statt zu simulieren:** eine einfache Rechnung aus Zahl, Stärken und Schwächen der Truppen mit etwas Zufall. Sie muss nicht dasselbe ergeben wie ein gespieltes Gefecht.
 
 Diese Punkte werden mit den ADRs 0012 bis 0017 festgehalten. Philipp hat sie am 2026-11-17 angenommen.
+
+## 2026-11-17: Truppen werden einzeln produziert, Armeen stellt der Spieler zusammen
+
+Klarstellung von Philipp für das fertige Spiel (Umsetzung ab Phase 3):
+
+- Eine Stadt produziert jeweils **eine Truppe einer Truppenart** (ein Bataillon): nur Kavallerie, nur Artillerie oder nur Infanterie.
+- **Armeen stellt der Spieler selbst zusammen.** Auf einem Feld steht zum Beispiel zuerst nur Kavallerie. Kommt eine Artillerie-Truppe dazu, wird daraus eine Armee aus Kavallerie und Artillerie.
+- Eine Armee kann also aus einer einzigen Truppe bestehen oder aus einer beliebigen Mischung bis zur Höchstzahl an Truppen.
+
+Folgen für die Technik, die schon jetzt gelten:
+
+- Gefecht, Auto-Resolve, Auswahl-Knöpfe und Bots dürfen keine feste Zusammensetzung einer Armee annehmen.
+- Das Zusammenlegen und Aufteilen von Armeen und die Produktion in Städten brauchen eigene Commands und ein ADR in Phase 3 (Kosten, Grenzen, Bedienung).
+- Die gemischte Startarmee im Prototyp ist nur zum Testen da.

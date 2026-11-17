@@ -17,6 +17,16 @@ var player_id: int = 0
 @abstract func get_type() -> StringName
 
 
+## True if `issuing_player_id` may give ordinary orders now: it is their turn and no battle
+## waits for its result. While one does, only BattleResolvedCommand is legal (ADR 0012).
+static func is_turn_of(state: GameState, issuing_player_id: int) -> bool:
+	return (
+		not state.players.is_empty()
+		and state.pending_battle == null
+		and state.current_player().id == issuing_player_id
+	)
+
+
 ## True if the command is legal in this state. Must not change the state.
 @abstract func validate(state: GameState) -> bool
 

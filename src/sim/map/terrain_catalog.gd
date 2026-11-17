@@ -19,6 +19,10 @@ const DEFAULT_PATH: String = "res://data/terrain/terrain_catalog.tres"
 ## Cost of a step from one road tile onto a neighbouring road tile, instead of the terrain
 ## costs (ADR 0008). Roads never make impassable tiles passable.
 @export var road_move_cost: int = 0
+## Protection in percent for an army defending in a forest, and for one attacked across a
+## river, in a computed battle (ADR 0015, question A3). They add to the relief's bonus.
+@export var forest_defense_bonus_percent: int = 0
+@export var river_defense_bonus_percent: int = 0
 
 
 static func load_default() -> TerrainCatalog:
