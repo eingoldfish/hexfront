@@ -193,3 +193,97 @@ func test_move_command_roundtrip_through_codec() -> void:
 func test_malformed_move_command_is_rejected() -> void:
 	assert_null(CommandCodec.from_dict({"type": "move_army", "player_id": 1, "army_id": 3}))
 	assert_push_error("malformed move_army")
+
+
+# --- Moving by what the player knows (ADR 0007, addendum of 2026-11-17) ---
+
+
+## A road along the q axis lets infantry walk four tiles, farther than it sees (two).
+func _road_east(length: int) -> void:
+	for q: int in range(0, length + 1):
+		_state.map.set_road(Vector2i(q, 0), true)
+
+
+func test_unseen_army_does_not_block_planning() -> void:
+	_road_east(4)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	_infantry_at(2, Vector2i(3, 0))
+	assert_false(FogOfWar.visible_hexes(_state, 1).has(Vector2i(3, 0)), "test setup: the other army is out of sight")
+	var planned: MovePlan = ArmyMovement.plan(_state, army, Vector2i(4, 0))
+	assert_not_null(planned, "the player does not know the road is blocked")
+	assert_true(planned.path.has(Vector2i(3, 0)), "the plan goes straight through the unseen army's tile")
+	assert_true(ArmyMovement.reachable(_state, army).has(Vector2i(3, 0)), "the highlight must not give the army away")
+
+
+func test_army_stops_in_front_of_unseen_army_and_keeps_its_points() -> void:
+	_road_east(4)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	var other: Army = _infantry_at(2, Vector2i(3, 0))
+	var command: MoveArmyCommand = MoveArmyCommand.create(1, army.id, Vector2i(4, 0))
+	assert_true(command.validate(_state))
+	var events: Array[GameEvent] = command.apply(_state)
+	assert_eq(army.hex, Vector2i(2, 0), "stops on the tile before the other army")
+	assert_eq(other.hex, Vector2i(3, 0), "no battle by accident, nobody is pushed away")
+	var road_cost: int = _state.map.land_move_cost(Vector2i.ZERO, Vector2i(1, 0), false)
+	assert_eq(army.movement_left, army.movement_points(_units) - 2 * road_cost, "pays only for the two steps taken")
+	assert_eq(events.size(), 2)
+	var moved: ArmyMovedEvent = events[0] as ArmyMovedEvent
+	assert_eq(moved.route, [Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0)] as Array[Vector2i])
+	var blocked: MoveBlockedEvent = events[1] as MoveBlockedEvent
+	assert_eq(blocked.army_id, army.id)
+	assert_eq(blocked.blocked_hex, Vector2i(3, 0))
+	assert_true(FogOfWar.visible_hexes(_state, 1).has(Vector2i(3, 0)), "now the player sees what stopped them")
+
+
+func test_army_can_move_on_after_being_stopped() -> void:
+	_road_east(4)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	_infantry_at(2, Vector2i(3, 0))
+	assert_true(_move(army, Vector2i(4, 0)))
+	assert_null(ArmyMovement.plan(_state, army, Vector2i(3, 0)), "the army is in sight now and blocks its tile")
+	assert_true(_move(army, Vector2i(2, -1)), "the points it kept are still usable")
+
+
+func test_seen_foreign_army_blocks_planning() -> void:
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	_infantry_at(2, Vector2i(1, 0))
+	assert_null(ArmyMovement.plan(_state, army, Vector2i(1, 0)))
+	var around: MovePlan = ArmyMovement.plan(_state, army, Vector2i(1, -1))
+	assert_not_null(around)
+	assert_false(around.path.has(Vector2i(1, 0)))
+
+
+func test_own_army_blocks_planning_even_out_of_sight_of_the_mover() -> void:
+	_road_east(4)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	_infantry_at(1, Vector2i(3, 0))
+	var planned: MovePlan = ArmyMovement.plan(_state, army, Vector2i(4, 0))
+	assert_true(planned == null or not planned.path.has(Vector2i(3, 0)), "a player always knows where their own armies are")
+
+
+func test_unexplored_tiles_are_not_planned_through() -> void:
+	_state.explored.erase(1)
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	FogOfWar.reveal_around(_state, 1, Vector2i.ZERO, 1)
+	assert_null(ArmyMovement.plan(_state, army, Vector2i(2, 0)), "the target is unknown land")
+	assert_not_null(ArmyMovement.plan(_state, army, Vector2i(1, 0)))
+
+
+func test_walk_blocked_on_the_first_step_moves_nothing() -> void:
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	_infantry_at(2, Vector2i(1, 0))
+	var planned: MovePlan = MovePlan.create([Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i], 0)
+	var walked: MovePlan = ArmyMovement.walk(_state, army, planned)
+	assert_true(walked.is_blocked)
+	assert_eq(walked.blocked_hex, Vector2i(1, 0))
+	assert_eq(walked.path, [Vector2i.ZERO] as Array[Vector2i])
+	assert_eq(walked.movement_left, army.movement_left, "nothing walked, nothing paid")
+
+
+func test_walk_without_obstacle_is_the_plan() -> void:
+	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	var planned: MovePlan = ArmyMovement.plan(_state, army, Vector2i(2, 0))
+	var walked: MovePlan = ArmyMovement.walk(_state, army, planned)
+	assert_false(walked.is_blocked)
+	assert_eq(walked.path, planned.path)
+	assert_eq(walked.movement_left, planned.movement_left)

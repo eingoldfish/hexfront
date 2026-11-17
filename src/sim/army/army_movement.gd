@@ -5,7 +5,10 @@ extends RefCounted
 ##
 ## - Terrain costs come from HexMap.land_move_cost (water, high mountains and mountains
 ##   without the ability are impassable).
-## - Other armies block a tile; moving onto an enemy (battle) follows in Phase 2.
+## - Moves are planned with what the army's owner knows and carried out against the truth
+##   (ADR 0007, addendum): own armies and foreign armies in sight block a tile, a foreign army
+##   out of sight does not. The army then stops in front of it, see walk().
+##   Moving onto a visible enemy (attack) follows with the battle commands.
 ## - An army with full movement points may always step onto one passable neighbour, even if
 ##   that costs more than it has. Without this, mountains (cost 6) would be out of reach for
 ##   mountain units with 4 points; this way they cross them slowly, one tile per turn.
@@ -13,16 +16,23 @@ extends RefCounted
 ##   highlight would reveal what lies under the fog, and bots could aim at unknown land.
 
 
-## Pathfinder step cost for this army in the current state.
+## Pathfinder step cost for this army as its owner knows the world: unexplored tiles are
+## unknown and count as impassable, other armies block only where the owner knows of them.
+## Players and bots plan with this one function, so neither can use what they cannot see.
 static func step_cost(state: GameState, army: Army) -> Callable:
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
+	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, army.owner_id)
 	return func(from: Vector2i, to: Vector2i) -> int:
-		if state.army_at(to) != null:
+		if not FogOfWar.is_explored(state, army.owner_id, to):
+			return HexPathfinder.IMPASSABLE
+		var other: Army = state.army_at(to)
+		if other != null and other.id != army.id and (other.owner_id == army.owner_id or visible.has(to)):
 			return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
 
 
-## How the army gets to `target` this turn, or null if it cannot.
+## How the army gets to `target` this turn as far as its owner can tell, or null if it
+## cannot. walk() says how far the army really gets.
 ##
 ## The one place that decides whether a move is legal and what it costs: the move command
 ## validates and applies with it, and reachable() marks exactly the tiles this accepts.
@@ -44,6 +54,26 @@ static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 		# route may be a detour (over a road), which was just found to be too expensive.
 		return MovePlan.create([army.hex, target] as Array[Vector2i], 0)
 	return null
+
+
+## Carries out a plan against the truth: the army walks the planned path tile by tile and
+## stops in front of the first tile another army stands on. That can only be an army its
+## owner did not see when planning. The result holds the tiles really walked and the points
+## really left: the army pays only for the steps it took.
+static func walk(state: GameState, army: Army, planned: MovePlan) -> MovePlan:
+	var blocked_at: int = planned.path.size()
+	for i: int in range(1, planned.path.size()):
+		if state.army_at(planned.path[i]) != null:
+			blocked_at = i
+			break
+	if blocked_at == planned.path.size():
+		return planned
+	var walked: Array[Vector2i] = planned.path.slice(0, blocked_at)
+	var climbs: bool = army.can_enter_mountains(state.rules.units)
+	var cost: int = 0
+	for i: int in range(1, walked.size()):
+		cost += state.map.land_move_cost(walked[i - 1], walked[i], climbs)
+	return MovePlan.create(walked, army.movement_left - cost, planned.path[blocked_at])
 
 
 ## True if the army can reach `target` this turn.
