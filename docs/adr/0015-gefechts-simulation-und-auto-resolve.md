@@ -1,7 +1,8 @@
 # ADR 0015 – Gefechts-Simulation und Auto-Resolve
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -141,6 +142,20 @@ je Seite sind es etwa 50 Figuren und 10 Schritte pro Sekunde, beim Vorspulen 40.
 
 **Empfehlung: Option 2.** Das ist wenig Mehraufwand und lässt Luft für größere Armeen und für
 das Vorspulen. Gemessen wird früh auf dem Handy: Das Gefecht soll bei 4-fachem Tempo flüssig bleiben.
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Auto-Resolve | Einfache Rechnung mit Zufall, keine Simulation. A1: wenige Runden. A2: Stärken aus den Gefechtswerten abgeleitet, mit Korrekturwert. A3: Bonus für den Verteidiger je Gelände. A4: bis zur Vernichtung. |
+| Architekturregel 5 | neue Fassung wie vorgeschlagen, steht in der `CLAUDE.md` |
+| B. Ablauf | wie vorgeschlagen: feste Schritte, ganze Zahlen |
+| C. Figur | Option 2: ein selbstständig handelndes Element. |
+| D. Angriff | Option 2: Trefferwurf je Angriff. |
+| E. Bewegung | Option 2: Wegsuche auf dem Raster plus Ausweichen. |
+| F. Rechenzeit | Option 2: versetzte Entscheidungen. |
 
 ## Folgen
 

@@ -8,7 +8,7 @@ Keine Maschinengewehre, Panzer, Autos oder Flugzeuge. Keine Story, offline gegen
 
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
 - **Beide PDFs sind in Teilen überholt.** Was nicht mehr gilt, steht in `docs/konzept-aenderungen.md`. Bei Widerspruch gelten die ADRs.
-- **Aktuelle Phase: 1 – Weltkarte spielbar (abgenommen). Phase 2 wird neu begonnen, der erste Prototyp liegt unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- **Aktuelle Phase: 1 – Weltkarte spielbar (abgenommen). Phase 2 wird neu begonnen (ADRs 0012–0017), der erste Prototyp liegt unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
 
 Reihenfolge der Arbeit: zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik.
@@ -67,9 +67,10 @@ Bei Unsicherheit über eine API: in der offiziellen Doku für 4.7 nachsehen, nic
    - Spielwerte (Lebenspunkte, Rohstoffe, Moral, Schaden) als `int`, nicht als `float`.
    - Gleicher Seed + gleiche Commands = identischer Spielverlauf. Dafür gibt es Tests.
 
-5. **Eine Kampfformel.**
-   Auto-Resolve und die Echtzeit-Gefechtsansicht nutzen dieselben Einheitenwerte und Geländemodifikatoren
-   aus `src/sim/combat/`. Keine zweite, abweichende Berechnung.
+5. **Eine Quelle für Kampfwerte.**
+   Das gespielte Gefecht und Auto-Resolve lesen dieselben Einheitenwerte und Geländemodifikatoren aus `data/`.
+   Das gespielte Gefecht simuliert sie, Auto-Resolve verrechnet sie in einer einfachen Formel in `src/sim/combat/` (ADR 0015).
+   Auto-Resolve bekommt keine eigenen, unabhängigen Truppenwerte.
 
 6. **Inhalte als Daten.**
    Einheiten, Technologien, Rohstoffe und Geländetypen sind typisierte Custom Resources (`.tres`) in `data/`.
@@ -183,6 +184,8 @@ Bei reinen Implementierungsdetails innerhalb dieser Regeln selbst entscheiden.
 | Gefecht / Gefechtsansicht | `battle` / `battle_view` |
 | Armee (Gruppe auf einem Tile) | `Army` |
 | Truppe (einzelne Einheit) | `Unit` |
+| Figur (einzeln handelndes Element einer Truppe im Gefecht) | `BattleFigure` |
+| Befehl im Gefecht | `BattleOrder` |
 | Stadt / Moral / Miliz | `City` / `morale` / `militia` |
 | Rohstoff | `ResourceType` (nicht mit Godot-`Resource` verwechseln) |
 | Entwicklungsbaum | `tech_tree` |

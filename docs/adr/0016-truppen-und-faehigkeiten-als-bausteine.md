@@ -1,7 +1,8 @@
 # ADR 0016 – Truppen und Fähigkeiten als Bausteine
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -104,6 +105,17 @@ data/battle/                 # Gefechtsregeln, Geländearten (ADR 0014)
 ```
 
 Alle Bausteine erben von `Resource` oder `RefCounted`, nie von `Node` (Architekturregel 1).
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Neue Funktionen | Option 2: Bausteine. |
+| B. Aufwand je Truppe | wie beschrieben, als Maßstab |
+| C. Namen im Code | Option 2: zwei Tests. |
+| D. Ordner | wie vorgeschlagen |
 
 ## Folgen
 

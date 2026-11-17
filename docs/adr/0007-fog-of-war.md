@@ -38,3 +38,12 @@ Spieler und Bots haben (ADR 0002: Bots sehen nur, was ihr Spieler sehen darf).
 - Jede Bewegung einer Armee deckt Felder auf. Das passiert im Bewegungs-Command, damit es deterministisch und für Bots gleich ist.
 - Die Darstellung zeigt unerkundete Felder verdeckt und erkundete, aber nicht sichtbare Felder abgedunkelt. Fremde Armeen außerhalb der Sicht werden nicht gezeichnet.
 - Bots bekommen ihre Weltsicht über dieselbe Sichtbarkeitsfunktion (ADR 0002). Damit wird verhindert, dass sie „schummeln“.
+
+## Nachtrag 2026-11-17: Bewegung nach dem Wissen des Spielers (ADR 0012)
+
+Entscheidung von Philipp mit dem Neustart von Phase 2:
+
+- Ein Zug wird mit dem Wissen des Spielers geplant: erkundete Felder und fremde Armeen nur dort, wo er sie sieht.
+- Ausgeführt wird gegen die Wahrheit. Trifft die Armee unterwegs auf eine bisher ungesehene Armee, hält sie davor an und behält ihre restlichen Bewegungspunkte.
+- Ein Gefecht entsteht nur durch einen Zug auf eine sichtbare fremde Armee, nie aus Versehen.
+- Spieler und Bots nutzen dafür dieselbe Funktion.
