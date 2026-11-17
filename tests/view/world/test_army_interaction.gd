@@ -156,3 +156,21 @@ func test_long_walk_finishes_within_the_cap() -> void:
 		await wait_frames(1)
 	assert_false(_armies_view.is_walking(_mine.id))
 	assert_lt(Time.get_ticks_msec() - started, int(ArmiesView.MAX_WALK_SECONDS * 1000) + 300, "5 tiles take the capped time")
+
+
+func test_free_move_puts_the_selected_army_anywhere_it_could_stand() -> void:
+	var far: Vector2i = Vector2i(RADIUS, 0)
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(far)
+	assert_eq(_mine.hex, Vector2i.ZERO, "out of reach without the debug tool")
+	_interaction.set_free_move(true)
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(far)
+	assert_eq(_mine.hex, far)
+	assert_eq(_interaction.selected_army_id(), _mine.id, "stays selected for the next jump")
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_eq(_mine.hex, far, "occupied tiles stay off limits")
+	_interaction.set_free_move(false)
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(Vector2i.ZERO)
+	assert_eq(_mine.hex, far, "normal rules again")

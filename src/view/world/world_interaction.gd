@@ -16,6 +16,8 @@ var _highlight: HexHighlight
 var _visuals: ArmyVisualSet
 var _human_id: int = 0
 var _selected_id: int = NO_ARMY
+## Debug tool: a tap moves the selected army to any free tile it could stand on.
+var _free_move: bool = false
 
 
 func setup(session: GameSession, highlight: HexHighlight, visuals: ArmyVisualSet, human_player_id: int) -> void:
@@ -23,6 +25,10 @@ func setup(session: GameSession, highlight: HexHighlight, visuals: ArmyVisualSet
 	_highlight = highlight
 	_visuals = visuals
 	_human_id = human_player_id
+
+
+func set_free_move(enabled: bool) -> void:
+	_free_move = enabled
 
 
 func selected_army_id() -> int:
@@ -39,6 +45,12 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		_select(tapped.id)
 		return
 	var selected: Army = state.find_army(_selected_id)
+	if selected != null and _free_move:
+		var jump: DebugMoveArmyCommand = DebugMoveArmyCommand.create(_human_id, selected.id, hex)
+		if jump.validate(state):
+			_session.submit(jump)
+			refresh()
+			return
 	if selected != null and ArmyMovement.can_reach(state, selected, hex):
 		_session.submit(MoveArmyCommand.create(_human_id, selected.id, hex))
 		refresh()

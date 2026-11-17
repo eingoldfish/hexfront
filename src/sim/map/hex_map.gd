@@ -118,17 +118,24 @@ func set_river(a: Vector2i, b: Vector2i, present: bool) -> bool:
 	return true
 
 
+## True if a land army may be on this tile at all: on the map, no water, no high mountains,
+## and mountains only with the mountain ability.
+func can_land_army_stand_on(hex: Vector2i, can_enter_mountains: bool) -> bool:
+	if not contains(hex):
+		return false
+	var relief: TerrainRelief = get_relief(hex)
+	if get_climate(hex).is_water or relief.impassable:
+		return false
+	return can_enter_mountains or not relief.requires_mountain_ability
+
+
 ## Cost for a land army to step from `from` onto its neighbour `to`, or
 ## HexPathfinder.IMPASSABLE. Usable directly as the pathfinder's step cost.
 func land_move_cost(from: Vector2i, to: Vector2i, can_enter_mountains: bool) -> int:
-	if not contains(to):
+	if not can_land_army_stand_on(to, can_enter_mountains):
 		return HexPathfinder.IMPASSABLE
 	var climate: TerrainClimate = get_climate(to)
 	var relief: TerrainRelief = get_relief(to)
-	if climate.is_water or relief.impassable:
-		return HexPathfinder.IMPASSABLE
-	if relief.requires_mountain_ability and not can_enter_mountains:
-		return HexPathfinder.IMPASSABLE
 	# Checked after passability: a road speeds movement up but never opens blocked terrain.
 	if contains(from) and has_road(from) and has_road(to):
 		return catalog.road_move_cost
