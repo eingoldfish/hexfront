@@ -1,7 +1,8 @@
 # ADR 0011 – Ein Zeitalter statt mehrerer Epochen
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -201,12 +202,26 @@ umgestellten Truppen in einem eigenen ADR, weil sie den Ablauf des Gefechts änd
 **Empfehlung: Option 1.** Eine spätere Technologie (Haubitze oder Mörser) kann den Bogenschuss
 zurückbringen.
 
-## Empfehlung / Entscheidung
+## Entscheidung
 
-Offen. Nach Philipps Antworten auf a bis g wird dieser Abschnitt ausgefüllt und der Status auf
-„Angenommen“ gesetzt.
+Philipp hat am 2026-11-17 entschieden:
 
-## Folgen (nach der Freigabe)
+| Frage | Entscheidung |
+| --- | --- |
+| a) Zeitraum | **Option 2:** Rahmen etwa 1750 bis 1850, im Spiel ohne Jahreszahlen. Maßgeblich ist, dass alle Vorgaben hineinpassen: Pistolen und Musketen, Segelschiffe, danach Dampfschiffe, Züge und Gleise. |
+| b) Seefahrt | **Option 3 mit Ausblick auf Option 4:** Transport in Phase 3, Kriegsschiffe und Küstenbeschuss in der neuen Phase 5, Seegefechte zunächst berechnet. **Später sollen Seegefechte auch selbst spielbar sein.** Der Zeitpunkt ist offen und bekommt ein eigenes ADR. |
+| c) Züge | **Option 1:** nur Infrastruktur. Gleise sind eine zweite Stufe der Wege. |
+| d) Partielänge | **Option 2:** 60 bis 90 Minuten auf der mittleren Karte, Baum mit rund 20 Technologien. |
+| e) Dritte Truppenart | **Option 1:** Kavallerie statt Maschinengewehr. **Weitere Truppenarten kommen später über den Entwicklungsbaum dazu.** |
+| f) Neue Gefechtsmechaniken | **Option 1:** jetzt keine. Sturmangriff, Karree und Moral später per eigenem ADR. |
+| g) Kanonen und Sicht | **Option 1:** Kanonen brauchen freie Sicht. |
+
+Folgerungen für die Architektur:
+
+- **Seegefechte:** Die Gefechts-Simulation soll so bleiben, dass eine zweite Art von Arena (Wasser) und Schiffe als Trupps möglich sind. Das ist heute der Fall, weil Arena und Truppenwerte Daten sind.
+- **Mehr Truppenarten:** Sie kommen als Daten in `data/units/` dazu und werden über den Entwicklungsbaum freigeschaltet (Phase 3). Zielklassen und Wirkung sind schon frei erweiterbar.
+
+## Folgen
 
 - `CLAUDE.md` wird angepasst: Projektbeschreibung, Glossar und alle Verweise auf Epochen.
 - Die Truppen im Gefechts-Prototyp werden auf das neue Zeitalter umgestellt und neu eingestellt.

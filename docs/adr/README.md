@@ -15,7 +15,7 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0008](0008-wege.md) | Wege | Angenommen |
 | [0009](0009-gefecht-ablauf-und-steuerung.md) | Gefecht: Auslösung, Ablauf und Steuerung | Angenommen |
 | [0010](0010-kampfformel.md) | Kampfformel und Auto-Resolve | Angenommen |
-| [0011](0011-ein-zeitalter.md) | Ein Zeitalter statt mehrerer Epochen | Vorgeschlagen |
+| [0011](0011-ein-zeitalter.md) | Ein Zeitalter statt mehrerer Epochen | Angenommen |
 
 ## Vorlage
 
