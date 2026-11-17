@@ -1,0 +1,96 @@
+# ADR 0019 – Rohstoffe und Wirtschaft
+
+- **Status:** Vorgeschlagen
+- **Datum:** 2026-11-17
+
+## Kontext
+
+Das Konzept legt fest: 3 bis 4 feste Rohstoffe, verteilt nach der Geologie der Karte, keine neuen
+Rohstoffe später (Entscheidung 7). Handel gibt es nur zwischen Verbündeten (Phase 4). Welche
+Rohstoffe es sind, woher sie kommen und was sie kosten, ist offen. ADR 0008 hat die Kosten für
+Wege auf dieses ADR verschoben.
+
+Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(schon entschieden, bitte bestätigen)**. Alle Zahlen sind Startwerte in `data/`, kein Balancing.
+
+## Offene Fragen
+
+### A. Wie viele Rohstoffe und welche?
+
+1. **Vier: Gold, Nahrung, Holz, Eisen.** Gold für alles, Nahrung für Truppen, Holz für Bauten und Schiffe, Eisen für Waffen und Gleise.
+2. **Drei: Gold, Holz, Eisen.** Einfacher, aber Grasland und Ebenen liefern dann nichts Eigenes.
+3. **Vier mit Kohle statt Gold.** Passt zu Dampfschiff und Eisenbahn, aber Kohle wäre am Anfang nutzlos.
+
+**Empfehlung: Option 1.**
+
+
+### B. Woher kommen Rohstoffe?
+
+1. **Aus dem Gebiet der Städte, automatisch jede Runde.** Jedes Feld im Gebiet liefert nach seinem Gelände: Grasland und Ebene Nahrung, Wald Holz, Hügel und Gebirge Eisen. Gold kommt aus der Stadt selbst, mehr an Küste und Fluss. Keine Arbeiter, nichts zu verwalten.
+2. **Aus Vorkommen auf der Karte,** die man mit einer Truppe besetzen oder ausbauen muss.
+3. **Einmalig ernten** wie bei Polytopia.
+
+**Empfehlung: Option 1.** Das erfüllt „verteilt nach der Geologie“ und macht die Lage einer Stadt wichtig.
+
+### C. Wo liegen die Rohstoffe?
+
+1. **Ein gemeinsamer Vorrat je Spieler.** Was eine Stadt einnimmt, kann jede Stadt ausgeben.
+2. **Ein Lager je Stadt,** Rohstoffe müssen transportiert werden.
+
+**Empfehlung: Option 1.**
+
+
+### D. Kosten Truppen Unterhalt?
+
+1. **Nein.** Truppen kosten nur beim Ausbilden.
+2. **Ja, Nahrung je Truppe und Runde.** Ohne genug Nahrung verlieren Truppen Figuren. Begrenzt die Zahl der Truppen auf natürliche Weise.
+3. **Ja, Gold je Truppe und Runde.**
+
+**Empfehlung: Option 1 in Phase 3.** Ob große Armeen zu billig sind, zeigt sich erst im Spiel; Option 2 lässt sich dann ergänzen.
+
+### E. Gibt es eine Obergrenze für Truppen?
+
+1. **Keine,** außer dem, was man bezahlen kann.
+2. **Nach Städten:** je Stadt und Ausbaustufe eine feste Zahl Truppen.
+
+**Empfehlung: Option 1.**
+
+
+### F. Was kostet ein Weg?
+
+1. **Nichts,** wie heute. Er kostet nur die Bewegungspunkte der Armee.
+2. **Holz.** Über einen Fluss (Brücke) mehr.
+3. **Gold.**
+
+**Empfehlung: Option 2.**
+
+
+### G. Womit beginnt ein Spieler?
+
+1. **Mit leerem Vorrat.**
+2. **Mit einem kleinen Vorrat,** der für eine Truppe und ein Stück Weg reicht.
+
+**Empfehlung: Option 2.**
+
+
+### H. Was bekommt man für eine eroberte Stadt?
+
+1. **Nur die Stadt** und ab der nächsten Runde ihren Ertrag.
+2. **Dazu eine Beute:** einen Teil des Vorrats des Besiegten.
+
+**Empfehlung: Option 1.**
+
+
+### I. Handel (schon entschieden, bitte bestätigen)
+
+1. **Erst in Phase 4,** nur zwischen Verbündeten, nur Rohstoffe (Konzept-Entscheidung 11).
+2. **Schon jetzt ein Markt** zum Tauschen von Rohstoffen gegen Gold.
+
+**Empfehlung: Option 1.**
+
+
+## Folgen
+
+- Jeder Spieler bekommt einen Vorrat im `GameState`. Der Ertrag wird beim Rundenwechsel verbucht, deterministisch und für Bots gleich.
+- Erträge je Gelände, Preise und Startvorrat stehen in `data/resources/` und `data/rules/`. Im Code steht kein Rohstoffname.
+- Die Weltkarte zeigt oben Vorrat und Ertrag je Runde.
+- `BuildRoadCommand` prüft und bezahlt die Kosten.

@@ -1,0 +1,129 @@
+# ADR 0018 – Städte: Herkunft, Gebiet, Einnahme und Miliz
+
+- **Status:** Vorgeschlagen
+- **Datum:** 2026-11-17
+
+## Kontext
+
+Phase 3 bringt den Spielkreislauf: Städte erobern, produzieren, forschen, gewinnen. Das Konzept
+sagt zu Städten: Man erobert sie wie bei Polytopia, eine leere Stadt verteidigt eine Miliz
+(Entscheidung 8), und jede Stadt hat eine Moral. Wie Städte entstehen, was ihnen gehört und wie
+sie wachsen, ist offen.
+
+Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(schon entschieden, bitte bestätigen)**. Alle Zahlen sind Startwerte in `data/`, kein Balancing.
+
+## Offene Fragen
+
+### A. Woher kommen Städte?
+
+1. **Der Kartengenerator verteilt sie.** Jeder Spieler beginnt mit einer Hauptstadt. Dazu gibt es neutrale Städte, die man erobert. Wie bei Polytopia.
+2. **Spieler gründen Städte selbst** mit einer Siedler-Truppe. Wie bei Civilization. Braucht eine weitere Truppe, mehr Regeln und einen klügeren Bot.
+3. **Beides.**
+
+**Empfehlung: Option 1.**
+
+
+### B. Wie dicht stehen Städte?
+
+1. **Wenige:** etwa eine Stadt je 60 Landfelder. Lange Wege, wenige große Gefechte.
+2. **Mittel:** etwa eine Stadt je 35 Landfelder. Auf der kleinen Karte rund 8 bis 10 Städte.
+3. **Viele:** etwa eine Stadt je 20 Landfelder. Schnelles Erobern, viele kleine Gefechte.
+
+**Empfehlung: Option 2.** Der Wert steht in den Daten des Kartengenerators.
+
+### C. Womit beginnt ein Spieler?
+
+1. **Hauptstadt und eine Truppe Infanterie.**
+2. **Hauptstadt und zwei Truppen Infanterie.**
+3. **Hauptstadt und die gemischte Armee von heute** (zwei Infanterie, Kavallerie, Artillerie). Die gibt es nur zum Testen des Prototyps.
+
+**Empfehlung: Option 2.** Kavallerie und Artillerie kommen dann über Produktion und Forschung (ADR 0020, ADR 0021).
+
+### D. Was gehört zu einer Stadt?
+
+1. **Nur ihr eigenes Feld.**
+2. **Ein Gebiet:** alle Felder im Umkreis von einem Feld, später zwei. Die Felder im Gebiet liefern die Rohstoffe (ADR 0019). Grenzen werden auf der Karte gezeichnet. Überschneiden sich zwei Gebiete, gehört ein Feld der näheren Stadt.
+3. **Ein Gebiet, das der Spieler Feld für Feld erweitert.**
+
+**Empfehlung: Option 2.**
+
+
+### E. Wachsen Städte?
+
+1. **Nein.** Jede Stadt ist gleich.
+2. **Ausbaustufen 1 bis 3.** Der Spieler bezahlt den Ausbau mit Rohstoffen. Eine höhere Stufe bringt mehr Ertrag, ein größeres Gebiet und eine stärkere Miliz. Keine Bevölkerung, keine Gebäude.
+3. **Wachstum durch Bevölkerung**, die von Nahrung abhängt. Näher an Civilization, aber mehr Verwaltung.
+
+**Empfehlung: Option 2.**
+
+
+### F. Gibt es Gebäude in Städten?
+
+1. **Keine.** Alles steckt in der Ausbaustufe.
+2. **Wenige feste Ausbauten** (zum Beispiel Sägewerk, Mine, Markt), je einmal baubar, die einen Ertrag erhöhen.
+3. **Ein freies Bausystem.**
+
+**Empfehlung: Option 1 in Phase 3.** Das Konzept will keine Verwaltungssimulation. Option 2 lässt sich später über den Entwicklungsbaum ergänzen.
+
+### G. Wie nimmt man eine Stadt ein? (schon entschieden, bitte bestätigen)
+
+1. **Eine Armee zieht auf das Stadtfeld.** Steht dort eine fremde Armee, kämpft sie. Ist die Stadt leer, kämpft eine Miliz. Wer gewinnt, besitzt die Stadt sofort.
+2. **Wie 1, aber die Einnahme dauert:** Die Armee muss eine volle Runde auf dem Stadtfeld stehen bleiben, wie bei Polytopia.
+
+**Empfehlung: Option 1.** Das Gefecht ist schon die Hürde.
+
+### H. Wann kämpft die Miliz? (schon entschieden, bitte bestätigen)
+
+1. **Nur wenn die Stadt leer ist** (Konzept-Entscheidung 8).
+2. **Immer:** Sie verstärkt auch eine Armee, die in der Stadt steht.
+
+**Empfehlung: Option 1.**
+
+
+### I. Wie stark ist die Miliz?
+
+1. **Immer gleich:** eine schwache Truppe Infanterie.
+2. **Nach Ausbaustufe:** eine Truppe je Stufe. Sie ist eine eigene Truppenart in den Daten, schwächer als Infanterie.
+3. **Nach Moral der Stadt** (Phase 4).
+
+**Empfehlung: Option 2.** Nach dem Gefecht ist die Miliz in der nächsten Runde wieder voll da.
+
+### J. Wie sieht ein Gefecht um eine Stadt aus?
+
+1. **Wie jedes andere,** auf dem Gelände des Feldes.
+2. **Mit Häusern:** Die Gefechtsumgebung bekommt in der Mitte Häuser als Hindernisse und Deckung. Das ist ein weiterer Erzeuger und eine Geländeart in den Daten.
+3. **Mit Mauern und Toren.** Das wäre eine neue Gefechtsmechanik.
+
+**Empfehlung: Option 2.**
+
+
+### K. Können Truppen in Städten aufgefüllt werden?
+
+1. **Nein.** Verluste bleiben für immer.
+2. **Ja, in eigenen Städten:** Eine Truppe, die eine ganze Runde in einer eigenen Stadt steht, bekommt ihre Figuren zurück. Das kostet Rohstoffe, anteilig zum Preis der Truppe.
+3. **Ja, überall im eigenen Gebiet,** langsam und kostenlos.
+
+**Empfehlung: Option 2.**
+
+
+### L. Sehen Städte?
+
+1. **Ja.** Eine Stadt deckt ihr Gebiet und ein Feld darüber hinaus dauerhaft auf (ADR 0007 hat das für Phase 3 vorgesehen).
+2. **Nein,** nur Armeen sehen.
+
+**Empfehlung: Option 1.**
+
+
+### M. Moral und Aufstände
+
+1. **Erst in Phase 4,** wie in der Roadmap. In Phase 3 hat eine Stadt keine Moral.
+2. **Schon jetzt eine einfache Fassung.**
+
+**Empfehlung: Option 1.** Die Konzeptpunkte 13 und 15 sind noch offen und brauchen dann ein eigenes ADR.
+
+## Folgen
+
+- `City` kommt in den `GameState` und in den Spielstand (Format ändert sich, vor dem ersten Release erlaubt).
+- Der Kartengenerator verteilt Städte nach dem Seed. Startpositionen werden zu Hauptstädten.
+- Neue Commands: Stadt ausbauen, Truppe auffüllen. Die Einnahme läuft über das vorhandene Gefecht.
+- Auf der Weltkarte: Stadt-Modelle (`CityVisualSet`, ADR 0006), Grenzen, ein Stadt-Dialog.

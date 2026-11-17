@@ -21,6 +21,13 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0015](0015-gefechts-simulation-und-auto-resolve.md) | Gefechts-Simulation und Auto-Resolve | Angenommen |
 | [0016](0016-truppen-und-faehigkeiten-als-bausteine.md) | Truppen und Fähigkeiten als Bausteine | Angenommen |
 | [0017](0017-eigenstaendige-figuren.md) | Eigenständige Figuren: Verhalten und Befehle | Angenommen |
+| [0018](0018-staedte.md) | Städte: Herkunft, Gebiet, Einnahme und Miliz | Vorgeschlagen |
+| [0019](0019-rohstoffe-und-wirtschaft.md) | Rohstoffe und Wirtschaft | Vorgeschlagen |
+| [0020](0020-produktion-und-armeen.md) | Produktion von Truppen und Zusammenstellen von Armeen | Vorgeschlagen |
+| [0021](0021-entwicklungsbaum.md) | Entwicklungsbaum | Vorgeschlagen |
+| [0022](0022-transport-ueber-wasser.md) | Transport von Armeen über Wasser | Vorgeschlagen |
+| [0023](0023-sieg-und-partie.md) | Sieg, Niederlage und Aufbau einer Partie | Vorgeschlagen |
+| [0024](0024-bot-v1.md) | Bot v1 für die Weltkarte | Vorgeschlagen |
 
 ## Vorlage
 
