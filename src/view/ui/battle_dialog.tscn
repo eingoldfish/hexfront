@@ -89,8 +89,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-disabled = true
-text = "Selbst spielen (folgt)"
+text = "Selbst spielen"
 
 [node name="ComputeButton" type="Button" parent="Center/Panel/Column/Buttons"]
 unique_name_in_owner = true

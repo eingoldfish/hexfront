@@ -41,6 +41,12 @@ func focus_on(point: Vector3) -> void:
 	_apply()
 
 
+## Sets the zoom directly: the orthographic height in world units, kept within the limits.
+func set_view_size(view_size: float) -> void:
+	size = clampf(view_size, min_view_size, _max_view_size)
+	_apply()
+
+
 func max_view_size() -> float:
 	return _max_view_size
 

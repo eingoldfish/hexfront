@@ -357,7 +357,7 @@ func test_figure_attacks_only_standing_in_range_and_with_a_target() -> void:
 	assert_eq(attack.use(shooter, battle), 0, "no target")
 	shooter.target_id = victim.id
 	assert_eq(attack.use(shooter, battle), 0, "out of range")
-	shooter.position = victim.position + Vector2i(800, 0)
+	shooter.position = victim.position + Vector2i(500, 0)
 	shooter.still_steps = 0
 	assert_eq(attack.use(shooter, battle), 0, "still moving")
 	shooter.still_steps = 1
@@ -372,7 +372,7 @@ func test_single_shot_hits_one_figure_an_area_shot_everyone_near() -> void:
 		var battle: BattleSim = BattleSimFixture.sim([&"infantry"], [&"infantry"], null, true, true)
 		var shooter: BattleFigure = battle.living_of(ATTACKER)[0]
 		var victim: BattleFigure = battle.living_of(DEFENDER)[0]
-		shooter.position = victim.position + Vector2i(900, 0)
+		shooter.position = victim.position + Vector2i(500, 0)
 		shooter.target_id = victim.id
 		shooter.still_steps = 3
 		_attack(1000, blast).use(shooter, battle)
@@ -392,7 +392,7 @@ func test_shot_with_flight_time_lands_later() -> void:
 	var battle: BattleSim = BattleSimFixture.sim([&"infantry"], [&"infantry"], null, true, true)
 	var shooter: BattleFigure = battle.living_of(ATTACKER)[0]
 	var victim: BattleFigure = battle.living_of(DEFENDER)[0]
-	shooter.position = victim.position + Vector2i(900, 0)
+	shooter.position = victim.position + Vector2i(500, 0)
 	shooter.target_id = victim.id
 	shooter.still_steps = 3
 	_attack(1000, 0, 6).use(shooter, battle)

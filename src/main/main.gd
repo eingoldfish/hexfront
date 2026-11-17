@@ -7,6 +7,7 @@ extends Node
 @export var terrain_visuals: TerrainVisualSet
 @export var army_visuals: ArmyVisualSet
 @export var map_size: MapSizePreset
+@export var battle_scene: PackedScene
 
 ## How long the bots may think per frame. Their turns are spread over as many frames as they
 ## need, so the game keeps drawing (walking armies, camera) instead of freezing.
@@ -25,6 +26,8 @@ var _map_revealed: bool = false
 ## The bot army whose walk the player is watching; the bots wait until it has arrived, so
 ## their armies move one after another instead of all at once.
 var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
+## The battle being played, or null. While it is on, the world map is hidden and idle.
+var _battle_screen: BattleScreen
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _armies: ArmiesView = %Armies
@@ -58,6 +61,7 @@ func _ready() -> void:
 	_hud.build_road_pressed.connect(_on_build_road_pressed)
 	_interaction.selection_changed.connect(func(_army_id: int) -> void: _refresh_build_road())
 	session.command_applied.connect(_on_command_applied)
+	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
 	_battle_dialog.closed.connect(_on_battle_dialog_closed)
 	_hud.show_state(session.state, human_player_id)
@@ -68,7 +72,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# The bots wait while the player reads about a battle.
-	if _battle_dialog.is_open() or _armies.is_walking(_watched_walk_army_id):
+	if _battle_dialog.is_open() or _battle_screen != null or _armies.is_walking(_watched_walk_army_id):
 		return
 	_watched_walk_army_id = WorldInteraction.NO_ARMY
 	_run_bot_slice()
@@ -87,6 +91,35 @@ func _on_build_road_pressed() -> void:
 func _on_battle_compute_chosen() -> void:
 	if session.state.pending_battle != null:
 		session.submit(AutoResolve.resolve(session.state))
+
+
+## The human plays the open battle. The world map makes way for the battle screen, which
+## hands back the result as the same command a computed battle ends with (ADR 0002).
+func _on_battle_play_chosen() -> void:
+	if session.state.pending_battle == null or _battle_screen != null:
+		return
+	_battle_dialog.hide_for_battle()
+	_set_world_shown(false)
+	_battle_screen = battle_scene.instantiate()
+	add_child(_battle_screen)
+	_battle_screen.finished.connect(_on_battle_finished)
+	_battle_screen.start(session.state, human_player_id)
+
+
+func _on_battle_finished(command: BattleResolvedCommand) -> void:
+	_battle_screen.queue_free()
+	_battle_screen = null
+	_set_world_shown(true)
+	session.submit(command)
+
+
+## Shows or hides everything that belongs to the world map, and its input with it.
+func _set_world_shown(shown: bool) -> void:
+	for node: Node3D in [_world, _armies, _highlight, _fog]:
+		node.visible = shown
+	_hud.visible = shown
+	_camera.current = shown
+	_input.set_process_unhandled_input(shown)
 
 
 func _on_battle_dialog_closed() -> void:
