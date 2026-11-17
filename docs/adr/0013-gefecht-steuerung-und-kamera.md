@@ -1,7 +1,8 @@
 # ADR 0013 – Steuerung und Kamera im Gefecht
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -102,6 +103,20 @@ Für beide Optionen gilt: keine Drehung, die Kamera bleibt innerhalb der Umgebun
 3. **Minikarte.**
 
 **Empfehlung: Option 1 jetzt, Option 2 nach dem ersten Handy-Test,** falls Truppen verloren gehen.
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Gesten | Option 1: wie auf der Weltkarte. |
+| B. Antippen | Option 1: erst die Truppe, beim zweiten Antippen die einzelne Figur. Leiste unten mit Knöpfen je Truppe, je Truppenart, „Alle“ und „Auswahl aufheben“. |
+| C. Aufteilen | Option 1: nur über einzelne Figuren. Weiteres nach dem Handy-Test. |
+| D. Befehle | Option 2: Bewegen, Angreifen, Frei. |
+| E. Pause und Tempo | Option 2: in der Pause Kamera und Auswahl, keine Befehle. Tempo normal, 2-fach, 4-fach. |
+| F. Projektion | Option 1: orthografisch. Wird nach dem Handy-Test neu betrachtet. |
+| G. Übersicht | Option 1 jetzt, Pfeile am Rand nach dem ersten Handy-Test bei Bedarf. |
 
 ## Folgen
 

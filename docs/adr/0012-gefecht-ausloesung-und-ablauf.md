@@ -1,7 +1,8 @@
 # ADR 0012 – Gefecht auf der Weltkarte: Auslösung, Ablauf und Ergebnis
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -99,6 +100,19 @@ Mit Gefechten gibt es mehr solcher Fälle: Angriff begonnen, Gefecht entschieden
 
 **Empfehlung: Option 2.** Das ist ein Nachtrag zu ADR 0002 und war im ersten Prototyp schon so
 umgesetzt.
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Auslösung | Option 1: Ein Zug auf das Feld einer sichtbaren fremden Armee ist ein Angriff. |
+| B. Ungesehene Armee auf dem Weg | Option 1: Planen mit dem Wissen des Spielers, anhalten vor der ungesehenen Armee. Nachtrag zu ADR 0007. |
+| C. Ende | Option 2: Vernichtung oder Rückzug des Angreifers, kein Zeitlimit. |
+| D. Was einer Truppe bleibt | Option 1: nur die Zahl der überlebenden Figuren. |
+| E. Folgen auf der Weltkarte | wie vorgeschlagen |
+| F. Ereignisse | Option 2: `apply()` gibt Ereignisse zurück. Nachtrag zu ADR 0002. |
 
 ## Folgen
 

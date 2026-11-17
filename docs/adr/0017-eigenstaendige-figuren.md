@@ -1,7 +1,8 @@
 # ADR 0017 – Eigenständige Figuren: Verhalten und Befehle
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -59,7 +60,9 @@ Vorhandene Bausteine für Bedingungen wären zum Beispiel „Gegner mit Merkmal 
 | Angreifen | greift Figuren der angegebenen Truppe an und folgt ihnen | wenn die Truppe vernichtet ist, dann ist die Figur wieder frei |
 | Frei | handelt nur nach ihrem Verhalten | – |
 
-Zu Beginn sind alle Figuren frei. Ein gespieltes Gefecht beginnt pausiert (ADR 0014, Frage G).
+Ein gespieltes Gefecht beginnt pausiert (ADR 0014, Frage G). Zu Beginn halten die Figuren des
+Spielers ihren Platz, als hätten sie einen Bewegungsbefehl auf ihren Startpunkt. Sonst würden
+sie losstürmen, bevor der Spieler etwas befehlen kann. Die Figuren eines Bots sind sofort frei.
 
 ### C. Wie weit dürfen sich freie Figuren von ihrer Truppe entfernen?
 
@@ -91,6 +94,20 @@ Option 2 später ohne Umbau dazukommen. Wer Befehle gibt (Mensch oder Bot), ist 
 Vorschlag ohne Alternativen: Figuren entscheiden etwa zweimal
 pro Sekunde, zeitlich versetzt, damit das Gefecht auch mit vielen Figuren flüssig läuft. Der Wert steht in `data/`. Bewegung und Angriffe laufen in jedem
 Schritt. Ein Befehl des Spielers wirkt sofort, nicht erst bei der nächsten Entscheidung.
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Aufbau des Verhaltens | Option 2: Entscheidungsliste aus Bausteinen, als Daten. |
+| B. Bindung eines Befehls | Option 2: Der Befehl gibt das Ziel vor, die Figur regelt die Einzelheiten. |
+| C. Zusammenhalt | Option 2: lockerer Zusammenhalt als Regel im Verhalten. |
+| D. Anführer für den Gegner | Option 1: keiner im Prototyp. |
+| E. Wissen | Option 1: alles in der Umgebung. |
+| F. Entscheidungstakt | wie vorgeschlagen |
+| Beginn des Gefechts | **Zusatz:** Die Figuren des Spielers halten zu Beginn ihren Platz und wehren sich nur. Sie handeln erst nach einem Befehl oder nach „Frei“. Die Figuren eines Bots sind sofort frei. |
 
 ## Folgen
 

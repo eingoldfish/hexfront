@@ -1,7 +1,8 @@
 # ADR 0014 – Gefechtsumgebung: Größe, Richtlinien aus dem Kartenfeld, Kleinteile
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-17
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -163,6 +164,20 @@ Es gibt damit zwei Klassen:
 
 **Empfehlung: Option 1 für den Prototyp.** Option 3 ist eine eigene Mechanik und käme später
 per ADR. Damit nicht sofort alles losläuft, beginnt ein gespieltes Gefecht pausiert.
+
+## Entscheidung
+
+Philipp hat am 2026-11-17 alle Empfehlungen angenommen:
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Form | Option 1: Sechseck in der Ausrichtung der Weltkarte. |
+| B. Größe | Option 2: etwa 140 × 160 m als Startwert in `data/`. |
+| C. Richtlinien | Option 1: eigenes Feld und Nachbarfelder, wie in der Tabelle. |
+| D. Höhe | Hochflächen mit Wänden und Aufgängen. D1: zuerst Schrägen, danach Serpentinen. D2: eine Stufe. D3: Höhe wirkt nur auf die Bewegung, Bonus als Wert vorbereitet. D4: mindestens zwei Aufgänge. |
+| E. Bäume und Steine | Option 2: Hindernisse für die Bewegung, sonst ohne Wirkung. Gras und kleine Steine sind Zierde. |
+| F. Gleiche Umgebung | Option 1: je Feld immer dieselbe. |
+| G. Aufstellung | Option 1: Verteidiger um die Mitte, Angreifer an seiner Seite. **Zusatz:** Auf einem Hügelfeld beginnt der Verteidiger auf der Hochfläche. Der Erzeuger legt dafür eine Hochfläche in die Mitte. |
 
 ## Folgen
 

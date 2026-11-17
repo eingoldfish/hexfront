@@ -63,3 +63,10 @@ läuft über Frames, und Eingaben hängen vom Timing ab. Deshalb gilt:
 - `src/sim/` muss ohne geladene Szene testbar sein. Das prüft die CI.
 - Ein Determinismus-Test spielt eine Partie zweimal mit gleichem Seed und gleichen Commands ab. Danach vergleicht er die Spielstände.
 - Die Gefechtsansicht (`src/view/battle/`) darf den `GameState` nicht ändern. Sie liefert nur den `BattleResolvedCommand`.
+
+## Nachtrag 2026-11-17: Ereignisse und Auto-Resolve (ADR 0012, ADR 0015)
+
+Entscheidung von Philipp mit dem Neustart von Phase 2:
+
+- **Commands melden Ereignisse.** `apply()` gibt eine Liste von Ereignissen zurück, zum Beispiel `ArmyMoved`, `BattleStarted`, `BattleResolved`. `GameSession` reicht sie per Signal weiter. Ereignisse sind reine Daten, liegen in `src/sim/` und werden nicht gespeichert. Die Darstellung liest keine Laufzeitfelder von Commands mehr.
+- **Auto-Resolve rechnet, statt zu simulieren.** Der Satz „Den Schaden pro Treffer berechnet im Gefecht wie im Auto-Resolve dieselbe Formel“ in Abschnitt 1 gilt nicht mehr. Auto-Resolve ist eine einfache Rechnung mit Zufall aus der `GameRng`. Sie liest dieselben Einheitenwerte und Geländemodifikatoren aus `data/` wie das gespielte Gefecht (ADR 0015). Beide Wege enden weiter mit demselben `BattleResolvedCommand`.

@@ -54,4 +54,4 @@ Für den Neustart gilt, abweichend von der Roadmap:
 - **Figuren handeln einzeln:** Jede Figur einer Truppe bewegt sich einzeln und entscheidet selbst. Der Spieler kann Figuren, ganze Truppen oder alle Figuren einer Truppenart auf Gegner ansetzen oder an Orte schicken. Das Konzept beschreibt Truppen noch als Gruppen, die nur als Ganzes gesteuert werden.
 - **Auto-Resolve rechnet, statt zu simulieren:** eine einfache Rechnung aus Zahl, Stärken und Schwächen der Truppen mit etwas Zufall. Sie muss nicht dasselbe ergeben wie ein gespieltes Gefecht.
 
-Diese Punkte werden mit den ADRs 0012 bis 0017 festgehalten. Die ADRs sind vorgeschlagen und noch nicht angenommen.
+Diese Punkte werden mit den ADRs 0012 bis 0017 festgehalten. Philipp hat sie am 2026-11-17 angenommen.
