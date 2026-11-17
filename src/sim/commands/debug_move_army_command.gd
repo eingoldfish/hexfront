@@ -39,7 +39,7 @@ func get_type() -> StringName:
 
 
 func validate(state: GameState) -> bool:
-	if state.players.is_empty() or state.current_player().id != player_id:
+	if not Command.may_act(state, player_id):
 		return false
 	var army: Army = state.find_army(army_id)
 	if army == null or state.army_at(target) != null:

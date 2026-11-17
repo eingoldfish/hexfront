@@ -11,6 +11,22 @@ const DEFAULT_PATH: String = "res://data/rules/battle_rules.tres"
 @export var arena_width: int = 0
 @export var arena_height: int = 0
 
+@export_group("Arena from the world map tile")
+## Where the two sides line up, in percent of the arena width from the attacker's edge.
+@export var attacker_deploy_percent: int = 0
+@export var defender_deploy_percent: int = 0
+## Clumps of trees on a forest tile and on open ground ("a few places to take cover").
+@export var forest_clumps: int = 0
+@export var open_ground_clumps: int = 0
+@export var clump_radius_min: int = 0
+@export var clump_radius_max: int = 0
+## Hills on a hilly tile; they lie around the defender, who holds the high ground.
+@export var hill_count: int = 0
+@export var hill_radius: int = 0
+## A river on the edge the attacker crosses runs across the arena between the two sides.
+@export var river_width: int = 0
+@export var river_position_percent: int = 0
+
 @export_group("Fire")
 ## Shots at targets farther away than this share of the weapon's range are less accurate…
 @export var long_range_start_percent: int = 0

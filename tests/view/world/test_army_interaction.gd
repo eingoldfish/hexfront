@@ -203,3 +203,32 @@ func test_free_move_also_selects_and_moves_bot_armies() -> void:
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "a bot army cannot stay selected")
 	_interaction.on_hex_tapped(_theirs.hex)
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+
+
+func test_tapping_a_foreign_army_in_reach_attacks_it() -> void:
+	_theirs.hex = Vector2i(2, 0)
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_highlight.shown().get(_theirs.hex), _visuals.attack_color(), "marked as a target")
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_not_null(_session.state.pending_battle)
+	assert_eq(_session.state.pending_battle.defender_army_id, _theirs.id)
+	assert_eq(_mine.hex, Vector2i(1, 0))
+
+
+func test_foreign_armies_out_of_reach_are_neither_marked_nor_attacked() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_false(_highlight.shown().has(_theirs.hex))
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_null(_session.state.pending_battle)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "tapping elsewhere deselects")
+
+
+func test_a_destroyed_army_stops_walking() -> void:
+	var route: Array[Vector2i] = _submit_move(Vector2i(0, -2))
+	_armies_view.walk(_mine.id, route)
+	assert_true(_armies_view.is_walking(_mine.id))
+	_session.state.remove_army(_mine.id)
+	_armies_view.sync(_session.state)
+	assert_false(_armies_view.is_walking(_mine.id), "nobody waits for a figure that is gone")
+	assert_null(_armies_view.figure(_mine.id))
+	await wait_process_frames(2)
