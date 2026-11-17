@@ -98,3 +98,13 @@ vielen berechneten Gefechten und Philipps Handy-Tests eingestellt. Änderungen a
 - Die Abnahme „Auto-Resolve weicht kaum ab“ wird messbar: gespielte Gefechte gegen berechnete Gefechte derselben Aufstellung.
 - Rechenzeit: Drei Minuten Gefecht sind 1.800 Schritte mit höchstens acht Trupps. Das ist auch bei vielen Bot-Gefechten pro Runde unkritisch und wird gemessen.
 - Spätere Truppenarten (Panzer, Flugzeuge) brauchen neue Zielklassen in `effectiveness`, aber keine neue Formel.
+
+## Nachtrag 2026-11-17: Artillerie trifft vorrückende Infanterie
+
+Entscheidung von Philipp nach dem Abgleich auf echten Arenen:
+
+- Die Flugzeit einer Granate beträgt 1,0 statt 1,5 Sekunden. Infanterie im normalen Tempo kommt damit nicht mehr rechtzeitig aus dem Einschlag.
+- Die Schwäche „trifft bewegte Ziele schlecht“ aus der Rollentabelle gilt nur noch für Truppen, die schneller sind als Infanterie. Die übrigen Schwächen der Artillerie bleiben: Mindestabstand, langsame Salven, wehrlos im Nahbereich.
+- Grund: Ohne diese Änderung überrannten vier Infanterie-Trupps eine gemischte Armee in 85 % der berechneten Gefechte, weil die Artillerie gegen sie wirkungslos war.
+- Ebenfalls eingestellt: 60 statt 40 Lebenspunkte je Figur bei MG und Artillerie, 200 statt 150 % Wirkung der Artillerie gegen MG-Besatzungen.
+- Der Ablauf einer Salve ist unverändert. Geändert wurden nur Werte in `data/`.
