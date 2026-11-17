@@ -73,6 +73,16 @@ func _bot_armies(session: GameSession) -> Array[Army]:
 	return result
 
 
+## Lets an open battle be computed and confirms its result, as a player would.
+func _answer_battle_dialog(main: Node) -> void:
+	var dialog: BattleDialog = main.get_node("%BattleDialog")
+	if not dialog.is_open():
+		return
+	if (dialog.get_node("%ComputeButton") as Button).visible:
+		(dialog.get_node("%ComputeButton") as Button).pressed.emit()
+	(dialog.get_node("%ContinueButton") as Button).pressed.emit()
+
+
 ## Ends the human's turn and returns the most bot armies seen walking in the same frame.
 func _most_bot_armies_walking_at_once(main: Node, bot_armies: Array[Army]) -> int:
 	var session: GameSession = main.get("session")
@@ -83,6 +93,8 @@ func _most_bot_armies_walking_at_once(main: Node, bot_armies: Array[Army]) -> in
 	while session.state.current_player().is_bot and frames < 2000:
 		await get_tree().process_frame
 		frames += 1
+		# A bot next to the human's army may attack; the bots then wait for the player.
+		_answer_battle_dialog(main)
 		var walking: int = 0
 		for army: Army in bot_armies:
 			if armies.is_walking(army.id):
@@ -115,3 +127,79 @@ func test_bot_armies_out_of_sight_do_not_wait_for_each_other() -> void:
 	var session: GameSession = main.get("session")
 	var bot_armies: Array[Army] = _bot_armies(session)
 	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 2)
+
+
+# --- Battles on the world map (ADR 0012) ---
+
+
+## Puts the first bot's army on a free tile next to the human's army. Returns that army.
+func _bot_army_next_to_human(main: Node) -> Army:
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var theirs: Army = _bot_armies(session)[0]
+	for hex: Vector2i in HexMath.neighbors(mine.hex):
+		if session.submit(DebugMoveArmyCommand.create(human_id, theirs.id, hex)):
+			return theirs
+	fail_test("no free tile next to the human's start")
+	return theirs
+
+
+func test_human_attack_asks_computes_and_shows_the_result() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var dialog: BattleDialog = main.get_node("%BattleDialog")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var theirs: Army = _bot_army_next_to_human(main)
+	assert_false(dialog.is_open())
+
+	interaction.on_hex_tapped(mine.hex)
+	interaction.on_hex_tapped(theirs.hex)
+	assert_not_null(session.state.pending_battle, "tapping the marked army attacks")
+	assert_true(dialog.is_open(), "the player is asked how to fight")
+	assert_true((dialog.get_node("%ComputeButton") as Button).visible)
+
+	(dialog.get_node("%ComputeButton") as Button).pressed.emit()
+	assert_null(session.state.pending_battle, "the battle was computed")
+	assert_true(dialog.is_open(), "now showing the result")
+	assert_true((dialog.get_node("%ContinueButton") as Button).visible)
+	assert_true(session.get_history().back() is BattleResolvedCommand)
+
+	(dialog.get_node("%ContinueButton") as Button).pressed.emit()
+	assert_false(dialog.is_open())
+	assert_eq(session.state.current_player().id, human_id, "still the human's turn")
+
+
+func test_bot_attack_stops_the_bots_until_the_human_has_decided() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var dialog: BattleDialog = main.get_node("%BattleDialog")
+	_bot_army_next_to_human(main)
+
+	session.submit(EndTurnCommand.create(human_id))
+	await wait_until(func() -> bool: return dialog.is_open(), MAX_BOT_SECONDS)
+	assert_true(dialog.is_open(), "the bot attacked and the player is asked")
+	assert_eq((dialog.get_node("%BattleTitle") as Label).text, "Du wirst angegriffen")
+	var orders: int = session.get_history().size()
+	await wait_process_frames(10)
+	assert_eq(session.get_history().size(), orders, "the bots wait for the decision")
+
+	(dialog.get_node("%ComputeButton") as Button).pressed.emit()
+	assert_null(session.state.pending_battle)
+	await wait_process_frames(10)
+	assert_eq(session.get_history().size(), orders + 1, "and they wait while the result is read")
+
+	(dialog.get_node("%ContinueButton") as Button).pressed.emit()
+	await wait_until(func() -> bool: return dialog.is_open() or not session.state.current_player().is_bot, MAX_BOT_SECONDS)
+	# The second bot may attack as well if the human's army survived next to it.
+	while dialog.is_open():
+		_answer_battle_dialog(main)
+		await wait_until(func() -> bool: return dialog.is_open() or not session.state.current_player().is_bot, MAX_BOT_SECONDS)
+	assert_false(session.state.current_player().is_bot, "the bots finished their turns")

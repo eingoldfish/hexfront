@@ -34,6 +34,7 @@ var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
 @onready var _input: WorldInput = %WorldInput
 @onready var _interaction: WorldInteraction = %WorldInteraction
 @onready var _hud: TurnHud = %TurnHud
+@onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
 
@@ -57,6 +58,8 @@ func _ready() -> void:
 	_hud.build_road_pressed.connect(_on_build_road_pressed)
 	_interaction.selection_changed.connect(func(_army_id: int) -> void: _refresh_build_road())
 	session.command_applied.connect(_on_command_applied)
+	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
+	_battle_dialog.closed.connect(_on_battle_dialog_closed)
 	_hud.show_state(session.state, human_player_id)
 	_connect_overlay()
 	# Only runs while bots are at work.
@@ -64,7 +67,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _armies.is_walking(_watched_walk_army_id):
+	# The bots wait while the player reads about a battle.
+	if _battle_dialog.is_open() or _armies.is_walking(_watched_walk_army_id):
 		return
 	_watched_walk_army_id = WorldInteraction.NO_ARMY
 	_run_bot_slice()
@@ -76,6 +80,17 @@ func _on_end_turn_pressed() -> void:
 
 func _on_build_road_pressed() -> void:
 	session.submit(BuildRoadCommand.create(human_player_id, _interaction.selected_army_id()))
+
+
+## The human lets the open battle be computed. It ends with the same command a played battle
+## will end with (ADR 0002).
+func _on_battle_compute_chosen() -> void:
+	if session.state.pending_battle != null:
+		session.submit(AutoResolve.resolve(session.state))
+
+
+func _on_battle_dialog_closed() -> void:
+	set_process(_bot_runner.has_work())
 
 
 func _on_command_applied(_command: Command, events: Array[GameEvent]) -> void:
@@ -99,6 +114,14 @@ func _show_event(event: GameEvent) -> void:
 			_watched_walk_army_id = moved.army_id
 	elif event is RoadBuiltEvent:
 		_roads_stale = true
+	elif event is BattleStartedEvent:
+		# Battles among bots are computed by the bot runner and not shown.
+		if session.state.pending_battle.involves_human(session.state):
+			_battle_dialog.show_choice(session.state, human_player_id)
+	elif event is BattleResolvedEvent:
+		var resolved: BattleResolvedEvent = event
+		if resolved.attacker_owner_id == human_player_id or resolved.defender_owner_id == human_player_id:
+			_battle_dialog.show_result(resolved, human_player_id)
 
 
 ## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early

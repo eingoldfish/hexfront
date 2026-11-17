@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://src/view/world/world_interaction.gd" id="11_interaction"]
 [ext_resource type="PackedScene" path="res://src/view/ui/turn_hud.tscn" id="12_hud"]
 [ext_resource type="Script" path="res://src/view/world/fog_view.gd" id="13_fog"]
+[ext_resource type="PackedScene" path="res://src/view/ui/battle_dialog.tscn" id="14_battle_dialog"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -67,6 +68,9 @@ script = ExtResource("11_interaction")
 layer = 10
 
 [node name="TurnHud" parent="Ui" instance=ExtResource("12_hud")]
+unique_name_in_owner = true
+
+[node name="BattleDialog" parent="Ui" instance=ExtResource("14_battle_dialog")]
 unique_name_in_owner = true
 
 [node name="DebugOverlay" parent="." instance=ExtResource("7_overlay")]

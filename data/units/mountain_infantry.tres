@@ -32,7 +32,7 @@ abilities = Array[ExtResource("3_ability")]([SubResource("attack")])
 [resource]
 script = ExtResource("1_type")
 id = &"mountain_infantry"
-display_name = "Mountain infantry"
+display_name = "Gebirgsinfanterie"
 movement_points = 4
 sight_radius = 2
 can_enter_mountains = true

@@ -32,7 +32,7 @@ abilities = Array[ExtResource("3_ability")]([SubResource("attack")])
 [resource]
 script = ExtResource("1_type")
 id = &"cavalry"
-display_name = "Cavalry"
+display_name = "Kavallerie"
 movement_points = 4
 sight_radius = 2
 can_enter_mountains = false
