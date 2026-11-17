@@ -10,7 +10,7 @@ func _players() -> Array[PlayerState]:
 	return [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)] as Array[PlayerState]
 
 
-## The game's rules, but with an infantry that has FAST_POINTS movement points.
+## The game's rules, but with infantry only, and that has FAST_POINTS movement points.
 func _fast_infantry_rules() -> GameRules:
 	var rules: GameRules = GameRules.load_default()
 	var infantry: UnitType = rules.units.find(&"infantry").duplicate()
@@ -18,6 +18,9 @@ func _fast_infantry_rules() -> GameRules:
 	var catalog: UnitCatalog = UnitCatalog.new()
 	catalog.unit_types = [infantry] as Array[UnitType]
 	rules.units = catalog
+	# The starting army may only name troops of this smaller catalog.
+	rules.army = rules.army.duplicate()
+	rules.army.starting_units = [&"infantry", &"infantry"] as Array[StringName]
 	return rules
 
 
