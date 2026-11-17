@@ -10,13 +10,14 @@ func _players() -> Array[PlayerState]:
 	return [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)] as Array[PlayerState]
 
 
-## The game's rules, but with an infantry that has FAST_POINTS movement points.
+## The game's rules, but every troop has FAST_POINTS movement points.
 func _fast_infantry_rules() -> GameRules:
 	var rules: GameRules = GameRules.load_default()
-	var infantry: UnitType = rules.units.find(&"infantry").duplicate()
-	infantry.movement_points = FAST_POINTS
 	var catalog: UnitCatalog = UnitCatalog.new()
-	catalog.unit_types = [infantry] as Array[UnitType]
+	for unit_type: UnitType in rules.units.unit_types:
+		var copy: UnitType = unit_type.duplicate()
+		copy.movement_points = FAST_POINTS
+		catalog.unit_types.append(copy)
 	rules.units = catalog
 	return rules
 

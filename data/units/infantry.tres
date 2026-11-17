@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_1pwfk")
 id = &"infantry"
-display_name = "Infantry"
+display_name = "Infanterie"
 movement_points = 4
 sight_radius = 2
 target_class = &"foot"

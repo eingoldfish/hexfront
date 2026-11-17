@@ -20,6 +20,8 @@ var rules: BattleRules
 var arena: BattleArena
 var squads: Array[BattleSquad] = []
 var shells: Array[BattleShell] = []
+## What was fired and what landed in the last step, for the view. Cleared every step.
+var shots: Array[BattleShot] = []
 var steps_done: int = 0
 var _rng: GameRng
 var _next_squad_id: int = 1
@@ -115,6 +117,7 @@ func step() -> void:
 	if is_over():
 		return
 	steps_done += 1
+	shots.clear()
 	for squad: BattleSquad in squads:
 		if squad.is_alive():
 			_act(squad)
@@ -222,6 +225,7 @@ func _pick_target(squad: BattleSquad) -> BattleSquad:
 
 func _fire(squad: BattleSquad, target: BattleSquad) -> void:
 	squad.cooldown = squad.type.fire_interval
+	_note_shot(squad.id, squad.position, target.position, 0)
 	if squad.type.blast_radius > 0:
 		var shell: BattleShell = BattleShell.new()
 		shell.side = squad.side
@@ -259,12 +263,22 @@ func _fly_shells() -> void:
 ## The shell hits every enemy squad within its blast radius.
 func _explode(shell: BattleShell) -> void:
 	var radius: int = shell.type.blast_radius
+	_note_shot(BattleSquad.NO_TARGET, shell.impact_point, shell.impact_point, radius)
 	for squad: BattleSquad in squads:
 		if squad.side == shell.side or not squad.is_alive():
 			continue
 		if BattleMath.distance_squared(squad.position, shell.impact_point) <= radius * radius:
 			# No long-range penalty: the gunners aimed at the point, not at the squad.
 			_salvo(shell.type, shell.figures, squad, hit_chance(shell.type, squad.position, 0, 1))
+
+
+func _note_shot(shooter_id: int, from: Vector2i, to: Vector2i, blast_radius: int) -> void:
+	var shot: BattleShot = BattleShot.new()
+	shot.shooter_id = shooter_id
+	shot.from = from
+	shot.to = to
+	shot.blast_radius = blast_radius
+	shots.append(shot)
 
 
 func _has_living(side: int) -> bool:
