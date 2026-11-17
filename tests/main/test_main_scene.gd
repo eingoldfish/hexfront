@@ -56,24 +56,29 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	assert_false(armies.figure(bot_army.id).visible)
 
 
-## With the whole map shown, every bot walk is watched: the next bot must wait for it.
-func test_watched_bot_armies_walk_one_after_another() -> void:
+## Starts the main scene with the debug view of the whole map on.
+func _revealed_main() -> Node:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(main)
 	await wait_process_frames(2)
-	var session: GameSession = main.get("session")
-	var human_id: int = main.get("human_player_id")
-	var armies: ArmiesView = main.get_node("%Armies")
 	(main.get_node("%DebugOverlay").get_node("%RevealMapButton") as Button).button_pressed = true
-	var bot_armies: Array[Army] = []
+	return main
+
+
+func _bot_armies(session: GameSession) -> Array[Army]:
+	var result: Array[Army] = []
 	for player: PlayerState in session.state.players:
 		if player.is_bot:
-			bot_armies.append_array(session.state.armies_of(player.id))
-	assert_eq(bot_armies.size(), 2)
+			result.append_array(session.state.armies_of(player.id))
+	return result
 
-	session.submit(EndTurnCommand.create(human_id))
+
+## Ends the human's turn and returns the most bot armies seen walking in the same frame.
+func _most_bot_armies_walking_at_once(main: Node, bot_armies: Array[Army]) -> int:
+	var session: GameSession = main.get("session")
+	var armies: ArmiesView = main.get_node("%Armies")
+	session.submit(EndTurnCommand.create(main.get("human_player_id")))
 	var most_at_once: int = 0
-	var walks_seen: Dictionary[int, bool] = {}
 	var frames: int = 0
 	while session.state.current_player().is_bot and frames < 2000:
 		await get_tree().process_frame
@@ -82,8 +87,31 @@ func test_watched_bot_armies_walk_one_after_another() -> void:
 		for army: Army in bot_armies:
 			if armies.is_walking(army.id):
 				walking += 1
-				walks_seen[army.id] = true
 		most_at_once = maxi(most_at_once, walking)
 	assert_false(session.state.current_player().is_bot, "bots finished")
-	assert_eq(walks_seen.size(), 2, "both bot armies moved")
-	assert_eq(most_at_once, 1, "never two bot armies walking at the same time")
+	return most_at_once
+
+
+func test_bot_armies_in_the_players_sight_walk_one_after_another() -> void:
+	var main: Node = await _revealed_main()
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var bot_armies: Array[Army] = _bot_armies(session)
+	assert_eq(bot_armies.size(), 2)
+	# Put both bot armies next to the human's army, inside its sight.
+	var placed: int = 0
+	for hex: Vector2i in HexMath.within(mine.hex, 2):
+		if placed < bot_armies.size() and session.submit(DebugMoveArmyCommand.create(human_id, bot_armies[placed].id, hex)):
+			placed += 1
+	assert_eq(placed, 2, "start positions have room around them")
+	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 1)
+
+
+## The debug view shows far-away bots, but they are not in the player's sight, so nothing
+## waits for them: the bot turn plays out exactly as without the debug view.
+func test_bot_armies_out_of_sight_do_not_wait_for_each_other() -> void:
+	var main: Node = await _revealed_main()
+	var session: GameSession = main.get("session")
+	var bot_armies: Array[Army] = _bot_armies(session)
+	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 2)
