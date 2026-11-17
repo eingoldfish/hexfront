@@ -4,7 +4,9 @@
 [ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="2_pt4l4"]
 [ext_resource type="Resource" path="res://data/units/infantry.tres" id="3_wgato"]
 [ext_resource type="Resource" path="res://data/units/mountain_infantry.tres" id="4_dxv85"]
+[ext_resource type="Resource" path="res://data/units/machine_gun.tres" id="5_mgun1"]
+[ext_resource type="Resource" path="res://data/units/artillery.tres" id="6_arty1"]
 
 [resource]
 script = ExtResource("1_ameqo")
-unit_types = Array[ExtResource("2_pt4l4")]([ExtResource("3_wgato"), ExtResource("4_dxv85")])
+unit_types = Array[ExtResource("2_pt4l4")]([ExtResource("3_wgato"), ExtResource("4_dxv85"), ExtResource("5_mgun1"), ExtResource("6_arty1")])

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="1_arty1"]
+
+[resource]
+script = ExtResource("1_arty1")
+id = &"artillery"
+display_name = "Artillery"
+movement_points = 3
+sight_radius = 2
+target_class = &"gun"
+figures = 2
+hit_points_per_figure = 10
+battle_speed = 12
+range_min = 1200
+range_max = 5000
+fire_interval = 50
+accuracy_percent = 60
+damage = 12
+setup_time = 40
+blast_radius = 400
+effectiveness = Dictionary[StringName, int]({&"crew": 150})
