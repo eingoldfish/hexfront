@@ -174,3 +174,19 @@ func test_free_move_puts_the_selected_army_anywhere_it_could_stand() -> void:
 	_interaction.on_hex_tapped(_mine.hex)
 	_interaction.on_hex_tapped(Vector2i.ZERO)
 	assert_eq(_mine.hex, far, "normal rules again")
+
+
+func test_free_move_also_selects_and_moves_bot_armies() -> void:
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "not without the debug tool")
+	_interaction.set_free_move(true)
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_eq(_interaction.selected_army_id(), _theirs.id)
+	var next_to_me: Vector2i = Vector2i(1, 0)
+	_interaction.on_hex_tapped(next_to_me)
+	assert_eq(_theirs.hex, next_to_me)
+	assert_eq(_session.state.current_player().id, HUMAN, "still the human's turn")
+	_interaction.set_free_move(false)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY, "a bot army cannot stay selected")
+	_interaction.on_hex_tapped(_theirs.hex)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)

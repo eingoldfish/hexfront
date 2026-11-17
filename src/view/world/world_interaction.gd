@@ -16,7 +16,8 @@ var _highlight: HexHighlight
 var _visuals: ArmyVisualSet
 var _human_id: int = 0
 var _selected_id: int = NO_ARMY
-## Debug tool: a tap moves the selected army to any free tile it could stand on.
+## Debug tool: any army can be selected, also a bot's, and a tap moves it to any free tile
+## it could stand on.
 var _free_move: bool = false
 
 
@@ -29,6 +30,9 @@ func setup(session: GameSession, highlight: HexHighlight, visuals: ArmyVisualSet
 
 func set_free_move(enabled: bool) -> void:
 	_free_move = enabled
+	var selected: Army = _session.state.find_army(_selected_id)
+	if not enabled and selected != null and selected.owner_id != _human_id:
+		_select(NO_ARMY)
 
 
 func selected_army_id() -> int:
@@ -41,7 +45,7 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		return
 	var state: GameState = _session.state
 	var tapped: Army = state.army_at(hex)
-	if tapped != null and tapped.owner_id == _human_id:
+	if tapped != null and (tapped.owner_id == _human_id or _free_move):
 		_select(tapped.id)
 		return
 	var selected: Army = state.find_army(_selected_id)
@@ -51,7 +55,7 @@ func on_hex_tapped(hex: Vector2i) -> void:
 			_session.submit(jump)
 			refresh()
 			return
-	if selected != null and ArmyMovement.can_reach(state, selected, hex):
+	if selected != null and selected.owner_id == _human_id and ArmyMovement.can_reach(state, selected, hex):
 		_session.submit(MoveArmyCommand.create(_human_id, selected.id, hex))
 		refresh()
 		return
