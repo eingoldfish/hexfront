@@ -51,4 +51,6 @@ Für den Neustart gilt, abweichend von der Roadmap:
 - **Erweiterbarkeit:** Neue Truppen, auch mit neuen Funktionen, sollen sich später leicht hinzufügen lassen.
 - **Gefecht:** eine größere, prozedural erzeugte Umgebung nach Richtlinien aus dem Kartenfeld (zum Beispiel Fluss oder Wald auf einer Seite), dazu Kleinteile wie einzelne Bäume und Steine, ohne Höhenunterschiede. Die Ansicht ist schräg von oben in 3D, mit Wischen und Zoomen wie auf der Weltkarte.
 
-Diese Punkte werden mit den neuen ADRs zu Phase 2 festgehalten.
+- **Figuren handeln einzeln:** Jede Figur einer Truppe bewegt sich einzeln und entscheidet selbst. Der Spieler kann Figuren, ganze Truppen oder alle Figuren einer Truppenart auf Gegner ansetzen oder an Orte schicken. Das Konzept beschreibt Truppen noch als Gruppen, die nur als Ganzes gesteuert werden.
+
+Diese Punkte werden mit den ADRs 0012 bis 0017 festgehalten. Die ADRs sind vorgeschlagen und noch nicht angenommen.
