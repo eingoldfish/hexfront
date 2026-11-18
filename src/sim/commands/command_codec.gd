@@ -65,6 +65,21 @@ static func from_dict(data: Dictionary) -> Command:
 				return SetTrainingRepeatCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		MoveUnitsCommand.TYPE:
+			if MoveUnitsCommand.is_valid_payload(data):
+				return MoveUnitsCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
+		DisbandUnitsCommand.TYPE:
+			if DisbandUnitsCommand.is_valid_payload(data):
+				return DisbandUnitsCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
+		RefillArmyCommand.TYPE:
+			if RefillArmyCommand.is_valid_payload(data):
+				return RefillArmyCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 		BattleResolvedCommand.TYPE:
 			if BattleResolvedCommand.is_valid_payload(data):
 				return BattleResolvedCommand.from_dict(data)

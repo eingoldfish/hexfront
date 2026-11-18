@@ -4,6 +4,9 @@ extends Node
 ##
 ## Tap an own army to select it: the tiles it can reach light up, and foreign armies it can
 ## attack are marked in a different colour, so an attack never happens unnoticed (ADR 0012).
+## Own armies the selected one can join are marked too; tapping one merges the armies
+## (ADR 0020). With set_subset() only some troops of the army are on the move: the lit tiles
+## are theirs, and a tap splits them off or lets them change over to another army.
 ## Tap a lit tile to move there, a marked army or city to attack it. Tap anything else to deselect. The game only changes through commands submitted to
 ## the session (CLAUDE.md rules 2 and 3); reachability comes from ArmyMovement, the same rules
 ## the move command validates with, so a highlighted tile is always a legal move.
@@ -19,6 +22,8 @@ var _highlight: HexHighlight
 var _visuals: ArmyVisualSet
 var _human_id: int = 0
 var _selected_id: int = NO_ARMY
+## Indices of the troops of the selected army that are on the move; empty for all of them.
+var _subset: Array[int] = []
 ## The tile the player last asked about, marked while no army is selected.
 var _has_marked_tile: bool = false
 var _marked_tile: Vector2i = Vector2i.ZERO
@@ -45,12 +50,42 @@ func selected_army_id() -> int:
 	return _selected_id
 
 
+## Puts only these troops of the selected army on the move; an empty list means all again.
+func set_subset(indices: Array[int]) -> void:
+	_subset = indices.duplicate()
+	refresh()
+
+
+func subset() -> Array[int]:
+	return _subset.duplicate()
+
+
+## The troops a tap would move: the chosen ones, or the whole army.
+func _moving_indices(army: Army) -> Array[int]:
+	return _subset if not _subset.is_empty() else ArmySplit.all_indices(army)
+
+
 func on_hex_tapped(hex: Vector2i) -> void:
 	if not _is_human_turn():
 		_select(NO_ARMY)
 		return
 	var state: GameState = _session.state
 	var tapped: Army = state.army_at(hex)
+	var mover: Army = state.find_army(_selected_id)
+	if mover != null and mover.owner_id == _human_id and hex != mover.hex:
+		# Splitting off, changing over or merging: chosen troops go anywhere they can, the
+		# whole army only onto another own army (to a free tile it simply moves).
+		var parting: MoveUnitsCommand = MoveUnitsCommand.create(_human_id, mover.id, _moving_indices(mover), hex)
+		if parting.validate(state):
+			_subset.clear()
+			_session.submit(parting)
+			if state.find_army(_selected_id) == null:
+				_select(NO_ARMY)
+			refresh()
+			return
+	if not _subset.is_empty():
+		# A tap elsewhere ends the choice of troops and counts as an ordinary tap.
+		_subset.clear()
 	# A second tap on the selected army lets it go and asks about its tile instead: the city
 	# or the land it stands on.
 	if tapped != null and (tapped.owner_id == _human_id or _free_move) and tapped.id != _selected_id:
@@ -99,17 +134,29 @@ func refresh() -> void:
 			_highlight.clear()
 		return
 	var colored: Dictionary[Vector2i, Color] = {}
-	for hex: Vector2i in ArmyMovement.reachable(_session.state, selected):
-		colored[hex] = _visuals.reachable_color()
+	if not _subset.is_empty() and not ArmySplit.is_selection(selected, _subset):
+		# The army changed under the choice (a battle, a merger): the choice is void.
+		_subset.clear()
+	if not _subset.is_empty():
+		for hex: Vector2i in ArmySplit.reachable(_session.state, selected, _subset):
+			colored[hex] = _visuals.reachable_color()
+	else:
+		for hex: Vector2i in ArmyMovement.reachable(_session.state, selected):
+			colored[hex] = _visuals.reachable_color()
+		if selected.owner_id == _human_id:
+			for hex: Vector2i in ArmyMovement.attackable(_session.state, selected):
+				colored[hex] = _visuals.attack_color()
 	if selected.owner_id == _human_id:
-		for hex: Vector2i in ArmyMovement.attackable(_session.state, selected):
-			colored[hex] = _visuals.attack_color()
+		for hex: Vector2i in ArmySplit.joinable(_session.state, selected, _moving_indices(selected)):
+			colored[hex] = _visuals.join_color()
 	colored[selected.hex] = _visuals.selected_color()
 	_highlight.show_hexes(colored)
 
 
 func _select(army_id: int) -> void:
 	var changed: bool = army_id != _selected_id
+	if changed:
+		_subset.clear()
 	_selected_id = army_id
 	refresh()
 	if changed:

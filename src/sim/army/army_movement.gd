@@ -81,6 +81,18 @@ static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MoveP
 	return _plan_with(state, army, target, _step_cost(state, army, true, target))
 
 
+## How the army gets onto `target` this turn although something stands there, or null if it
+## cannot: the path ends on that tile, which must be reachable like any other tile if it
+## were free. Whether the army may end there is the caller's business (ArmySplit: joining an
+## own army).
+static func plan_onto(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	if army.movement_left <= 0 or target == army.hex:
+		return null
+	if not FogOfWar.is_explored(state, army.owner_id, target):
+		return null
+	return _plan_with(state, army, target, _step_cost(state, army, true, target))
+
+
 ## Every tile with a foreign army or city this army can attack this turn.
 static func attackable(state: GameState, army: Army) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

@@ -13,6 +13,7 @@ extends ArmyVisualSet
 @export var reachable_tint: Color = Color(1, 1, 1, 0.35)
 @export var selected_tint: Color = Color(1, 0.85, 0.2, 0.6)
 @export var attack_tint: Color = Color(0.95, 0.2, 0.15, 0.65)
+@export var join_tint: Color = Color(0.2, 0.75, 0.35, 0.65)
 
 var _army_mesh: Mesh
 var _highlight_mesh: Mesh
@@ -62,6 +63,10 @@ func selected_color() -> Color:
 
 func attack_color() -> Color:
 	return attack_tint
+
+
+func join_color() -> Color:
+	return join_tint
 
 
 ## Colours repeat if there are more players than colours, so nobody is ever left without one.
