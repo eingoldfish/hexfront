@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_fehvn")
 tiles_per_plate = 70
-land_percent = 50
+land_percent = 68
 ocean_border_rings = 2
 coastline_passes = 2
 coastline_flip_percent = 30
