@@ -69,3 +69,13 @@ Folgen für die Technik, die schon jetzt gelten:
 - Gefecht, Auto-Resolve, Auswahl-Knöpfe und Bots dürfen keine feste Zusammensetzung einer Armee annehmen.
 - Das Zusammenlegen und Aufteilen von Armeen und die Produktion in Städten brauchen eigene Commands und ein ADR in Phase 3 (Kosten, Grenzen, Bedienung).
 - Die gemischte Startarmee im Prototyp ist nur zum Testen da.
+
+## 2026-11-18: Schiffe kämpfen nur gegen Schiffe, Städte bekommen Befestigungen
+
+Entscheidungen von Philipp zu den offenen Punkten für Phase 3:
+
+- **Schiffe und Land kämpfen nicht miteinander.** Schiffe kämpfen nur gegen andere Schiffe auf dem Wasser. Sie greifen keine Truppen an Land an, und Truppen an Land greifen keine Schiffe an. Der Küstenbeschuss aus ADR 0011 (Phase 5) entfällt damit vorerst.
+- **Seegefechte werden vorerst berechnet.** Ein hineingezoomtes Seegefecht wie an Land kommt vielleicht später.
+- **Eine gelandete Armee sitzt fest,** bis sie wieder einen Hafen hat. Das ist gewollt.
+- **Städte lassen sich befestigen,** zum Beispiel mit einer Verteidigungsmauer. Die Einzelheiten des Stadtgefechts werden später festgelegt.
+- **Alle Spieler starten gleich.** Später vielleicht drei Zivilisationen zur Wahl, die schon anderes erforscht haben und mit anderen Truppen beginnen.
