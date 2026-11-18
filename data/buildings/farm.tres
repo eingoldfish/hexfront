@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"farm"
+display_name = "Feld"
+cost = Dictionary[StringName, int]({&"wood": 2})
+yield_per_turn = Dictionary[StringName, int]({&"food": 2})
+population = 1
+forest = 2
+allowed_climate_ids = Array[StringName]([&"grassland", &"plains"])
+allowed_relief_ids = Array[StringName]([&"flat"])
+visual_key = &"farm"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"mine"
+display_name = "Mine"
+cost = Dictionary[StringName, int]({&"wood": 4})
+yield_per_turn = Dictionary[StringName, int]({&"iron": 2})
+population = 1
+allowed_relief_ids = Array[StringName]([&"hills", &"mountains"])
+visual_key = &"mine"

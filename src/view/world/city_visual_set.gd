@@ -19,6 +19,11 @@ const NEUTRAL: int = -1
 @abstract func city_material(player_index: int) -> Material
 
 
+## What stands for a building on its tile, by the building's visual_key. Never null: an
+## unknown key gets a neutral placeholder.
+@abstract func building_mesh(building_key: StringName) -> Mesh
+
+
 ## One piece of border, lying along local X on a tile edge; tinted per instance.
 @abstract func border_mesh() -> Mesh
 

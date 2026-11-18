@@ -6,3 +6,8 @@
 script = ExtResource("1_city")
 player_colors = Array[Color]([Color(0.8392157, 0.27058825, 0.25490198, 1), Color(0.23137255, 0.43529412, 0.81960785, 1), Color(0.9490196, 0.7529412, 0.21568628, 1), Color(0.5568628, 0.26666668, 0.6784314, 1), Color(0.9019608, 0.49411765, 0.13333334, 1), Color(0.101960786, 0.7372549, 0.6117647, 1), Color(0.9254902, 0.9411765, 0.94509804, 1), Color(0.17254902, 0.24313726, 0.3137255, 1)])
 house_scale = 1.15
+field_keys = Array[StringName]([&"farm"])
+building_roof_colors = Dictionary[StringName, Color]({
+&"mine": Color(0.3, 0.3, 0.34, 1),
+&"sawmill": Color(0.45, 0.3, 0.16, 1)
+})

@@ -100,6 +100,7 @@ src/
     hex/
     map/           # Kartengenerierung
     city/          # Städte, Gebiet
+    economy/       # Rohstoffe, Bauten, Vorrat
     ai/            # Bot-Logik, nutzt nur Commands
   view/
     world/         # Weltkarte

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingCatalog" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_catalog.gd" id="1_s"]
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="2_t"]
+[ext_resource type="Resource" path="res://data/buildings/farm.tres" id="b_farm"]
+[ext_resource type="Resource" path="res://data/buildings/sawmill.tres" id="b_sawmill"]
+[ext_resource type="Resource" path="res://data/buildings/mine.tres" id="b_mine"]
+[ext_resource type="Resource" path="res://data/buildings/clearing.tres" id="b_clearing"]
+[ext_resource type="Resource" path="res://data/buildings/planting.tres" id="b_planting"]
+
+[resource]
+script = ExtResource("1_s")
+building_types = Array[ExtResource("2_t")]([ExtResource("b_farm"), ExtResource("b_sawmill"), ExtResource("b_mine"), ExtResource("b_clearing"), ExtResource("b_planting")])

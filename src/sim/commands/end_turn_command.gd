@@ -1,7 +1,8 @@
 class_name EndTurnCommand
 extends Command
 ## The current player finishes their move; play passes to the next player, whose armies get
-## their full movement points back. After the last player a new turn (round) begins.
+## their full movement points back and whose cities pay their income (ADR 0019). After the
+## last player a new turn (round) begins.
 
 const TYPE: StringName = &"end_turn"
 
@@ -32,6 +33,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(state.current_player().id):
 		army.movement_left = army.movement_points(catalog)
+	Economy.collect(state, state.current_player().id)
 	return [TurnStartedEvent.create(state.current_player().id, state.turn)]
 
 

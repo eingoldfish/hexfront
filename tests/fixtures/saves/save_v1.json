@@ -805,6 +805,26 @@
       }
     ],
     "next_city_id": 5,
+    "buildings": [
+      {
+        "hex": [
+          3,
+          0
+        ],
+        "id": "farm"
+      }
+    ],
+    "stockpiles": {
+      "1": {
+        "gold": 12,
+        "food": 7,
+        "wood": 4
+      },
+      "2": {
+        "gold": 10
+      },
+      "3": {}
+    },
     "pending_battle": null,
     "next_battle_number": 1,
     "explored": {

@@ -18,6 +18,8 @@ func before_each() -> void:
 		_state.map.set_climate(hex, &"grassland")
 	FogOfWar.reveal_all(_state, ME)
 	FogOfWar.reveal_all(_state, OTHER)
+	# Roads cost resources (ADR 0019); these tests are not about paying.
+	_state.stockpile_of(ME).add(_state.rules.economy.starting_stockpile)
 
 
 func _flat_cost() -> int:
@@ -107,3 +109,29 @@ func test_damaged_road_data_is_rejected() -> void:
 	assert_false(HexMap.is_valid_dict(data, _catalog))
 	data.erase("roads")
 	assert_false(HexMap.is_valid_dict(data, _catalog))
+
+
+func test_a_road_costs_resources() -> void:
+	var cost: Dictionary[StringName, int] = _state.rules.economy.road_cost_at(_state.map, Vector2i(2, 0))
+	assert_false(cost.is_empty(), "roads are not free")
+	var army: Army = _state.add_army(ME, Vector2i(2, 0), [&"infantry"] as Array[StringName])
+	var resource_id: StringName = cost.keys()[0]
+	var before: int = _state.stockpile_of(ME).amount(resource_id)
+	BuildRoadCommand.create(ME, army.id).apply(_state)
+	assert_eq(_state.stockpile_of(ME).amount(resource_id), before - cost[resource_id])
+
+
+func test_no_road_without_the_resources() -> void:
+	_state.stockpiles.erase(ME)
+	var army: Army = _state.add_army(ME, Vector2i(2, 0), [&"infantry"] as Array[StringName])
+	assert_false(BuildRoadCommand.create(ME, army.id).validate(_state))
+
+
+func test_a_road_at_a_river_costs_more() -> void:
+	_state.map.set_river(Vector2i(2, 0), Vector2i(3, 0), true)
+	var rules: EconomyRules = _state.rules.economy
+	var plain: Dictionary[StringName, int] = rules.road_cost_at(_state.map, Vector2i(-2, 0))
+	var bridge: Dictionary[StringName, int] = rules.road_cost_at(_state.map, Vector2i(2, 0))
+	var resource_id: StringName = rules.road_river_extra_cost.keys()[0]
+	assert_eq(bridge[resource_id], plain.get(resource_id, 0) + rules.road_river_extra_cost[resource_id])
+	assert_eq(rules.road_cost_at(_state.map, Vector2i(3, 0)), bridge, "both banks")

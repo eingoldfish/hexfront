@@ -65,7 +65,8 @@ func test_tapping_an_unreachable_tile_deselects_without_moving() -> void:
 	_interaction.on_hex_tapped(Vector2i(5, 0))
 	assert_eq(_mine.hex, Vector2i.ZERO)
 	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
-	assert_eq(_highlight.shown().size(), 0)
+	# The army's highlights are gone; only the tapped tile is marked, for the tile panel.
+	assert_eq(_highlight.shown().keys(), [Vector2i(5, 0)])
 
 
 func test_enemy_armies_cannot_be_selected() -> void:
@@ -263,3 +264,25 @@ func test_tapping_a_marked_empty_city_attacks_it() -> void:
 	assert_not_null(_session.state.pending_battle, "the tap opens the battle against the militia")
 	assert_eq(_session.state.pending_battle.hex, Vector2i(1, 0))
 	assert_eq(_mine.hex, Vector2i.ZERO)
+
+
+func test_a_tap_that_is_no_order_asks_about_the_tile() -> void:
+	watch_signals(_interaction)
+	_interaction.on_hex_tapped(Vector2i(4, -4))
+	assert_signal_emitted_with_parameters(_interaction, "tile_tapped", [Vector2i(4, -4)])
+	assert_eq(_highlight.shown(), {Vector2i(4, -4): _visuals.selected_color()} as Dictionary[Vector2i, Color])
+	_interaction.clear_marked_tile()
+	assert_eq(_highlight.shown().size(), 0)
+
+
+func test_selecting_an_army_takes_the_mark_off_the_tile() -> void:
+	_interaction.on_hex_tapped(Vector2i(4, -4))
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_false(_highlight.shown().has(Vector2i(4, -4)))
+
+
+func test_an_order_does_not_ask_about_the_tile() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	watch_signals(_interaction)
+	_interaction.on_hex_tapped(Vector2i(1, 0))
+	assert_signal_not_emitted(_interaction, "tile_tapped")

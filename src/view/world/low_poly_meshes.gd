@@ -90,6 +90,15 @@ static func town(
 	return st.commit()
 
 
+## Placeholder field: three flat strips across the tile, like furrows seen from above.
+static func field(hex_size: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for row: int in [-1, 0, 1]:
+		var width: float = hex_size * (1.1 if row == 0 else 0.8)
+		_add_box(st, Vector3(0, 0.02, row * 0.38 * hex_size), Vector3(width, 0.04, 0.22 * hex_size), color)
+	return st.commit()
+
+
 static func _add_house(
 	st: SurfaceTool, foot: Vector3, size: Vector3, roof_height: float, wall_color: Color, roof_color: Color
 ) -> void:

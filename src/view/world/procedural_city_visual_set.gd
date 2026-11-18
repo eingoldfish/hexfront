@@ -10,6 +10,11 @@ extends CityVisualSet
 @export var hex_size: float = 1.0
 @export var house_scale: float = 1.0
 @export var wall_color: Color = Color(0.93, 0.89, 0.8)
+## Colours of the placeholder buildings by visual_key; others are drawn as a plain hut.
+@export var field_keys: Array[StringName] = []
+@export var field_color: Color = Color(0.93, 0.8, 0.3)
+@export var building_roof_colors: Dictionary[StringName, Color] = {}
+@export var hut_roof_color: Color = Color(0.5, 0.42, 0.35)
 @export var border_width: float = 0.07
 @export var border_inset_share: float = 0.09
 @export var border_alpha: float = 0.9
@@ -23,6 +28,7 @@ const BORDER_LIFT: float = 0.03
 var _meshes: Dictionary[Vector2i, Mesh] = {}
 var _material: StandardMaterial3D
 var _border_mesh: Mesh
+var _building_meshes: Dictionary[StringName, Mesh] = {}
 
 
 func city_mesh(is_capital: bool, player_index: int) -> Mesh:
@@ -51,6 +57,23 @@ func city_material(_player_index: int) -> Material:
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 1.0
 	return _material
+
+
+## A field is a few flat strips, everything else a hut whose roof colour tells the kinds
+## apart. They stand in the front half of the tile, so an army in the middle hides little.
+func building_mesh(building_key: StringName) -> Mesh:
+	if not _building_meshes.has(building_key):
+		var mesh: ArrayMesh
+		if field_keys.has(building_key):
+			mesh = LowPolyMeshes.field(hex_size, field_color)
+		else:
+			var roof: Color = building_roof_colors.get(building_key, hut_roof_color)
+			mesh = LowPolyMeshes.town(
+				[Vector3(0, 0, 0.5 * hex_size)] as Array[Vector3], hex_size * house_scale * 1.3, wall_color, roof, false, Vector3.ZERO
+			)
+		mesh.surface_set_material(0, city_material(NEUTRAL))
+		_building_meshes[building_key] = mesh
+	return _building_meshes[building_key]
 
 
 func border_mesh() -> Mesh:
