@@ -188,3 +188,7 @@ So wirkt sie in der ersten Fassung (Startwerte, von mir gewählt):
 - Die Mauer schützt jeden, der die Stadt verteidigt, also nach einer Eroberung den neuen Besitzer.
 
 Offen für später: Mauern beschädigen oder mit Artillerie einreißen, Schießen von der Mauer herab, die Darstellung der Mauer auf der Weltkarte.
+
+## Nachtrag 2026-11-19: Die ersten zwei Ausbauten ohne Eisen
+
+Entscheidung von Philipp: Eisen ist am Anfang schwer zu bekommen. Die ersten zwei Ausbauten einer Stadt kosten deshalb nur Holz (5 und 10). Ab dem dritten Ausbau kommt Eisen dazu (16 Holz, 14 Eisen), danach wie gehabt je 6 Holz und 6 Eisen mehr.
