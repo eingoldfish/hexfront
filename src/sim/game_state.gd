@@ -312,7 +312,7 @@ static func _cities_are_valid(data: Dictionary, checked: GameRules) -> bool:
 			return false
 		if tiles.has(city.hex) or not player_ids.has(city.owner_id):
 			return false
-		if city.level > checked.city.max_level() or not _improvements_are_valid(city, checked.city):
+		if not _improvements_are_valid(city, checked.city):
 			return false
 		if HexMath.distance(HexMap.ORIGIN, city.hex) > map_radius:
 			return false
@@ -414,9 +414,11 @@ static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	return true
 
 
-## A city has known improvements, each once, and no more than its upgrades gave it.
+## A city has known improvements, each once. Chosen and still open ones together are no more
+## than its upgrades gave it, and no more than there are.
 static func _improvements_are_valid(city: City, rules: CityRules) -> bool:
-	if city.improvements.size() > city.level - City.FIRST_LEVEL:
+	var granted: int = city.improvements.size() + city.open_choices
+	if granted > city.level - City.FIRST_LEVEL or granted > rules.improvements.size():
 		return false
 	var seen: Dictionary[StringName, bool] = {}
 	for improvement_id: StringName in city.improvements:

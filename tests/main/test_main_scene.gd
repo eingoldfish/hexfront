@@ -283,3 +283,29 @@ func test_bots_wait_for_a_winner_advancing_after_a_battle() -> void:
 	assert_true(second_placed)
 	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 1)
 	assert_null(session.state.find_army(mine.id), "the scenario happened: the bot won")
+
+
+func test_upgrading_a_city_opens_the_choice_and_choosing_improves_it() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var city: City = session.state.cities_of(human_id)[0]
+	var step: CityLevelRule = session.state.rules.city.next_level(city)
+	session.state.stockpile_of(human_id).add(step.cost)
+	var grown: int = 0
+	for hex: Vector2i in Territory.tiles_of(session.state, city.id):
+		if hex != city.hex and grown < step.required_population:
+			session.state.buildings[hex] = session.state.rules.buildings.building_types[0].id
+			grown += 1
+	var dialog: ImprovementDialog = main.get_node("%ImprovementDialog")
+	var panel: TilePanel = main.get_node("%TilePanel")
+	assert_false(dialog.is_open())
+	panel.upgrade_chosen.emit(city.id)
+	assert_eq(city.level, 2)
+	assert_true(dialog.is_open(), "the choice follows the upgrade at once")
+	dialog.press_choice(0)
+	assert_eq(city.improvements.size(), 1)
+	assert_eq(city.open_choices, 0)
+	assert_false(dialog.is_open())

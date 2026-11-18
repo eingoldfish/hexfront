@@ -43,6 +43,7 @@ var _battle_screen: BattleScreen
 @onready var _hud: TurnHud = %TurnHud
 @onready var _resource_bar: ResourceBar = %ResourceBar
 @onready var _tile_panel: TilePanel = %TilePanel
+@onready var _improvement_dialog: ImprovementDialog = %ImprovementDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
@@ -71,6 +72,8 @@ func _ready() -> void:
 	_interaction.tile_tapped.connect(_on_tile_tapped)
 	_tile_panel.build_chosen.connect(_on_build_chosen)
 	_tile_panel.upgrade_chosen.connect(_on_upgrade_chosen)
+	_tile_panel.improvement_wanted.connect(_on_improvement_wanted)
+	_improvement_dialog.improvement_chosen.connect(_on_improvement_chosen)
 	session.command_applied.connect(_on_command_applied)
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
@@ -112,8 +115,18 @@ func _on_build_chosen(hex: Vector2i, building_id: StringName) -> void:
 	session.submit(BuildOnTileCommand.create(human_player_id, hex, building_id))
 
 
-func _on_upgrade_chosen(city_id: int, improvement_id: StringName) -> void:
-	session.submit(UpgradeCityCommand.create(human_player_id, city_id, improvement_id))
+func _on_upgrade_chosen(city_id: int) -> void:
+	session.submit(UpgradeCityCommand.create(human_player_id, city_id))
+
+
+func _on_improvement_wanted(city_id: int) -> void:
+	var city: City = session.state.find_city(city_id)
+	if city != null and city.owner_id == human_player_id:
+		_improvement_dialog.show_for(session.state, city)
+
+
+func _on_improvement_chosen(city_id: int, improvement_id: StringName) -> void:
+	session.submit(ChooseImprovementCommand.create(human_player_id, city_id, improvement_id))
 
 
 func _on_build_road_pressed() -> void:
@@ -153,6 +166,8 @@ func _set_world_shown(shown: bool) -> void:
 		node.visible = shown
 	for control: Control in [_hud, _resource_bar, _tile_panel]:
 		control.visible = shown
+	if not shown:
+		_improvement_dialog.close()
 	_camera.current = shown
 	_input.set_process_unhandled_input(shown)
 
@@ -186,6 +201,11 @@ func _show_event(event: GameEvent) -> void:
 		_roads_stale = true
 	elif event is BuildingBuiltEvent:
 		_forest_stale = _forest_stale or (event as BuildingBuiltEvent).forest_changed
+	elif event is CityUpgradedEvent:
+		# The human's upgrade is followed at once by the choice it earned.
+		var upgraded: CityUpgradedEvent = event
+		if upgraded.owner_id == human_player_id and upgraded.has_open_choice:
+			_on_improvement_wanted(upgraded.city_id)
 	elif event is BattleStartedEvent:
 		# Battles among bots are computed by the bot runner and not shown.
 		if session.state.pending_battle.involves_human(session.state):

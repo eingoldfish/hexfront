@@ -156,15 +156,13 @@ func _grow(buildings: int) -> void:
 		_state.buildings[tiles[i]] = &"farm"
 
 
-func test_an_own_city_offers_its_upgrade_with_every_improvement() -> void:
+func test_an_own_city_offers_one_upgrade_button() -> void:
 	_panel.show_tile(_state, ME, HOME)
-	assert_eq(_panel.offers().size(), _state.rules.city.improvements.size())
-	assert_eq(_panel.offers()[0]["text"], "Ausbau mit Markt · 5 Holz, 3 Eisen → +2 Gold")
-	assert_string_contains(_panel.offers()[3]["text"], "+1 Miliz")
-	assert_string_contains(_panel.offers()[4]["text"], "+1 Sicht")
+	assert_eq(_panel.offers().size(), 1)
+	assert_eq(_panel.offers()[0]["text"], "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl")
 
 
-func test_upgrades_wait_for_population_and_resources() -> void:
+func test_the_upgrade_waits_for_population_and_resources() -> void:
 	_state.stockpile_of(ME).add({&"iron": 20} as Dictionary[StringName, int])
 	_panel.show_tile(_state, ME, HOME)
 	assert_true(_panel.offers()[0]["disabled"], "too few inhabitants")
@@ -177,25 +175,83 @@ func test_upgrades_wait_for_population_and_resources() -> void:
 	assert_true(_panel.offers()[0]["disabled"], "cannot pay")
 
 
-func test_pressing_an_upgrade_asks_for_it() -> void:
+func test_pressing_the_upgrade_asks_for_it() -> void:
 	_panel.show_tile(_state, ME, HOME)
 	watch_signals(_panel)
-	_panel.press_offer(1)
-	assert_signal_emitted_with_parameters(_panel, "upgrade_chosen", [_state.city_at(HOME).id, &"granary"])
+	_panel.press_offer(0)
+	assert_signal_emitted_with_parameters(_panel, "upgrade_chosen", [_state.city_at(HOME).id])
 
 
-func test_an_upgraded_city_lists_its_improvements_and_offers_the_rest() -> void:
+func test_a_city_owed_an_improvement_offers_the_choice_first() -> void:
+	var city: City = _state.city_at(HOME)
+	city.level = 2
+	city.open_choices = 1
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.offers()[0]["text"], "Verbesserung wählen")
+	assert_string_contains(_panel.offers()[1]["text"], "Ausbauen")
+	watch_signals(_panel)
+	_panel.press_offer(0)
+	assert_signal_emitted_with_parameters(_panel, "improvement_wanted", [city.id])
+
+
+func test_an_upgraded_city_lists_its_improvements() -> void:
 	var city: City = _state.city_at(HOME)
 	city.level = 2
 	city.improvements.append(&"market")
 	_panel.show_tile(_state, ME, HOME)
 	assert_string_contains(_panel.title(), "Stufe 2")
 	assert_string_contains(_panel.title(), "Verbesserungen: Markt")
-	assert_eq(_panel.offers().size(), _state.rules.city.improvements.size() - 1)
-	assert_string_contains(_panel.offers()[0]["text"], "Kornspeicher")
+	assert_eq(_panel.offers().size(), 1)
 
 
-func test_a_city_at_the_highest_level_offers_no_upgrade() -> void:
-	_state.city_at(HOME).level = _state.rules.city.max_level()
+func test_a_city_with_every_improvement_upgrades_for_gold() -> void:
+	var city: City = _state.city_at(HOME)
+	for improvement: CityImprovement in _state.rules.city.improvements:
+		city.improvements.append(improvement.id)
+	city.level = City.FIRST_LEVEL + city.improvements.size()
 	_panel.show_tile(_state, ME, HOME)
-	assert_eq(_panel.offers().size(), 0)
+	assert_eq(_panel.offers().size(), 1, "there is always a next level")
+	assert_string_contains(_panel.offers()[0]["text"], "→ +2 Gold")
+
+
+# --- Choosing an improvement ---
+
+
+func _dialog() -> ImprovementDialog:
+	var dialog: ImprovementDialog = ImprovementDialog.new()
+	add_child_autofree(dialog)
+	return dialog
+
+
+func test_the_dialog_lists_every_improvement_the_city_can_still_get() -> void:
+	var city: City = _state.city_at(HOME)
+	city.level = 3
+	city.improvements.append(&"market")
+	city.open_choices = 1
+	var dialog: ImprovementDialog = _dialog()
+	assert_false(dialog.is_open())
+	dialog.show_for(_state, city)
+	assert_true(dialog.is_open())
+	assert_string_contains(dialog.title(), "Stufe 3")
+	assert_eq(dialog.choices(), [
+		"Kornspeicher · +2 Nahrung je Runde", "Werkstatt · +1 Holz, +1 Eisen je Runde",
+		"Kaserne · +1 Miliz", "Wachturm · +1 Sicht",
+	] as Array[String])
+
+
+func test_choosing_asks_for_the_improvement_and_closes() -> void:
+	var city: City = _state.city_at(HOME)
+	city.level = 2
+	city.open_choices = 1
+	var dialog: ImprovementDialog = _dialog()
+	dialog.show_for(_state, city)
+	watch_signals(dialog)
+	dialog.press_choice(1)
+	assert_signal_emitted_with_parameters(dialog, "improvement_chosen", [city.id, &"granary"])
+	assert_false(dialog.is_open())
+
+
+func test_the_dialog_stays_shut_for_a_city_that_is_owed_nothing() -> void:
+	var dialog: ImprovementDialog = _dialog()
+	dialog.show_for(_state, _state.city_at(HOME))
+	assert_false(dialog.is_open())

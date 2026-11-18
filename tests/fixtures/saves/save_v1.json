@@ -772,7 +772,8 @@
         "owner_id": 1,
         "is_capital": true,
         "level": 1,
-        "improvements": []
+        "improvements": [],
+        "open_choices": 0
       },
       {
         "id": 2,
@@ -783,7 +784,8 @@
         "owner_id": 2,
         "is_capital": true,
         "level": 1,
-        "improvements": []
+        "improvements": [],
+        "open_choices": 0
       },
       {
         "id": 3,
@@ -794,7 +796,8 @@
         "owner_id": 3,
         "is_capital": true,
         "level": 1,
-        "improvements": []
+        "improvements": [],
+        "open_choices": 0
       },
       {
         "id": 4,
@@ -805,7 +808,8 @@
         "owner_id": -1,
         "is_capital": false,
         "level": 1,
-        "improvements": []
+        "improvements": [],
+        "open_choices": 0
       }
     ],
     "next_city_id": 5,

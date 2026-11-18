@@ -45,6 +45,11 @@ static func from_dict(data: Dictionary) -> Command:
 				return UpgradeCityCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		ChooseImprovementCommand.TYPE:
+			if ChooseImprovementCommand.is_valid_payload(data):
+				return ChooseImprovementCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 		BattleResolvedCommand.TYPE:
 			if BattleResolvedCommand.is_valid_payload(data):
 				return BattleResolvedCommand.from_dict(data)

@@ -2,13 +2,15 @@ class_name TilePanel
 extends Control
 ## Bottom-left panel for the tile the player tapped: what stands there and, in the territory
 ## of an own city, what can be built there (ADR 0019). On an own city it offers the next
-## upgrade, one button per improvement to choose (ADR 0018). A button the player cannot pay
-## for is disabled.
+## upgrade and, if an improvement is still to be chosen, the way to that choice (ADR 0018).
+## A button the player cannot pay for is disabled.
 ##
 ## Emits a signal instead of changing the game; main turns it into a command.
 
 signal build_chosen(hex: Vector2i, building_id: StringName)
-signal upgrade_chosen(city_id: int, improvement_id: StringName)
+signal upgrade_chosen(city_id: int)
+## The player wants to choose the improvement a city is still owed.
+signal improvement_wanted(city_id: int)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -59,16 +61,15 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 		)
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id == player_id:
+		if city.open_choices > 0:
+			_add_offer("Verbesserung wählen", is_own_turn, func() -> void: improvement_wanted.emit(city.id))
 		var step: CityLevelRule = state.rules.city.next_level(city)
-		var can_upgrade: bool = (
-			is_own_turn and step != null and stockpile.can_pay(step.cost)
-			and Economy.population(state, city) >= step.required_population
-		)
-		for improvement: CityImprovement in upgrade_choices(state, city):
-			_add_offer(
-				upgrade_text(improvement, step, state.rules.resources), can_upgrade,
-				func() -> void: upgrade_chosen.emit(city.id, improvement.id)
+		if step != null:
+			var can_upgrade: bool = (
+				is_own_turn and stockpile.can_pay(step.cost)
+				and Economy.population(state, city) >= step.required_population
 			)
+			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id))
 	_is_shown = title != "" or _buttons.get_child_count() > 0
 	_title.text = title
 	_title.visible = title != ""
@@ -117,28 +118,29 @@ func _add_offer(text: String, is_enabled: bool, on_pressed: Callable) -> void:
 	_buttons.add_child(button)
 
 
-## The improvements offered for the next upgrade of a city; none at the highest level.
-static func upgrade_choices(state: GameState, city: City) -> Array[CityImprovement]:
-	if state.rules.city.next_level(city) == null:
-		return [] as Array[CityImprovement]
-	return state.rules.city.open_improvements(city)
-
-
-## E.g. "Ausbau mit Markt · 5 Holz, 3 Eisen → +2 Gold".
-static func upgrade_text(improvement: CityImprovement, step: CityLevelRule, resources: ResourceCatalog) -> String:
-	var text: String = "Ausbau mit %s" % improvement.display_name
-	var cost: String = _amounts_text(step.cost, resources, "")
+## E.g. "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl".
+static func upgrade_text(rules: GameRules, city: City, step: CityLevelRule) -> String:
+	var text: String = "Ausbauen"
+	var cost: String = _amounts_text(step.cost, rules.resources, "")
 	if cost != "":
 		text += " · " + cost
+	if rules.city.next_upgrade_brings_choice(city):
+		return text + " → Verbesserung nach Wahl"
+	var gain: String = _amounts_text(rules.city.plain_upgrade_yield, rules.resources, "+")
+	return text if gain == "" else "%s → %s" % [text, gain]
+
+
+## E.g. "Markt · +2 Gold je Runde", "Kaserne · +1 Miliz".
+static func improvement_text(improvement: CityImprovement, resources: ResourceCatalog) -> String:
 	var effects: PackedStringArray = []
 	var gain: String = _amounts_text(improvement.yield_per_turn, resources, "+")
 	if gain != "":
-		effects.append(gain)
+		effects.append(gain + " je Runde")
 	if improvement.extra_militia_units > 0:
 		effects.append("+%d Miliz" % improvement.extra_militia_units)
 	if improvement.extra_sight > 0:
 		effects.append("+%d Sicht" % improvement.extra_sight)
-	return text if effects.is_empty() else "%s → %s" % [text, ", ".join(effects)]
+	return improvement.display_name if effects.is_empty() else "%s · %s" % [improvement.display_name, ", ".join(effects)]
 
 
 ## What the player may build on `hex`, whether they can pay for it or not.
