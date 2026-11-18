@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "d357eea0f009e4da5f381c3c14748dc46d25d6177b9374be4bd03d6099f89908"
+const PINNED_HASH: String = "363e4e156ad09262f359a3e0d56e7f8ef3ddde11dfcbfbf9e0b0c24215c78d3d"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -59,10 +59,13 @@ func test_generation_does_not_consume_the_match_rng() -> void:
 	assert_eq(used.next_u32(), GameRng.new(5).next_u32(), "map uses its own derived stream")
 
 
-func test_land_share_is_earth_like() -> void:
+## About half of the whole map is land (Philipp, 2026-11-19: more land than before), and
+## there is still enough sea for seafaring to matter. The range is wide on purpose: whole
+## plates become land, so single maps differ.
+func test_land_share_leaves_room_for_land_and_sea() -> void:
 	for m: int in _maps.size():
 		var land: int = _maps[m].all_hexes().filter(func(h: Vector2i) -> bool: return _is_land(_maps[m], h)).size()
-		assert_between(land * 100 / _maps[m].tile_count(), 30, 60, _label(m))
+		assert_between(land * 100 / _maps[m].tile_count(), 40, 72, _label(m))
 
 
 func test_world_ends_in_deep_ocean() -> void:
