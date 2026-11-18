@@ -20,7 +20,7 @@ static func visible_hexes(state: GameState, player_id: int) -> Dictionary[Vector
 	# A city sees its territory and a bit beyond (ADR 0018). The circle ignores that a
 	# neighbouring city may own part of it: a city still looks across its own border.
 	for city: City in state.cities_of(player_id):
-		for hex: Vector2i in HexMath.within(city.hex, state.rules.city.sight_radius(city.level)):
+		for hex: Vector2i in HexMath.within(city.hex, state.rules.city.sight_radius_of(city)):
 			if state.map.contains(hex):
 				result[hex] = true
 	return result

@@ -10,7 +10,7 @@ extends RefCounted
 ## The troops called up for this city.
 static func unit_type_ids(city: City, rules: CityRules) -> Array[StringName]:
 	var ids: Array[StringName] = []
-	for _i: int in maxi(city.level * rules.militia_units_per_level, 1):
+	for _i: int in rules.militia_units_of(city):
 		ids.append(rules.militia_unit_id)
 	return ids
 

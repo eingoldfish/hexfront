@@ -23,7 +23,9 @@ const _RAMP_DIRECTIONS: Array[Vector2i] = [
 ## The site of the tile `hex` in this match.
 static func for_tile(state: GameState, hex: Vector2i) -> BattleSite:
 	var profile: BattleSiteProfile = BattleSiteProfile.from_tile(state.map, hex)
-	profile.has_town = state.city_at(hex) != null
+	var city: City = state.city_at(hex)
+	profile.has_town = city != null
+	profile.has_wall = city != null and state.rules.city.has_wall(city)
 	return generate(profile, state.rules.battle_site, state.rng.derive("site:%d:%d" % [hex.x, hex.y]))
 
 
@@ -39,6 +41,7 @@ static func generate(profile: BattleSiteProfile, rules: BattleSiteRules, rng: Ga
 	_flood_shores(site, water_field)
 	_build_ramps(site, rng)
 	_build_town(site, rng)
+	_build_wall(site, rng)
 	_scatter_obstacles(site, rng)
 	return site
 
@@ -194,6 +197,61 @@ static func _build_town(site: BattleSite, rng: GameRng) -> void:
 				continue
 			_place_obstacle(site, kind_index, point)
 		y += spacing
+
+
+## The wall of a fortified city: a ring of wall pieces around the town with a few gates,
+## spread evenly and turned by a random angle. Pieces stand on dry ground only, so a river
+## or a shore breaks the wall, and they leave ramps and starting places free. A site without
+## a wall draws nothing here, so it stays exactly as it was.
+static func _build_wall(site: BattleSite, rng: GameRng) -> void:
+	var rules: BattleSiteRules = site.rules
+	var kind_index: int = rules.obstacle_index(rules.wall_obstacle_id)
+	if not site.profile.has_wall or kind_index < 0 or rules.wall_gate_count < 1 or rules.wall_piece_spacing_cm < 1:
+		return
+	var radius: int = rules.wall_radius_cm
+	# The ring is walked in steps of arc length; integer sines keep it the same everywhere.
+	var circumference: int = radius * 6283 / 1000
+	var pieces: int = maxi(circumference / rules.wall_piece_spacing_cm, 1)
+	var turn: int = rng.range_int(0, pieces - 1)
+	var gate_pieces: int = rules.wall_gate_width_cm * pieces / circumference + 1
+	var dry: Array[int] = [rules.terrain_index(rules.open_terrain_id), rules.terrain_index(rules.forest_terrain_id)]
+	for i: int in pieces:
+		# Gates sit at the start of each of `wall_gate_count` equal stretches of the ring.
+		if ((i + turn) % pieces) % (pieces / rules.wall_gate_count) < gate_pieces:
+			continue
+		var point: Vector2i = site.defender_center + _on_circle(radius, i, pieces)
+		var cell: Vector2i = site.cell_at(point)
+		if not site.is_inside(cell) or site.is_ramp(cell):
+			continue
+		if not dry.has(rules.terrains.find(site.terrain_at(cell))):
+			continue
+		if _is_in_deploy_zone(site, point, rules.obstacles[kind_index].radius_cm):
+			continue
+		_place_obstacle(site, kind_index, point)
+
+
+## Point `index` of `count` on a circle around the origin, in centimetres. Integer maths
+## (a rational approximation of sine and cosine), so every platform gets the same wall.
+static func _on_circle(radius: int, index: int, count: int) -> Vector2i:
+	# Angle in thousandths of a full turn.
+	var angle: int = index * 1000 / count
+	return Vector2i(radius * _cos_permille(angle) / 1000, radius * _cos_permille(angle + 750) / 1000)
+
+
+## Cosine of an angle given in thousandths of a full turn, times 1000 (Bhaskara's formula,
+## exact to about 0.2 %).
+static func _cos_permille(angle: int) -> int:
+	var a: int = posmod(angle, 1000)
+	# Fold into the half turn around zero where the formula holds, mirroring the sign.
+	var sign_factor: int = 1
+	if a > 250 and a < 750:
+		a = a - 500
+		sign_factor = -1
+	elif a >= 750:
+		a = a - 1000
+	# cos(x) ~ (pi^2 - 4x^2) / (pi^2 + x^2) with x in half turns of 500: pi -> 500.
+	var x2: int = a * a
+	return sign_factor * 1000 * (250000 - 4 * x2) / (250000 + x2)
 
 
 ## Single trees and rocks on open ground, at most one per square of a coarse grid and

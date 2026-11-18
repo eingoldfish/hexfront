@@ -24,6 +24,10 @@ static func resolve(state: GameState) -> BattleResolvedCommand:
 	var attacker_hp: Array[int] = _hit_points(attacker, units)
 	var defender_hp: Array[int] = _hit_points(defender, units)
 	var cover: int = defender_bonus_percent(state.map, battle.origin_hex, battle.hex)
+	# Whoever defends a city has its fortifications on their side (ADR 0018).
+	var city: City = state.city_at(battle.hex)
+	if city != null:
+		cover += state.rules.city.defense_bonus_percent_of(city)
 	var outcome: StringName = BattleOutcome.ATTACKER_RETREATED
 	for _round: int in rules.max_rounds:
 		var to_defender: Array[int] = _round_damage(attacker, attacker_hp, defender, defender_hp, units, rules, rng, cover)

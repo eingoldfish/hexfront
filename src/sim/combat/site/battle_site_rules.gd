@@ -69,6 +69,16 @@ const DEFAULT_PATH: String = "res://data/battle/site_rules.tres"
 @export var town_house_spacing_cm: int = 0
 @export_range(0, 100) var town_house_percent: int = 0
 
+@export_group("Town wall")
+## A walled city gets a ring of this obstacle kind around the town (ADR 0018) …
+@export var wall_obstacle_id: StringName = &""
+## … this far from the defender's start, one piece every `wall_piece_spacing_cm` …
+@export var wall_radius_cm: int = 0
+@export var wall_piece_spacing_cm: int = 0
+## … with this many gates of this width, spread evenly around the ring.
+@export var wall_gate_count: int = 0
+@export var wall_gate_width_cm: int = 0
+
 @export_group("Deployment")
 ## The attacker starts this far in from the edge they came over.
 @export var attacker_inset_cm: int = 1100
@@ -126,4 +136,11 @@ func problems() -> PackedStringArray:
 			found.append("no obstacle with id '%s' for town houses" % town_house_id)
 		if town_house_spacing_cm < cell_cm or town_radius_cm < 1:
 			found.append("town_house_spacing_cm and town_radius_cm must be set for town houses")
+	if wall_obstacle_id != &"":
+		if obstacle_index(wall_obstacle_id) < 0:
+			found.append("no obstacle with id '%s' for the town wall" % wall_obstacle_id)
+		if wall_gate_count < 1 or wall_gate_width_cm < 2 * cell_cm or wall_piece_spacing_cm < 1:
+			found.append("a town wall needs gates at least two cells wide and a piece spacing")
+		if wall_radius_cm <= deploy_clear_radius_cm:
+			found.append("the town wall must lie outside the defender's start")
 	return found

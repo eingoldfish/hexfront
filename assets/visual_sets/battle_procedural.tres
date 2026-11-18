@@ -25,6 +25,7 @@ terrain_drops = Dictionary[StringName, float]({
 wooded_terrains = Array[StringName]([&"forest"])
 tree_obstacles = Array[StringName]([&"tree"])
 house_obstacles = Array[StringName]([&"house"])
+wall_obstacles = Array[StringName]([&"wall"])
 figure_shapes = Dictionary[StringName, StringName]({
 &"artillery": &"gun",
 &"cavalry": &"rider",

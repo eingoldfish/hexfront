@@ -1,13 +1,41 @@
 [gd_resource type="Resource" script_class="CityRules" format=3]
 
 [ext_resource type="Script" path="res://src/sim/city/city_rules.gd" id="1_city"]
+[ext_resource type="Script" path="res://src/sim/city/city_level_rule.gd" id="2_level"]
+[ext_resource type="Script" path="res://src/sim/city/city_improvement.gd" id="3_improvement"]
+[ext_resource type="Resource" path="res://data/improvements/market.tres" id="i_market"]
+[ext_resource type="Resource" path="res://data/improvements/granary.tres" id="i_granary"]
+[ext_resource type="Resource" path="res://data/improvements/workshop.tres" id="i_workshop"]
+[ext_resource type="Resource" path="res://data/improvements/barracks.tres" id="i_barracks"]
+[ext_resource type="Resource" path="res://data/improvements/watchtower.tres" id="i_watchtower"]
+[ext_resource type="Resource" path="res://data/improvements/wall.tres" id="i_wall"]
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("2_level")
+required_population = 3
+cost = Dictionary[StringName, int]({&"wood": 5, &"iron": 3})
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("2_level")
+required_population = 6
+cost = Dictionary[StringName, int]({&"wood": 10, &"iron": 8})
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("2_level")
+required_population = 10
+cost = Dictionary[StringName, int]({&"wood": 16, &"iron": 14})
 
 [resource]
 script = ExtResource("1_city")
 land_tiles_per_city = 35
 min_city_distance = 4
 min_landmass_tiles = 8
-territory_radius_by_level = Array[int]([1, 1, 2])
+territory_radius_by_level = Array[int]([1, 1, 2, 2])
 sight_beyond_territory = 1
 militia_unit_id = &"militia"
 militia_units_per_level = 1
+militia_units_max = 4
+upgrades = Array[ExtResource("2_level")]([SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+further_upgrade_cost_step = Dictionary[StringName, int]({&"wood": 6, &"iron": 6})
+plain_upgrade_yield = Dictionary[StringName, int]({&"gold": 2})
+improvements = Array[ExtResource("3_improvement")]([ExtResource("i_market"), ExtResource("i_granary"), ExtResource("i_workshop"), ExtResource("i_barracks"), ExtResource("i_watchtower"), ExtResource("i_wall")])

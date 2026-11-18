@@ -26,6 +26,9 @@ extends BattleVisualSet
 @export var tree_obstacles: Array[StringName] = []
 ## Obstacle keys drawn as a house.
 @export var house_obstacles: Array[StringName] = []
+## Obstacle keys drawn as a piece of wall.
+@export var wall_obstacles: Array[StringName] = []
+@export var wall_stone_color: Color = Color(0.6, 0.58, 0.55)
 @export var house_wall_color: Color = Color(0.93, 0.89, 0.8)
 @export var house_roof_color: Color = Color(0.62, 0.33, 0.25)
 ## Figures of nobody: the militia of a neutral city.
@@ -89,6 +92,10 @@ func obstacle_mesh(obstacle_key: StringName) -> Mesh:
 			return _with_material(LowPolyMeshes.town(
 				[Vector3.ZERO] as Array[Vector3], 22.0, house_wall_color, house_roof_color, false, Vector3.ZERO
 			)))
+	if wall_obstacles.has(obstacle_key):
+		# A block taller than a figure; the pieces stand close enough to read as one wall.
+		return _cached(&"wall", func() -> Mesh:
+			return _with_material(LowPolyMeshes.box(Vector3(3.2, 4.5, 3.2), wall_stone_color, Vector3(0, 2.25, 0))))
 	return _cached(&"rock", func() -> Mesh:
 		return _with_material(LowPolyMeshes.cone(1.4, 1.3, 5, rock_color, rock_color, 1.0)))
 

@@ -1,12 +1,16 @@
 class_name TilePanel
 extends Control
 ## Bottom-left panel for the tile the player tapped: what stands there and, in the territory
-## of an own city, what can be built there (ADR 0019). One button per possible building; a
-## button the player cannot pay for is disabled.
+## of an own city, what can be built there (ADR 0019). On an own city it offers the next
+## upgrade and, if an improvement is still to be chosen, the way to that choice (ADR 0018).
+## A button the player cannot pay for is disabled.
 ##
 ## Emits a signal instead of changing the game; main turns it into a command.
 
 signal build_chosen(hex: Vector2i, building_id: StringName)
+signal upgrade_chosen(city_id: int)
+## The player wants to choose the improvement a city is still owed.
+signal improvement_wanted(city_id: int)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -49,15 +53,23 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	_clear_buttons()
 	var title: String = describe(state, player_id, hex)
 	var is_own_turn: bool = state.current_player().id == player_id
+	var stockpile: Stockpile = state.stockpile_of(player_id)
 	for type: BuildingType in buildable(state, player_id, hex):
-		var button: Button = Button.new()
-		button.text = offer_text(type, state.rules.resources)
-		button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
-		button.add_theme_font_size_override(&"font_size", 22)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = not is_own_turn or not state.stockpile_of(player_id).can_pay(type.cost)
-		button.pressed.connect(func() -> void: build_chosen.emit(_hex, type.id))
-		_buttons.add_child(button)
+		_add_offer(
+			offer_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
+			func() -> void: build_chosen.emit(_hex, type.id)
+		)
+	var city: City = state.city_at(hex)
+	if city != null and city.owner_id == player_id:
+		if city.open_choices > 0:
+			_add_offer("Verbesserung wählen", is_own_turn, func() -> void: improvement_wanted.emit(city.id))
+		var step: CityLevelRule = state.rules.city.next_level(city)
+		if step != null:
+			var can_upgrade: bool = (
+				is_own_turn and stockpile.can_pay(step.cost)
+				and Economy.population(state, city) >= step.required_population
+			)
+			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id))
 	_is_shown = title != "" or _buttons.get_child_count() > 0
 	_title.text = title
 	_title.visible = title != ""
@@ -95,6 +107,46 @@ func press_offer(index: int) -> void:
 	(_buttons.get_child(index) as Button).pressed.emit()
 
 
+func _add_offer(text: String, is_enabled: bool, on_pressed: Callable) -> void:
+	var button: Button = Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	button.add_theme_font_size_override(&"font_size", 22)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.disabled = not is_enabled
+	button.pressed.connect(on_pressed)
+	_buttons.add_child(button)
+
+
+## E.g. "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl".
+static func upgrade_text(rules: GameRules, city: City, step: CityLevelRule) -> String:
+	var text: String = "Ausbauen"
+	var cost: String = _amounts_text(step.cost, rules.resources, "")
+	if cost != "":
+		text += " · " + cost
+	if rules.city.next_upgrade_brings_choice(city):
+		return text + " → Verbesserung nach Wahl"
+	var gain: String = _amounts_text(rules.city.plain_upgrade_yield, rules.resources, "+")
+	return text if gain == "" else "%s → %s" % [text, gain]
+
+
+## E.g. "Markt · +2 Gold je Runde", "Kaserne · +1 Miliz".
+static func improvement_text(improvement: CityImprovement, resources: ResourceCatalog) -> String:
+	var effects: PackedStringArray = []
+	var gain: String = _amounts_text(improvement.yield_per_turn, resources, "+")
+	if gain != "":
+		effects.append(gain + " je Runde")
+	if improvement.extra_militia_units > 0:
+		effects.append("+%d Miliz" % improvement.extra_militia_units)
+	if improvement.extra_sight > 0:
+		effects.append("+%d Sicht" % improvement.extra_sight)
+	if improvement.has_wall:
+		effects.append("Mauer mit Toren im Gefecht")
+	if improvement.defense_bonus_percent > 0:
+		effects.append("+%d %% Schutz berechnet" % improvement.defense_bonus_percent)
+	return improvement.display_name if effects.is_empty() else "%s · %s" % [improvement.display_name, ", ".join(effects)]
+
+
 ## What the player may build on `hex`, whether they can pay for it or not.
 static func buildable(state: GameState, player_id: int, hex: Vector2i) -> Array[BuildingType]:
 	var result: Array[BuildingType] = []
@@ -118,9 +170,21 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 			"Stufe %d" % city.level,
 		]
 		# How many people live in a foreign city is not the player's to know.
-		if city.owner_id == player_id:
-			parts.append("Bevölkerung %d" % Economy.population(state, city))
-		return " · ".join(parts)
+		if city.owner_id != player_id:
+			return " · ".join(parts)
+		var inhabitants: int = Economy.population(state, city)
+		var step: CityLevelRule = state.rules.city.next_level(city)
+		if step != null and inhabitants < step.required_population:
+			parts.append("Bevölkerung %d von %d für den Ausbau" % [inhabitants, step.required_population])
+		else:
+			parts.append("Bevölkerung %d" % inhabitants)
+		var lines: PackedStringArray = [" · ".join(parts)]
+		var chosen: PackedStringArray = []
+		for improvement: CityImprovement in state.rules.city.improvements_of(city):
+			chosen.append(improvement.display_name)
+		if not chosen.is_empty():
+			lines.append("Verbesserungen: %s" % ", ".join(chosen))
+		return "\n".join(lines)
 	var building: BuildingType = state.building_at(hex)
 	if building != null:
 		var effect: String = _amounts_text(building.yield_per_turn, state.rules.resources, "+")

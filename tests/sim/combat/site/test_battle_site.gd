@@ -393,3 +393,84 @@ func test_the_site_of_a_city_tile_in_a_match_has_houses() -> void:
 	state.add_city(Vector2i(1, 0), BattleTestWorld.OTHER, false)
 	assert_gt(_houses(BattleSiteGenerator.for_tile(state, Vector2i(1, 0))).size(), 0)
 	assert_eq(_houses(BattleSiteGenerator.for_tile(state, Vector2i(2, 0))).size(), 0)
+
+
+# --- Town wall ---
+
+
+func _walled_profile(height: int = 0) -> BattleSiteProfile:
+	var profile: BattleSiteProfile = _town_profile(height)
+	profile.has_wall = true
+	return profile
+
+
+func _wall_pieces(site: BattleSite) -> Array[Vector2i]:
+	var wall: int = _rules.obstacle_index(_rules.wall_obstacle_id)
+	var points: Array[Vector2i] = []
+	for i: int in site.obstacle_kinds.size():
+		if site.obstacle_kinds[i] == wall:
+			points.append(Vector2i(site.obstacle_x[i], site.obstacle_y[i]))
+	return points
+
+
+func test_a_walled_city_gets_a_ring_around_the_town() -> void:
+	for seed_value: int in SEEDS:
+		var site: BattleSite = _site(_walled_profile(), seed_value)
+		var pieces: Array[Vector2i] = _wall_pieces(site)
+		assert_gt(pieces.size(), 40, "seed %d" % seed_value)
+		for point: Vector2i in pieces:
+			var distance: float = Vector2(point - site.defender_center).length()
+			assert_almost_eq(distance, float(_rules.wall_radius_cm), _rules.wall_radius_cm * 0.01)
+			var index: int = site.index_at(point)
+			assert_true(site.has_obstacle(site.cell_at(point)))
+			assert_true(site.blocks_sight_index(index), "nobody shoots through the wall")
+
+
+func test_the_town_stands_inside_the_wall() -> void:
+	var site: BattleSite = _site(_walled_profile(), 5)
+	for house: Vector2i in _houses(site):
+		assert_lt(Vector2(house - site.defender_center).length(), float(_rules.wall_radius_cm))
+
+
+func test_the_wall_has_gates_and_every_attacker_gets_in() -> void:
+	for seed_value: int in SEEDS:
+		for height: int in [0, 1]:
+			var site: BattleSite = _site(_walled_profile(height), seed_value)
+			var full_ring: int = _rules.wall_radius_cm * 6283 / 1000 / _rules.wall_piece_spacing_cm
+			assert_lt(_wall_pieces(site).size(), full_ring, "gates leave pieces out")
+			var reach: PackedByteArray = site.reachable_cells(site.cell_at(site.defender_center))
+			for center: Vector2i in site.attacker_centers:
+				assert_eq(reach[site.cell_index(site.cell_at(center))], 1, "seed %d height %d" % [seed_value, height])
+
+
+func test_the_wall_really_closes_the_ring_between_the_gates() -> void:
+	# Without gates nobody gets in: the pieces stand close enough to leave no gap.
+	var rules: BattleSiteRules = _rules.duplicate()
+	rules.wall_gate_width_cm = 0
+	rules.wall_gate_count = 1
+	rules.town_house_percent = 0
+	rules.obstacle_percent = 0
+	var site: BattleSite = BattleSiteGenerator.generate(_walled_profile(), rules, GameRng.new(3))
+	var reach: PackedByteArray = site.reachable_cells(site.cell_at(site.defender_center))
+	var outside: int = 0
+	for center: Vector2i in site.attacker_centers:
+		outside += reach[site.cell_index(site.cell_at(center))]
+	# One piece is always left out where the gate would begin; that is too narrow to pass
+	# only if the pieces overlap, which is what this test pins down.
+	assert_eq(outside, 0)
+
+
+func test_no_wall_without_the_improvement_and_nothing_else_changes() -> void:
+	var town: BattleSite = _site(_town_profile(), 3)
+	assert_eq(_wall_pieces(town).size(), 0)
+	var walled: BattleSite = _site(_walled_profile(), 3)
+	assert_eq(_houses(walled), _houses(town), "the wall does not move the houses")
+
+
+func test_a_walled_city_in_a_match_has_its_wall_on_the_site() -> void:
+	var state: GameState = BattleTestWorld.state()
+	var city: City = state.add_city(Vector2i(1, 0), BattleTestWorld.OTHER, false)
+	assert_eq(_wall_pieces(BattleSiteGenerator.for_tile(state, Vector2i(1, 0))).size(), 0)
+	city.level = 2
+	city.improvements.append(&"wall")
+	assert_gt(_wall_pieces(BattleSiteGenerator.for_tile(state, Vector2i(1, 0))).size(), 0)
