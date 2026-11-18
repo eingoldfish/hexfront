@@ -12,6 +12,8 @@ extends RefCounted
 const FLAG_INSIDE: int = 1
 const FLAG_RAMP: int = 2
 const FLAG_OBSTACLE: int = 4
+## An obstacle that hides what is behind it stands here.
+const FLAG_BLOCKS_SIGHT: int = 8
 
 ## Outward directions of the six sides, times 1000, in the order of HexMath.DIRECTIONS.
 const SIDE_NORMALS: Array[Vector2i] = [
@@ -177,6 +179,11 @@ func can_step_index(from: int, to: int) -> bool:
 
 func terrain_at_index(index: int) -> BattleTerrainType:
 	return rules.terrains[_terrain[index]]
+
+
+## True if the ground or an obstacle in this cell hides what is behind it.
+func blocks_sight_index(index: int) -> bool:
+	return _flags[index] & FLAG_BLOCKS_SIGHT != 0 or rules.terrains[_terrain[index]].blocks_sight
 
 
 ## 1 for every cell a figure can stand in. Built on first use; the generator's setters

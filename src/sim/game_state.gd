@@ -270,7 +270,8 @@ static func _explored_is_valid(data: Dictionary) -> bool:
 
 
 ## Every army must be well-formed, belong to a player, stand on the map, have its own tile
-## and an id below next_army_id.
+## and an id below next_army_id. A militia exists only as the defender of the open battle,
+## on the tile of a city of its owner, who may be nobody.
 static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	if not DictCheck.has_type(data, "armies", TYPE_ARRAY):
 		return false
@@ -284,17 +285,39 @@ static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	var map_radius: int = int((data["map"] as Dictionary)["radius"])
 	var ids: Dictionary[int, bool] = {}
 	var tiles: Dictionary[Vector2i, bool] = {}
+	var battle_data: Variant = data.get("pending_battle")
+	var defender_id: int = -1
+	if battle_data is Dictionary and PendingBattle.is_valid_dict(battle_data):
+		defender_id = int((battle_data as Dictionary)["defender_army_id"])
 	for army_data: Variant in data["armies"]:
 		if not army_data is Dictionary or not Army.is_valid_dict(army_data, catalog, max_units):
 			return false
 		var army: Army = Army.from_dict(army_data)
-		if ids.has(army.id) or tiles.has(army.hex) or not player_ids.has(army.owner_id):
+		if ids.has(army.id) or tiles.has(army.hex):
+			return false
+		if army.is_militia:
+			if army.id != defender_id or not _is_city_of(data, army.hex, army.owner_id):
+				return false
+		elif not player_ids.has(army.owner_id):
 			return false
 		if army.id >= int(data["next_army_id"]) or HexMath.distance(HexMap.ORIGIN, army.hex) > map_radius:
 			return false
 		ids[army.id] = true
 		tiles[army.hex] = true
 	return true
+
+
+## True if the save has a city of `owner_id` on `hex`. Tolerates broken city data, which
+## _cities_are_valid() rejects on its own.
+static func _is_city_of(data: Dictionary, hex: Vector2i, owner_id: int) -> bool:
+	if not DictCheck.has_type(data, "cities", TYPE_ARRAY):
+		return false
+	for city_data: Variant in data["cities"]:
+		if city_data is Dictionary and City.is_valid_dict(city_data):
+			var city: City = City.from_dict(city_data)
+			if city.hex == hex and city.owner_id == owner_id:
+				return true
+	return false
 
 
 ## Expects data that passed is_valid_dict() with the same rules.

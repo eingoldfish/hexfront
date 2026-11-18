@@ -59,6 +59,16 @@ const DEFAULT_PATH: String = "res://data/battle/site_rules.tres"
 ## … with this chance.
 @export_range(0, 100) var obstacle_percent: int = 30
 
+@export_group("Town")
+## A site on a city tile gets houses of this obstacle kind around the defender's start
+## (ADR 0018, question J) …
+@export var town_house_id: StringName = &""
+## … up to this far from it …
+@export var town_radius_cm: int = 0
+## … at most one per square of this size, with this chance.
+@export var town_house_spacing_cm: int = 0
+@export_range(0, 100) var town_house_percent: int = 0
+
 @export_group("Deployment")
 ## The attacker starts this far in from the edge they came over.
 @export var attacker_inset_cm: int = 1100
@@ -83,6 +93,14 @@ func apothem_cm() -> int:
 	return radius_cm * 866 / 1000
 
 
+## Index of an obstacle kind in `obstacles`, or -1.
+func obstacle_index(obstacle_id: StringName) -> int:
+	for i: int in obstacles.size():
+		if obstacles[i].id == obstacle_id:
+			return i
+	return -1
+
+
 ## What is wrong with the values, one line per problem; empty if sites can be generated.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = []
@@ -100,6 +118,12 @@ func problems() -> PackedStringArray:
 	if obstacle_spacing_cm < cell_cm:
 		found.append("obstacle_spacing_cm must be at least one cell")
 	for obstacle: BattleObstacleType in obstacles:
-		if obstacle == null or obstacle.radius_cm < 1 or obstacle.weight < 1:
-			found.append("an obstacle kind has no radius or weight")
+		# Weight 0 is fine: such a kind is only placed on purpose, never scattered.
+		if obstacle == null or obstacle.radius_cm < 1 or obstacle.weight < 0:
+			found.append("an obstacle kind has no radius or a negative weight")
+	if town_house_id != &"":
+		if obstacle_index(town_house_id) < 0:
+			found.append("no obstacle with id '%s' for town houses" % town_house_id)
+		if town_house_spacing_cm < cell_cm or town_radius_cm < 1:
+			found.append("town_house_spacing_cm and town_radius_cm must be set for town houses")
 	return found

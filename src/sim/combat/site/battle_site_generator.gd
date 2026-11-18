@@ -23,6 +23,7 @@ const _RAMP_DIRECTIONS: Array[Vector2i] = [
 ## The site of the tile `hex` in this match.
 static func for_tile(state: GameState, hex: Vector2i) -> BattleSite:
 	var profile: BattleSiteProfile = BattleSiteProfile.from_tile(state.map, hex)
+	profile.has_town = state.city_at(hex) != null
 	return generate(profile, state.rules.battle_site, state.rng.derive("site:%d:%d" % [hex.x, hex.y]))
 
 
@@ -37,6 +38,7 @@ static func generate(profile: BattleSiteProfile, rules: BattleSiteRules, rng: Ga
 	_run_rivers(site, water_field)
 	_flood_shores(site, water_field)
 	_build_ramps(site, rng)
+	_build_town(site, rng)
 	_scatter_obstacles(site, rng)
 	return site
 
@@ -159,6 +161,41 @@ static func _wall_distance(site: BattleSite, direction: Vector2i) -> int:
 	return distance
 
 
+## Houses of a city around the defender's start, at most one per square of a coarse grid and
+## shifted a little inside it, so streets stay open between them. They stand on open ground
+## only and leave the places where troops start and the ways up free. A site without a town
+## draws nothing here, so it stays exactly as it was.
+static func _build_town(site: BattleSite, rng: GameRng) -> void:
+	var rules: BattleSiteRules = site.rules
+	var kind_index: int = rules.obstacle_index(rules.town_house_id)
+	if not site.profile.has_town or kind_index < 0 or rules.town_house_spacing_cm <= 0:
+		return
+	var open: int = rules.terrain_index(rules.open_terrain_id)
+	var spacing: int = rules.town_house_spacing_cm
+	var reach: int = rules.town_radius_cm
+	var shift: int = maxi(spacing / 4, 1)
+	var y: int = -reach
+	while y <= reach:
+		var x: int = -reach
+		while x <= reach:
+			# The same draws for every square, used or not, keep the result stable.
+			var wanted: bool = rng.chance(rules.town_house_percent, 100)
+			var offset: Vector2i = Vector2i(x + rng.range_int(-shift, shift), y + rng.range_int(-shift, shift))
+			x += spacing
+			var point: Vector2i = site.defender_center + offset
+			var cell: Vector2i = site.cell_at(point)
+			if not wanted or offset.x * offset.x + offset.y * offset.y > reach * reach:
+				continue
+			if not site.is_inside(cell) or site.is_ramp(cell) or site.has_obstacle(cell):
+				continue
+			if rules.terrains[open] != site.terrain_at(cell):
+				continue
+			if _is_in_deploy_zone(site, point, rules.obstacles[kind_index].radius_cm):
+				continue
+			_place_obstacle(site, kind_index, point)
+		y += spacing
+
+
 ## Single trees and rocks on open ground, at most one per square of a coarse grid and
 ## shifted inside it, so they are spread without lining up. Places where troops start and
 ## ramps stay free.
@@ -220,7 +257,8 @@ static func _place_obstacle(site: BattleSite, kind_index: int, point: Vector2i) 
 	site.obstacle_kinds.append(kind_index)
 	site.obstacle_x.append(point.x)
 	site.obstacle_y.append(point.y)
-	var radius: int = site.rules.obstacles[kind_index].radius_cm
+	var kind: BattleObstacleType = site.rules.obstacles[kind_index]
+	var radius: int = kind.radius_cm
 	var own: Vector2i = site.cell_at(point)
 	var reach: int = radius / site.rules.cell_cm + 1
 	for row: int in range(own.y - reach, own.y + reach + 1):
@@ -231,6 +269,8 @@ static func _place_obstacle(site: BattleSite, kind_index: int, point: Vector2i) 
 			var offset: Vector2i = site.cell_center(cell) - point
 			if cell == own or offset.x * offset.x + offset.y * offset.y <= radius * radius:
 				site.add_flag(cell, BattleSite.FLAG_OBSTACLE)
+				if kind.blocks_sight:
+					site.add_flag(cell, BattleSite.FLAG_BLOCKS_SIGHT)
 
 
 ## Turns a field value 0..255 into a shift between -amount and +amount.

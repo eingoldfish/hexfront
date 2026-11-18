@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/army/unit_type.gd" id="1_type"]
+[ext_resource type="Script" path="res://src/sim/combat/unit_battle_profile.gd" id="2_profile"]
+[ext_resource type="Script" path="res://src/sim/combat/abilities/battle_ability.gd" id="3_ability"]
+[ext_resource type="Script" path="res://src/sim/combat/abilities/attack_ability.gd" id="4_attack"]
+[ext_resource type="Resource" path="res://data/battle/behaviors/line.tres" id="5_behavior"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4_attack")
+id = &"musket"
+visual_key = &"musket"
+range_min = 0
+range_max = 1200
+interval_steps = 40
+setup_steps = 0
+accuracy_percent = 35
+damage = 10
+effectiveness = Dictionary[StringName, int]({&"mounted": 130})
+needs_line_of_sight = true
+blast_radius = 0
+flight_steps = 0
+
+[sub_resource type="Resource" id="battle"]
+script = ExtResource("2_profile")
+figures = 6
+hit_points_per_figure = 30
+speed = 28
+radius = 40
+tags = Array[StringName]([&"foot"])
+abilities = Array[ExtResource("3_ability")]([SubResource("attack")])
+behavior = ExtResource("5_behavior")
+
+[resource]
+script = ExtResource("1_type")
+id = &"militia"
+display_name = "Miliz"
+movement_points = 4
+sight_radius = 2
+can_enter_mountains = false
+battle = SubResource("battle")

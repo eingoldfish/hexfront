@@ -9,6 +9,9 @@ extends Resource
 ## Lookups never fail: an unknown key gets a neutral placeholder, so a new troop or ability
 ## shows up as something even before it has its own look (ADR 0016).
 
+## Player index of somebody who is no player: the militia of a neutral city.
+const NEUTRAL: int = -1
+
 ## Material for the ground mesh, which carries its colours per vertex.
 @abstract func ground_material() -> Material
 
@@ -31,7 +34,8 @@ extends Resource
 ## The figure of a troop, standing on the origin and facing -Z.
 @abstract func figure_mesh(unit_type_id: StringName) -> Mesh
 
-## Tint for the figures of the player at `player_index` (order of GameState.players).
+## Tint for the figures of the player at `player_index` (order of GameState.players), or
+## NEUTRAL.
 @abstract func player_color(player_index: int) -> Color
 
 ## A flat marker under a selected figure, and its colour.

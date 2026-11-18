@@ -154,3 +154,36 @@ func test_each_army_attacks_at_most_once_per_turn() -> void:
 	first.apply(state)
 	BattleResolvedCommand.create(BOT, BattleOutcome.ATTACKER_RETREATED, [8, 8] as Array[int], [1] as Array[int]).apply(state)
 	assert_is(bot.next_command(state), EndTurnCommand, "the army has had its order this turn")
+
+
+func test_bot_takes_a_weak_city_within_reach() -> void:
+	var state: GameState = _open_map_state()
+	state.add_city(Vector2i(-5, 0), OTHER, false)
+	var command: Command = ExplorerBot.new(BOT).next_command(state)
+	assert_true(command is AttackArmyCommand)
+	assert_eq((command as AttackArmyCommand).target, Vector2i(-5, 0))
+	assert_true(command.validate(state))
+
+
+func test_bot_leaves_a_city_alone_whose_militia_outnumbers_it() -> void:
+	var state: GameState = _open_map_state()
+	var city: City = state.add_city(Vector2i(-5, 0), City.NO_OWNER, false)
+	city.level = 3
+	assert_false(ExplorerBot.new(BOT).next_command(state) is AttackArmyCommand)
+
+
+func test_bot_judges_a_city_by_the_garrison_it_sees() -> void:
+	var state: GameState = _open_map_state()
+	state.add_city(Vector2i(-5, 0), OTHER, false)
+	state.add_army(OTHER, Vector2i(-5, 0), [&"infantry", &"infantry"] as Array[StringName])
+	assert_false(ExplorerBot.new(BOT).next_command(state) is AttackArmyCommand)
+
+
+func test_bots_conquer_cities_on_a_real_map() -> void:
+	var session: GameSession = GameSession.start(77, [
+		PlayerState.create(1, "Bot A", true), PlayerState.create(2, "Bot B", true), PlayerState.create(3, "Bot C", true),
+	] as Array[PlayerState], 14)
+	var neutral_before: int = session.state.cities_of(City.NO_OWNER).size()
+	assert_eq(_play(session, ROUNDS), 0)
+	assert_lt(session.state.cities_of(City.NO_OWNER).size(), neutral_before, "somebody took a neutral city")
+	assert_eq(session.state.armies.filter(func(army: Army) -> bool: return army.is_militia).size(), 0)

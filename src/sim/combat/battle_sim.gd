@@ -253,7 +253,7 @@ func has_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
 		if distance_squared(point, from) <= edge_squared or distance_squared(point, to) <= edge_squared:
 			continue
 		var index: int = site.index_at(point)
-		if index >= 0 and site.terrain_at_index(index).blocks_sight:
+		if index >= 0 and site.blocks_sight_index(index):
 			return false
 	return true
 

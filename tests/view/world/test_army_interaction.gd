@@ -251,3 +251,15 @@ func test_taps_do_nothing_while_a_battle_is_open() -> void:
 	_interaction.on_hex_tapped(Vector2i(0, 1))
 	assert_eq(_session.get_history().size(), orders)
 	assert_eq(_mine.hex, Vector2i.ZERO)
+
+
+## Bug: tapping a marked city did nothing when no army stood in it, because the tap only
+## looked for an army on the tile.
+func test_tapping_a_marked_empty_city_attacks_it() -> void:
+	_session.state.add_city(Vector2i(1, 0), City.NO_OWNER, false)
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_highlight.shown()[Vector2i(1, 0)], _visuals.attack_color())
+	_interaction.on_hex_tapped(Vector2i(1, 0))
+	assert_not_null(_session.state.pending_battle, "the tap opens the battle against the militia")
+	assert_eq(_session.state.pending_battle.hex, Vector2i(1, 0))
+	assert_eq(_mine.hex, Vector2i.ZERO)

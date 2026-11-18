@@ -1,7 +1,8 @@
 class_name AttackArmyCommand
 extends Command
-## One of the current player's armies attacks a foreign army it can see by moving onto its
-## tile (ADR 0012, question A). The tile must be reachable by the normal movement rules.
+## One of the current player's armies attacks a foreign army it can see, or a foreign city,
+## by moving onto its tile (ADR 0012, question A; ADR 0018). The tile must be reachable by
+## the normal movement rules. A city without an army in it is defended by its militia.
 ##
 ## The attacker walks up to the tile next to the defender and the battle is left open in
 ## GameState.pending_battle. From then on only a BattleResolvedCommand is legal. The attack
@@ -68,6 +69,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	if walk.is_blocked:
 		events.append(MoveBlockedEvent.create(army, walk.blocked_hex))
 		return events
+	if defender == null:
+		defender = CityMilitia.call_up(state, state.city_at(target))
 	state.pending_battle = PendingBattle.create(army, defender, state.next_battle_number)
 	state.next_battle_number += 1
 	events.append(BattleStartedEvent.create(army, defender))

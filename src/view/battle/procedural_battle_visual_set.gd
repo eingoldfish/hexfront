@@ -24,6 +24,12 @@ extends BattleVisualSet
 @export var wooded_terrains: Array[StringName] = []
 ## Obstacle keys drawn as a tree; every other obstacle is a rock.
 @export var tree_obstacles: Array[StringName] = []
+## Obstacle keys drawn as a house.
+@export var house_obstacles: Array[StringName] = []
+@export var house_wall_color: Color = Color(0.93, 0.89, 0.8)
+@export var house_roof_color: Color = Color(0.62, 0.33, 0.25)
+## Figures of nobody: the militia of a neutral city.
+@export var neutral_color: Color = Color(0.72, 0.7, 0.66)
 
 @export_group("Figures")
 ## Which shape stands for which unit type: pawn, rider or gun. Unknown types are pawns.
@@ -77,6 +83,12 @@ func obstacle_mesh(obstacle_key: StringName) -> Mesh:
 	if tree_obstacles.has(obstacle_key):
 		return _cached(&"lone_tree", func() -> Mesh:
 			return _with_material(LowPolyMeshes.tree_group([Vector3.ZERO] as Array[Vector3], 10.0, crown_color.lightened(0.12), trunk_color)))
+	if house_obstacles.has(obstacle_key):
+		# About 4.5 m wide and 6 m to the ridge: clearly bigger than a figure.
+		return _cached(&"house", func() -> Mesh:
+			return _with_material(LowPolyMeshes.town(
+				[Vector3.ZERO] as Array[Vector3], 22.0, house_wall_color, house_roof_color, false, Vector3.ZERO
+			)))
 	return _cached(&"rock", func() -> Mesh:
 		return _with_material(LowPolyMeshes.cone(1.4, 1.3, 5, rock_color, rock_color, 1.0)))
 
@@ -93,6 +105,8 @@ func figure_mesh(unit_type_id: StringName) -> Mesh:
 
 
 func player_color(player_index: int) -> Color:
+	if player_index < 0:
+		return neutral_color
 	if player_colors.is_empty():
 		return Color.WHITE
 	return player_colors[player_index % player_colors.size()]

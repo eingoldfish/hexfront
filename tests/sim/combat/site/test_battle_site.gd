@@ -320,9 +320,76 @@ func test_obstacles_stand_on_open_ground_and_block_their_cell() -> void:
 		assert_between(site.obstacle_kinds[i], 0, _rules.obstacles.size() - 1)
 
 
-func test_both_kinds_of_obstacle_appear() -> void:
+## Kinds with weight 0 are only placed on purpose (houses of a town) and never scattered.
+func test_every_scattered_kind_of_obstacle_appears() -> void:
 	var kinds: Dictionary[int, bool] = {}
 	var site: BattleSite = _site(_profile(), 4)
 	for kind: int in site.obstacle_kinds:
 		kinds[kind] = true
-	assert_eq(kinds.size(), _rules.obstacles.size())
+		assert_gt(_rules.obstacles[kind].weight, 0)
+	var scattered: int = _rules.obstacles.filter(func(kind: BattleObstacleType) -> bool: return kind.weight > 0).size()
+	assert_eq(kinds.size(), scattered)
+
+
+# --- Town ---
+
+
+func _town_profile(height: int = 0) -> BattleSiteProfile:
+	var profile: BattleSiteProfile = _profile(false, height)
+	profile.has_town = true
+	return profile
+
+
+func _houses(site: BattleSite) -> Array[Vector2i]:
+	var house: int = _rules.obstacle_index(_rules.town_house_id)
+	var points: Array[Vector2i] = []
+	for i: int in site.obstacle_kinds.size():
+		if site.obstacle_kinds[i] == house:
+			points.append(Vector2i(site.obstacle_x[i], site.obstacle_y[i]))
+	return points
+
+
+func test_a_city_tile_gets_houses_around_the_defender() -> void:
+	for seed_value: int in SEEDS:
+		var site: BattleSite = _site(_town_profile(), seed_value)
+		var houses: Array[Vector2i] = _houses(site)
+		assert_gt(houses.size(), 8, "seed %d" % seed_value)
+		for point: Vector2i in houses:
+			var offset: Vector2i = point - site.defender_center
+			assert_lte(offset.length_squared(), _rules.town_radius_cm * _rules.town_radius_cm)
+			assert_true(site.has_obstacle(site.cell_at(point)))
+
+
+func test_a_tile_without_city_has_no_houses_and_stays_as_it_was() -> void:
+	var plain: BattleSite = _site(_profile(), 3)
+	assert_eq(_houses(plain).size(), 0)
+	# The town must not shift the random numbers of everything generated before it.
+	var town: BattleSite = _site(_town_profile(), 3)
+	for cell: Vector2i in _cells(plain):
+		assert_eq(town.terrain_at(cell).id, plain.terrain_at(cell).id)
+
+
+func test_houses_leave_the_starting_places_free_and_reachable() -> void:
+	for seed_value: int in SEEDS:
+		for height: int in [0, 1]:
+			var site: BattleSite = _site(_town_profile(height), seed_value)
+			var start: Vector2i = site.cell_at(site.defender_center)
+			assert_false(site.has_obstacle(start))
+			var reach: PackedByteArray = site.reachable_cells(start)
+			for center: Vector2i in site.attacker_centers:
+				assert_eq(reach[site.cell_index(site.cell_at(center))], 1, "seed %d height %d" % [seed_value, height])
+
+
+func test_houses_block_the_view_trees_do_not() -> void:
+	var site: BattleSite = _site(_town_profile(), 2)
+	var house: int = _rules.obstacle_index(_rules.town_house_id)
+	for i: int in site.obstacle_kinds.size():
+		var index: int = site.index_at(Vector2i(site.obstacle_x[i], site.obstacle_y[i]))
+		assert_eq(site.blocks_sight_index(index), site.obstacle_kinds[i] == house)
+
+
+func test_the_site_of_a_city_tile_in_a_match_has_houses() -> void:
+	var state: GameState = BattleTestWorld.state()
+	state.add_city(Vector2i(1, 0), BattleTestWorld.OTHER, false)
+	assert_gt(_houses(BattleSiteGenerator.for_tile(state, Vector2i(1, 0))).size(), 0)
+	assert_eq(_houses(BattleSiteGenerator.for_tile(state, Vector2i(2, 0))).size(), 0)

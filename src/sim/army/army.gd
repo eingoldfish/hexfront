@@ -9,6 +9,8 @@ var owner_id: int = 0
 var hex: Vector2i = Vector2i.ZERO
 var units: Array[Unit] = []
 var movement_left: int = 0
+## A city's militia, called up for one battle (CityMilitia). It may belong to nobody.
+var is_militia: bool = false
 
 
 ## An army of full-strength troops of the given types.
@@ -67,13 +69,15 @@ func to_dict() -> Dictionary:
 		"hex": [hex.x, hex.y],
 		"units": unit_dicts,
 		"movement_left": movement_left,
+		"is_militia": is_militia,
 	}
 
 
 static func is_valid_dict(data: Dictionary, catalog: UnitCatalog, max_units: int) -> bool:
 	if not (
 		DictCheck.has_int(data, "id", 0, DictCheck.MAX_SAFE_JSON_INT)
-		and DictCheck.has_int(data, "owner_id", 0, DictCheck.MAX_SAFE_JSON_INT)
+		and DictCheck.has_int(data, "owner_id", City.NO_OWNER, DictCheck.MAX_SAFE_JSON_INT)
+		and DictCheck.has_type(data, "is_militia", TYPE_BOOL)
 		and DictCheck.has_int_array(data, "hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS)
 		and DictCheck.has_int(data, "movement_left", 0, DictCheck.MAX_SAFE_JSON_INT)
 		and DictCheck.has_type(data, "units", TYPE_ARRAY)
@@ -93,6 +97,7 @@ static func from_dict(data: Dictionary) -> Army:
 	var position: Array = data["hex"]
 	army.hex = Vector2i(int(position[0]), int(position[1]))
 	army.movement_left = int(data["movement_left"])
+	army.is_militia = bool(data["is_militia"])
 	var unit_dicts: Array = data["units"]
 	for unit_data: Dictionary in unit_dicts:
 		army.units.append(Unit.from_dict(unit_data))
