@@ -1,9 +1,13 @@
 class_name ResourceBar
 extends Control
-## Top-right bar: what the player owns of every resource and what the next turn brings.
+## Top-right bar: what the player owns of every resource and what the next turn brings, and
+## below it the button to the tech tree, which also says what is being researched.
 ## Built from the resource catalog, so a new resource shows up without new code.
 
+signal research_pressed
+
 var _label: Label
+var _research_button: Button
 
 
 func _ready() -> void:
@@ -22,11 +26,35 @@ func _ready() -> void:
 	margin.add_child(panel)
 	_label = Label.new()
 	_label.add_theme_font_size_override(&"font_size", 22)
-	panel.add_child(_label)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 8)
+	panel.add_child(column)
+	column.add_child(_label)
+	_research_button = Button.new()
+	_research_button.custom_minimum_size = Vector2(0, 72)
+	_research_button.add_theme_font_size_override(&"font_size", 22)
+	_research_button.pressed.connect(func() -> void: research_pressed.emit())
+	column.add_child(_research_button)
 
 
 func show_state(state: GameState, player_id: int) -> void:
 	_label.text = build_text(state, player_id)
+	_research_button.text = research_text(state, player_id)
+
+
+func research_button_text() -> String:
+	return _research_button.text
+
+
+## E.g. "Forschung: Reiterei · noch 1 Runde", or "Forschung wählen" when nothing is running.
+static func research_text(state: GameState, player_id: int) -> String:
+	var research: PlayerResearch = state.research_of(player_id)
+	if not research.is_researching():
+		return "Forschung wählen" if not Research.available(state, player_id).is_empty() else "Forschung: alles erforscht"
+	var tech: TechType = state.rules.techs.find(research.current_id)
+	var turns: String = "1 Runde" if research.turns_left == 1 else "%d Runden" % research.turns_left
+	return "Forschung: %s · noch %s" % [tech.display_name if tech != null else String(research.current_id), turns]
 
 
 func text() -> String:

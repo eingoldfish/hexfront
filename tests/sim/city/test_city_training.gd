@@ -13,6 +13,8 @@ func before_each() -> void:
 	_state = BattleTestWorld.state()
 	_city = _state.add_city(HOME, ME, true)
 	_state.stockpile_of(ME).add({&"gold": 100, &"food": 100, &"wood": 100, &"iron": 100} as Dictionary[StringName, int])
+	# These tests are about training, not research: every troop is open.
+	BattleTestWorld.unlock_all_troops(_state, ME)
 
 
 func _train(type_id: StringName, repeat: bool = false, player_id: int = ME) -> TrainUnitCommand:

@@ -2,7 +2,7 @@ class_name EndTurnCommand
 extends Command
 ## The current player finishes their move; play passes to the next player, whose armies get
 ## their full movement points back, whose cities pay their income (ADR 0019) and whose
-## troops in training get a turn closer to being ready (ADR 0020). After the last player a
+## troops in training and research get a turn closer to being done (ADR 0020, ADR 0021). After the last player a
 ## new turn (round) begins.
 
 const TYPE: StringName = &"end_turn"
@@ -40,6 +40,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var events: Array[GameEvent] = [TurnStartedEvent.create(state.current_player().id, state.turn)]
 	# After the income, so a city that repeats its training can pay for the next troop.
 	events.append_array(CityTraining.advance(state, state.current_player().id))
+	events.append_array(Research.advance(state, state.current_player().id))
 	# A new army in a city sees from the start.
 	FogOfWar.reveal_visible(state, state.current_player().id)
 	return events

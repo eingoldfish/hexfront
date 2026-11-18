@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TechType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/tech/tech_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"general_staff"
+display_name = "Generalstab"
+branch = &"infantry"
+cost = Dictionary[StringName, int]({&"gold": 40})
+research_turns = 3
+requires = Array[StringName]([&"staff"])
+army_size_bonus = 2

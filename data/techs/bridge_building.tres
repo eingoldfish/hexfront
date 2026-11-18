@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TechType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/tech/tech_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"bridge_building"
+display_name = "Brückenbau"
+branch = &"mining"
+cost = Dictionary[StringName, int]({&"gold": 15})
+research_turns = 2
+requires = Array[StringName]([&"mining"])
+builds_bridges = true

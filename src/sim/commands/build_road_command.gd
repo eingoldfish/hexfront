@@ -36,12 +36,12 @@ func validate(state: GameState) -> bool:
 		return false
 	if state.map.get_climate(army.hex).is_water or state.map.has_road(army.hex):
 		return false
-	return state.stockpile_of(player_id).can_pay(state.rules.economy.road_cost_at(state.map, army.hex))
+	return state.stockpile_of(player_id).can_pay(Research.road_cost(state, player_id, army.hex))
 
 
 func apply(state: GameState) -> Array[GameEvent]:
 	var army: Army = state.find_army(army_id)
-	state.stockpile_of(player_id).pay(state.rules.economy.road_cost_at(state.map, army.hex))
+	state.stockpile_of(player_id).pay(Research.road_cost(state, player_id, army.hex))
 	state.map.set_road(army.hex, true)
 	army.movement_left = 0
 	return [RoadBuiltEvent.create(player_id, army.hex)]

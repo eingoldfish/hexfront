@@ -7,9 +7,9 @@ extends RefCounted
 
 
 ## The troops this player may order, in the order of the catalog.
-static func trainable_types(state: GameState, _player_id: int) -> Array[UnitType]:
-	# Until the tech tree unlocks troops (ADR 0021), everything trainable is open to all.
-	return state.rules.units.unit_types.filter(func(type: UnitType) -> bool: return type.is_trainable)
+static func trainable_types(state: GameState, player_id: int) -> Array[UnitType]:
+	return state.rules.units.unit_types.filter(func(type: UnitType) -> bool:
+		return type.is_trainable and Research.is_unit_unlocked(state, player_id, type.id))
 
 
 ## Moves the training of all cities of a player one turn on. The end-turn command calls this
@@ -37,7 +37,7 @@ static func _place(state: GameState, city: City) -> Army:
 	var army: Army = state.army_at(city.hex)
 	if army == null:
 		return state.add_army(city.owner_id, city.hex, [type.id] as Array[StringName])
-	if army.owner_id != city.owner_id or army.units.size() >= state.rules.army.max_units_per_army:
+	if army.owner_id != city.owner_id or army.units.size() >= Research.max_units_per_army(state, city.owner_id):
 		return null
 	army.units.append(Unit.create_full(type))
 	# A slower troop slows the army down at once.

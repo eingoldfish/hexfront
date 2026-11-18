@@ -80,6 +80,11 @@ static func from_dict(data: Dictionary) -> Command:
 				return RefillArmyCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		StartResearchCommand.TYPE:
+			if StartResearchCommand.is_valid_payload(data):
+				return StartResearchCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 		BattleResolvedCommand.TYPE:
 			if BattleResolvedCommand.is_valid_payload(data):
 				return BattleResolvedCommand.from_dict(data)

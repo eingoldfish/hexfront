@@ -124,3 +124,30 @@ Durch die Entscheidung kommt dazu:
 
 - Der Preis einer Technologie hängt von der Zahl der Städte ab. Die Formel und ihre Werte stehen in `data/rules/`.
 - Der Baum ist ein Graph mit Voraussetzungen, kein fester Satz von drei Zweigen. Der Bildschirm muss mit einem wachsenden Baum zurechtkommen.
+
+## Nachtrag 2026-11-19: Der Baum, wie er mit Schritt 6 ins Spiel kommt
+
+Umgesetzt sind neun Technologien in fünf der sechs Zweige. Alle Werte sind Startwerte in `data/techs/`.
+
+| Zweig | Technologie | Kostet | Dauer | Wirkung | Setzt voraus |
+| --- | --- | --- | --- | --- | --- |
+| Infanterie | Gebirgsjäger | 8 Gold | 1 Runde | Gebirgsinfanterie ausbilden | – |
+| Infanterie | Stabswesen | 20 Gold | 2 Runden | Armeen mit 6 Truppen | – |
+| Infanterie | Generalstab | 40 Gold | 3 Runden | Armeen mit 8 Truppen | Stabswesen |
+| Kavallerie | Reiterei | 10 Gold | 1 Runde | Kavallerie ausbilden | – |
+| Artillerie | Geschützguss | 25 Gold | 3 Runden | Artillerie ausbilden | Bergbau |
+| Anbau und Städte | Fruchtwechsel | 10 Gold | 1 Runde | jedes Feld +1 Nahrung | – |
+| Anbau und Städte | Forstwirtschaft | 10 Gold | 1 Runde | jedes Sägewerk +1 Holz | – |
+| Bergbau und Schmiede | Bergbau | 12 Gold | 2 Runden | jede Mine +1 Eisen | – |
+| Bergbau und Schmiede | Brückenbau | 15 Gold | 2 Runden | Wege am Fluss ohne Aufpreis | Bergbau |
+
+Jede weitere eigene Stadt macht Forschung 25 % teurer.
+
+Abweichungen von der Tabelle in der Entscheidung oben, mit Grund:
+
+- **Stadtrecht und Manufakturen entfallen.** Sie sollten den Ausbau der Städte auf Stufe 2 und 3 freischalten. Seit dem Nachtrag zu ADR 0018 wachsen Städte über ihre Bevölkerung und ohne Obergrenze; eine Sperre über den Baum würde dem widersprechen.
+- **Die Schmiede entfällt vorerst.** Sie hätte keine eigene Wirkung gehabt. Der Geschützguss setzt direkt den Bergbau voraus.
+- **Seefahrt** kommt mit dem Hafen und dem kleinen Schiff (ADR 0022). Der Zweig ist im Baum angelegt und noch leer.
+- **Brückenbau** nimmt den Aufpreis für Wege an Flüssen weg. „Wege über Flüsse“ wie in der Tabelle gibt es als eigene Regel nicht: Wege liegen auf Feldern, nicht auf Kanten.
+
+Offen und für später festgehalten: Bauten wie Sägewerk und Feld bekommen über den Baum mehrere Stufen, die man einzeln ausbaut (Philipps Idee vom 19.11.2026). Fruchtwechsel und Forstwirtschaft erhöhen vorerst den Ertrag aller Bauten einer Art auf einmal.

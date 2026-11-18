@@ -40,8 +40,9 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 			continue
 		var building: BuildingType = state.building_at(hex)
 		inhabitants += building.population
-		for resource_id: StringName in building.yield_per_turn:
-			total[resource_id] = total.get(resource_id, 0) + building.yield_per_turn[resource_id]
+		var yields: Dictionary[StringName, int] = Research.building_yield(state, player_id, building)
+		for resource_id: StringName in yields:
+			total[resource_id] = total.get(resource_id, 0) + yields[resource_id]
 	var tax: int = inhabitants * rules.tax_per_population
 	if tax > 0:
 		total[rules.tax_resource_id] = total.get(rules.tax_resource_id, 0) + tax
