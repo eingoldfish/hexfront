@@ -8,6 +8,8 @@ const NO_OWNER: int = -1
 const FIRST_LEVEL: int = 1
 ## Upper bound for saved levels; how many levels exist is content (CityRules).
 const MAX_LEVEL: int = 100
+## Upper bound for saved training times.
+const MAX_TRAINING_TURNS: int = 1000
 
 var id: int = 0
 var hex: Vector2i = Vector2i.ZERO
@@ -19,6 +21,12 @@ var level: int = FIRST_LEVEL
 var improvements: Array[StringName] = []
 ## Improvements the owner may still choose for upgrades already paid.
 var open_choices: int = 0
+## The troop being trained here (UnitType id), or empty if the city trains nothing.
+var training_unit_id: StringName = &""
+## Turns until it is ready. 0 with a troop set: ready, but there was no room for it yet.
+var training_turns_left: int = 0
+## Train the same troop again whenever one is done, as long as the owner can pay.
+var repeat_training: bool = false
 
 
 static func create(city_id: int, position: Vector2i, owner: int, capital: bool) -> City:
@@ -28,6 +36,16 @@ static func create(city_id: int, position: Vector2i, owner: int, capital: bool) 
 	city.owner_id = owner
 	city.is_capital = capital
 	return city
+
+
+func is_training() -> bool:
+	return training_unit_id != &""
+
+
+func clear_training() -> void:
+	training_unit_id = &""
+	training_turns_left = 0
+	repeat_training = false
 
 
 func is_neutral() -> bool:
@@ -43,6 +61,9 @@ func to_dict() -> Dictionary:
 		"level": level,
 		"improvements": improvements.map(func(id: StringName) -> String: return String(id)),
 		"open_choices": open_choices,
+		"training_unit_id": String(training_unit_id),
+		"training_turns_left": training_turns_left,
+		"repeat_training": repeat_training,
 	}
 
 
@@ -54,6 +75,9 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		and DictCheck.has_type(data, "is_capital", TYPE_BOOL)
 		and DictCheck.has_int(data, "level", FIRST_LEVEL, MAX_LEVEL)
 		and DictCheck.has_int(data, "open_choices", 0, MAX_LEVEL)
+		and DictCheck.has_type(data, "training_unit_id", TYPE_STRING)
+		and DictCheck.has_int(data, "training_turns_left", 0, MAX_TRAINING_TURNS)
+		and DictCheck.has_type(data, "repeat_training", TYPE_BOOL)
 		and DictCheck.has_type(data, "improvements", TYPE_ARRAY)
 		and (data["improvements"] as Array).all(func(id: Variant) -> bool: return id is String)
 	)
@@ -68,6 +92,9 @@ static func from_dict(data: Dictionary) -> City:
 	)
 	city.level = int(data["level"])
 	city.open_choices = int(data["open_choices"])
+	city.training_unit_id = StringName(String(data["training_unit_id"]))
+	city.training_turns_left = int(data["training_turns_left"])
+	city.repeat_training = bool(data["repeat_training"])
 	for improvement_id: String in data["improvements"]:
 		city.improvements.append(StringName(improvement_id))
 	return city

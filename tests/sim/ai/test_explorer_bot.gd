@@ -187,3 +187,34 @@ func test_bots_conquer_cities_on_a_real_map() -> void:
 	assert_eq(_play(session, ROUNDS), 0)
 	assert_lt(session.state.cities_of(City.NO_OWNER).size(), neutral_before, "somebody took a neutral city")
 	assert_eq(session.state.armies.filter(func(army: Army) -> bool: return army.is_militia).size(), 0)
+
+
+func test_bot_keeps_an_idle_city_training() -> void:
+	var state: GameState = _open_map_state()
+	var city: City = state.add_city(Vector2i(-6, 0), BOT, true)
+	state.stockpile_of(BOT).add(state.rules.economy.starting_stockpile)
+	var command: Command = ExplorerBot.new(BOT).next_command(state)
+	assert_true(command is TrainUnitCommand)
+	assert_true(command.validate(state))
+	assert_true((command as TrainUnitCommand).repeat)
+	command.apply(state)
+	assert_true(city.is_training())
+	assert_false(ExplorerBot.new(BOT).next_command(state) is TrainUnitCommand, "one order per city")
+
+
+func test_bot_without_resources_orders_nothing() -> void:
+	var state: GameState = _open_map_state()
+	state.add_city(Vector2i(-6, 0), BOT, true)
+	assert_false(ExplorerBot.new(BOT).next_command(state) is TrainUnitCommand)
+
+
+func test_bots_raise_troops_on_a_real_map() -> void:
+	var session: GameSession = GameSession.start(78, [
+		PlayerState.create(1, "Bot A", true), PlayerState.create(2, "Bot B", true),
+	] as Array[PlayerState], 14)
+	var units_before: int = 0
+	for army: Army in session.state.armies:
+		units_before += army.units.size()
+	assert_eq(_play(session, 8), 0)
+	var trained: bool = session.get_history().any(func(command: Command) -> bool: return command is TrainUnitCommand)
+	assert_true(trained)

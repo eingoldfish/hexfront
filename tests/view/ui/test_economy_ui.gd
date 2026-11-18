@@ -156,9 +156,14 @@ func _grow(buildings: int) -> void:
 		_state.buildings[tiles[i]] = &"farm"
 
 
+## How many of the offers are upgrades; a city also offers troops to train.
+func _upgrade_offers() -> int:
+	return _panel.offers().filter(func(offer: Dictionary) -> bool: return (offer["text"] as String).begins_with("Ausbauen")).size()
+
+
 func test_an_own_city_offers_one_upgrade_button() -> void:
 	_panel.show_tile(_state, ME, HOME)
-	assert_eq(_panel.offers().size(), 1)
+	assert_eq(_upgrade_offers(), 1)
 	assert_eq(_panel.offers()[0]["text"], "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl")
 
 
@@ -201,7 +206,7 @@ func test_an_upgraded_city_lists_its_improvements() -> void:
 	_panel.show_tile(_state, ME, HOME)
 	assert_string_contains(_panel.title(), "Stufe 2")
 	assert_string_contains(_panel.title(), "Verbesserungen: Markt")
-	assert_eq(_panel.offers().size(), 1)
+	assert_eq(_upgrade_offers(), 1)
 
 
 func test_a_city_with_every_improvement_upgrades_for_gold() -> void:
@@ -210,7 +215,7 @@ func test_a_city_with_every_improvement_upgrades_for_gold() -> void:
 		city.improvements.append(improvement.id)
 	city.level = City.FIRST_LEVEL + city.improvements.size()
 	_panel.show_tile(_state, ME, HOME)
-	assert_eq(_panel.offers().size(), 1, "there is always a next level")
+	assert_eq(_upgrade_offers(), 1, "there is always a next level")
 	assert_string_contains(_panel.offers()[0]["text"], "→ +2 Gold")
 
 
@@ -256,3 +261,67 @@ func test_the_dialog_stays_shut_for_a_city_that_is_owed_nothing() -> void:
 	var dialog: ImprovementDialog = _dialog()
 	dialog.show_for(_state, _state.city_at(HOME))
 	assert_false(dialog.is_open())
+
+
+# --- Training troops (ADR 0020) ---
+
+
+func _offer_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for offer: Dictionary in _panel.offers():
+		texts.append(offer["text"])
+	return texts
+
+
+func test_an_idle_city_offers_every_troop_it_can_train() -> void:
+	_state.stockpile_of(ME).add({&"food": 50, &"iron": 50} as Dictionary[StringName, int])
+	_panel.show_tile(_state, ME, HOME)
+	var texts: Array[String] = _offer_texts()
+	assert_has(texts, "Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde")
+	assert_has(texts, "Kavallerie ausbilden · 6 Gold, 8 Nahrung · 2 Runden")
+	assert_false(texts.any(func(text: String) -> bool: return text.begins_with("Miliz")))
+
+
+func test_troops_the_player_cannot_pay_are_disabled() -> void:
+	_panel.show_tile(_state, ME, HOME)
+	for offer: Dictionary in _panel.offers():
+		if (offer["text"] as String).begins_with("Infanterie"):
+			assert_true(offer["disabled"], "no food in the stockpile")
+
+
+func test_pressing_a_troop_asks_for_its_training() -> void:
+	_state.stockpile_of(ME).add({&"food": 50} as Dictionary[StringName, int])
+	_panel.show_tile(_state, ME, HOME)
+	watch_signals(_panel)
+	_panel.press_offer(_offer_texts().find("Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde"))
+	assert_signal_emitted_with_parameters(_panel, "train_chosen", [_state.city_at(HOME).id, &"infantry"])
+
+
+func test_a_training_city_says_so_and_offers_repeat_and_cancel() -> void:
+	var city: City = _state.city_at(HOME)
+	city.training_unit_id = &"cavalry"
+	city.training_turns_left = 2
+	_panel.show_tile(_state, ME, HOME)
+	assert_string_contains(_panel.title(), "Bildet aus: Kavallerie · noch 2 Runden")
+	var texts: Array[String] = _offer_texts()
+	assert_has(texts, "Wiederholen einschalten")
+	assert_has(texts, "Ausbildung abbrechen")
+	assert_false(texts.any(func(text: String) -> bool: return text.contains("ausbilden")), "one troop at a time")
+	watch_signals(_panel)
+	_panel.press_offer(texts.find("Wiederholen einschalten"))
+	assert_signal_emitted_with_parameters(_panel, "repeat_chosen", [city.id, true])
+	_panel.press_offer(texts.find("Ausbildung abbrechen"))
+	assert_signal_emitted_with_parameters(_panel, "training_cancelled", [city.id])
+
+
+func test_a_repeating_and_a_waiting_city_are_told_apart() -> void:
+	var city: City = _state.city_at(HOME)
+	city.training_unit_id = &"infantry"
+	city.training_turns_left = 1
+	city.repeat_training = true
+	assert_eq(TilePanel.training_text(city, _state.rules.units), "Bildet aus: Infanterie · noch 1 Runde · wiederholt")
+	_panel.show_tile(_state, ME, HOME)
+	assert_has(_offer_texts(), "Wiederholen ausschalten")
+	city.training_turns_left = 0
+	city.repeat_training = false
+	assert_eq(TilePanel.training_text(city, _state.rules.units), "Bildet aus: Infanterie · fertig, wartet auf Platz in der Stadt")

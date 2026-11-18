@@ -312,7 +312,7 @@ static func _cities_are_valid(data: Dictionary, checked: GameRules) -> bool:
 			return false
 		if tiles.has(city.hex) or not player_ids.has(city.owner_id):
 			return false
-		if not _improvements_are_valid(city, checked.city):
+		if not _improvements_are_valid(city, checked.city) or not _training_is_valid(city, checked.units):
 			return false
 		if HexMath.distance(HexMap.ORIGIN, city.hex) > map_radius:
 			return false
@@ -412,6 +412,14 @@ static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 		ids[army.id] = true
 		tiles[army.hex] = true
 	return true
+
+
+## A city trains nothing, or a troop that can be trained, for its owner.
+static func _training_is_valid(city: City, units: UnitCatalog) -> bool:
+	if not city.is_training():
+		return city.training_turns_left == 0 and not city.repeat_training
+	var type: UnitType = units.find(city.training_unit_id)
+	return type != null and type.is_trainable and not city.is_neutral()
 
 
 ## A city has known improvements, each once. Chosen and still open ones together are no more

@@ -38,4 +38,7 @@ display_name = "Gebirgsinfanterie"
 movement_points = 4
 sight_radius = 2
 can_enter_mountains = true
+is_trainable = true
+cost = Dictionary[StringName, int]({&"food": 5, &"gold": 6})
+training_turns = 2
 battle = SubResource("battle")
