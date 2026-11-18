@@ -54,7 +54,7 @@ func _ready() -> void:
 	head.add_child(done)
 	# The tree grows with the game; it scrolls instead of leaving the screen.
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(BUTTON_WIDTH * 3 + 270, 560)
+	scroll.custom_minimum_size = Vector2(BUTTON_WIDTH * 3 + 270, 500)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	column.add_child(scroll)
 	_rows = VBoxContainer.new()
