@@ -68,9 +68,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	# Onto an own army the troops walk up to the tile before it, like an attacker.
 	var way: MovePlan = planned if host == null else MovePlan.create(planned.path.slice(0, planned.path.size() - 1), planned.movement_left)
 	var walk: MovePlan = ArmyMovement.walk(state, part, way)
-	var sight: int = part.sight_radius(state.rules.units)
 	for hex: Vector2i in walk.path:
-		FogOfWar.reveal_around(state, player_id, hex, sight)
+		FogOfWar.reveal_around(state, player_id, hex, FogOfWar.army_sight_radius(state, part, hex))
 	var events: Array[GameEvent] = []
 	if walk.is_blocked:
 		events.append(MoveBlockedEvent.create(army, walk.blocked_hex))

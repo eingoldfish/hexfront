@@ -109,7 +109,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 		state.remove_army(defender.id)
 	if outcome == BattleOutcome.ATTACKER_WON:
 		attacker.hex = battle.hex
-		FogOfWar.reveal_around(state, attacker.owner_id, attacker.hex, attacker.sight_radius(state.rules.units))
+		FogOfWar.reveal_around(state, attacker.owner_id, attacker.hex, FogOfWar.army_sight_radius(state, attacker, attacker.hex))
 		events.append(ArmyMovedEvent.create(attacker, [battle.origin_hex, battle.hex] as Array[Vector2i]))
 		var city: City = ArmyMovement.foreign_city_at(state, attacker.owner_id, battle.hex)
 		if city != null:

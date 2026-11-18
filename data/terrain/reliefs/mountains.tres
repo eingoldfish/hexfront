@@ -11,3 +11,4 @@ requires_mountain_ability = true
 elevation_level = 2
 defense_bonus_percent = 50
 battle_height_steps = 1
+sight_bonus = 1

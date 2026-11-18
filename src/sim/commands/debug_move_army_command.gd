@@ -52,7 +52,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var from: Vector2i = army.hex
 	army.hex = target
 	# The army's owner sees its new surroundings like after any move (ADR 0007).
-	FogOfWar.reveal_around(state, army.owner_id, target, army.sight_radius(state.rules.units))
+	FogOfWar.reveal_around(state, army.owner_id, target, FogOfWar.army_sight_radius(state, army, target))
 	return [ArmyPlacedEvent.create(army, from, target)]
 
 

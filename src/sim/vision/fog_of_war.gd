@@ -12,9 +12,8 @@ extends RefCounted
 ## All map tiles currently in sight of `player_id`.
 static func visible_hexes(state: GameState, player_id: int) -> Dictionary[Vector2i, bool]:
 	var result: Dictionary[Vector2i, bool] = {}
-	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(player_id):
-		for hex: Vector2i in HexMath.within(army.hex, army.sight_radius(catalog)):
+		for hex: Vector2i in HexMath.within(army.hex, army_sight_radius(state, army, army.hex)):
 			if state.map.contains(hex):
 				result[hex] = true
 	# A city sees its territory and a bit beyond (ADR 0018). The circle ignores that a
@@ -24,6 +23,14 @@ static func visible_hexes(state: GameState, player_id: int) -> Dictionary[Vector
 			if state.map.contains(hex):
 				result[hex] = true
 	return result
+
+
+## How far `army` sees when it stands on `hex`: as far as its farthest-seeing troop, and
+## farther from a height (the relief's sight bonus). Everything that reveals land for an army
+## asks here, so sight is the same while standing and while walking.
+static func army_sight_radius(state: GameState, army: Army, hex: Vector2i) -> int:
+	var bonus: int = state.map.get_relief(hex).sight_bonus if state.map.contains(hex) else 0
+	return army.sight_radius(state.rules.units) + bonus
 
 
 static func is_explored(state: GameState, player_id: int, hex: Vector2i) -> bool:

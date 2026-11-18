@@ -98,3 +98,47 @@ func test_bots_explore_with_the_same_rules() -> void:
 	MoveArmyCommand.create(OTHER, bot_army.id, Vector2i(-2, 0)).apply(_state)
 	assert_true(FogOfWar.is_explored(_state, OTHER, Vector2i(-2 + _sight, 0)))
 	assert_false(_state.explored.has(ME), "a bot's move explores nothing for anyone else")
+
+
+# --- Sight from a height ---
+
+
+func test_an_army_on_a_mountain_sees_farther() -> void:
+	var bonus: int = TerrainCatalog.load_default().reliefs.filter(
+		func(relief: TerrainRelief) -> bool: return relief.id == &"mountains"
+	)[0].sight_bonus
+	assert_gt(bonus, 0)
+	_state.map.set_relief(Vector2i.ZERO, &"mountains")
+	var army: Army = _state.add_army(ME, Vector2i.ZERO, [&"mountain_infantry"] as Array[StringName])
+	assert_eq(FogOfWar.army_sight_radius(_state, army, army.hex), _sight + bonus)
+	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(_state, ME)
+	assert_true(visible.has(Vector2i(_sight + bonus, 0)))
+	assert_false(visible.has(Vector2i(_sight + bonus + 1, 0)))
+
+
+func test_on_flat_land_and_hills_sight_is_unchanged() -> void:
+	_state.map.set_relief(Vector2i(3, 0), &"hills")
+	var flat: Army = _army(ME, Vector2i(-3, 0))
+	var hill: Army = _army(ME, Vector2i(3, 0))
+	assert_eq(FogOfWar.army_sight_radius(_state, flat, flat.hex), _sight)
+	assert_eq(FogOfWar.army_sight_radius(_state, hill, hill.hex), _sight)
+
+
+func test_the_higher_the_relief_the_farther_the_sight() -> void:
+	var reliefs: Array[TerrainRelief] = TerrainCatalog.load_default().reliefs.duplicate()
+	reliefs.sort_custom(func(a: TerrainRelief, b: TerrainRelief) -> bool: return a.elevation_level < b.elevation_level)
+	for i: int in range(1, reliefs.size()):
+		assert_gte(reliefs[i].sight_bonus, reliefs[i - 1].sight_bonus, String(reliefs[i].id))
+
+
+func test_walking_over_a_mountain_explores_the_wider_view() -> void:
+	_state.map.set_relief(Vector2i(1, 0), &"mountains")
+	var army: Army = _state.add_army(ME, Vector2i.ZERO, [&"mountain_infantry"] as Array[StringName])
+	FogOfWar.reveal_visible(_state, ME)
+	var bonus: int = _state.map.get_relief(Vector2i(1, 0)).sight_bonus
+	var far: Vector2i = Vector2i(1 + _sight + bonus, 0)
+	assert_false(FogOfWar.is_explored(_state, ME, far))
+	var move: MoveArmyCommand = MoveArmyCommand.create(ME, army.id, Vector2i(1, 0))
+	assert_true(move.validate(_state))
+	move.apply(_state)
+	assert_true(FogOfWar.is_explored(_state, ME, far))

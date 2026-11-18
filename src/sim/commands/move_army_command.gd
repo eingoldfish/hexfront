@@ -54,9 +54,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	army.movement_left = walk.movement_left
 	army.hex = route.back()
 	# Everything the army sees along the way becomes explored (ADR 0007).
-	var sight: int = army.sight_radius(state.rules.units)
 	for hex: Vector2i in route:
-		FogOfWar.reveal_around(state, player_id, hex, sight)
+		FogOfWar.reveal_around(state, player_id, hex, FogOfWar.army_sight_radius(state, army, hex))
 	var events: Array[GameEvent] = []
 	if route.size() > 1:
 		events.append(ArmyMovedEvent.create(army, route))
