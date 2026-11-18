@@ -12,3 +12,7 @@ extends Resource
 @export var extra_militia_units: int = 0
 ## Tiles the city sees farther.
 @export var extra_sight: int = 0
+## Protection for whoever defends the city in a computed battle, on top of the terrain's.
+@export var defense_bonus_percent: int = 0
+## A wall with gates surrounds the town in a played battle on the city's tile.
+@export var has_wall: bool = false

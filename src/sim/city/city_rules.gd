@@ -121,3 +121,16 @@ func militia_units_of(city: City) -> int:
 	for improvement: CityImprovement in improvements_of(city):
 		units += improvement.extra_militia_units
 	return clampi(units, 1, maxi(militia_units_max, 1))
+
+
+## Protection the city's improvements give its defenders in a computed battle, in percent.
+func defense_bonus_percent_of(city: City) -> int:
+	var bonus: int = 0
+	for improvement: CityImprovement in improvements_of(city):
+		bonus += improvement.defense_bonus_percent
+	return bonus
+
+
+## True if a wall surrounds the town in a played battle.
+func has_wall(city: City) -> bool:
+	return improvements_of(city).any(func(improvement: CityImprovement) -> bool: return improvement.has_wall)

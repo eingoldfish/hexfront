@@ -63,7 +63,8 @@ func test_improvements_are_distinct_and_do_something() -> void:
 		assert_ne(improvement.display_name, "")
 		assert_true(rules.resources.is_amount_list(improvement.yield_per_turn))
 		assert_true(
-			not improvement.yield_per_turn.is_empty() or improvement.extra_militia_units > 0 or improvement.extra_sight > 0,
+			not improvement.yield_per_turn.is_empty() or improvement.extra_militia_units > 0
+			or improvement.extra_sight > 0 or improvement.defense_bonus_percent > 0 or improvement.has_wall,
 			"%s has no effect" % improvement.id
 		)
 
@@ -263,6 +264,36 @@ func test_an_upgrade_explores_the_new_sight() -> void:
 	assert_false(FogOfWar.is_explored(_state, ME, far))
 	_upgrade().apply(_state)
 	assert_true(FogOfWar.is_explored(_state, ME, far))
+
+
+# --- City wall ---
+
+
+func test_a_wall_protects_the_defenders_in_a_computed_battle() -> void:
+	assert_eq(_rules.defense_bonus_percent_of(_city), 0)
+	assert_false(_rules.has_wall(_city))
+	_city.level = 2
+	_city.improvements.append(&"wall")
+	assert_gt(_rules.defense_bonus_percent_of(_city), 0)
+	assert_true(_rules.has_wall(_city))
+
+
+func test_a_walled_city_holds_out_better() -> void:
+	# The same attack on the same militia, with and without the wall, over many battles.
+	var figures_left: Dictionary[bool, int] = {false: 0, true: 0}
+	for walled: bool in [false, true]:
+		for seed_value: int in 30:
+			var state: GameState = BattleTestWorld.state(seed_value)
+			var city: City = state.add_city(Vector2i(1, 0), OTHER, false)
+			city.level = 3
+			if walled:
+				city.improvements.append(&"wall")
+			var attacker: Army = BattleTestWorld.army(state, ME, HOME, [&"infantry", &"infantry"])
+			AttackArmyCommand.create(ME, attacker.id, Vector2i(1, 0)).apply(state)
+			var result: BattleResolvedCommand = AutoResolve.resolve(state)
+			for left: int in result.defender_figures:
+				figures_left[walled] += left
+	assert_gt(figures_left[true], figures_left[false])
 
 
 # --- Save and codec ---

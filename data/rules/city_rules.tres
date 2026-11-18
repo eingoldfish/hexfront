@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/improvements/workshop.tres" id="i_workshop"]
 [ext_resource type="Resource" path="res://data/improvements/barracks.tres" id="i_barracks"]
 [ext_resource type="Resource" path="res://data/improvements/watchtower.tres" id="i_watchtower"]
+[ext_resource type="Resource" path="res://data/improvements/wall.tres" id="i_wall"]
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("2_level")
@@ -37,4 +38,4 @@ militia_units_max = 4
 upgrades = Array[ExtResource("2_level")]([SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 further_upgrade_cost_step = Dictionary[StringName, int]({&"wood": 6, &"iron": 6})
 plain_upgrade_yield = Dictionary[StringName, int]({&"gold": 2})
-improvements = Array[ExtResource("3_improvement")]([ExtResource("i_market"), ExtResource("i_granary"), ExtResource("i_workshop"), ExtResource("i_barracks"), ExtResource("i_watchtower")])
+improvements = Array[ExtResource("3_improvement")]([ExtResource("i_market"), ExtResource("i_granary"), ExtResource("i_workshop"), ExtResource("i_barracks"), ExtResource("i_watchtower"), ExtResource("i_wall")])

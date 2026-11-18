@@ -14,6 +14,8 @@ var climate_id: StringName = &""
 var has_forest: bool = false
 ## A city stands on the tile: the site gets houses.
 var has_town: bool = false
+## The city has a wall: it surrounds the town.
+var has_wall: bool = false
 ## Height steps above the ground: 0 on flat land, 1 on hills (ADR 0014, D2).
 var height_steps: int = 0
 ## A river runs along this side of the tile.

@@ -176,3 +176,15 @@ Zwei Folgen, die ich dabei festgelegt habe:
 - Das Gebiet wächst nach Stufe 3 nicht weiter.
 
 Als Idee für später festgehalten, noch nicht entschieden: Bauten wie Sägewerk und Feld bekommen über den Entwicklungsbaum mehrere Stufen und lassen sich dann selbst ausbauen (ADR 0021).
+
+## Nachtrag 2026-11-19: Stadtmauer als Verbesserung
+
+Entscheidung von Philipp: Beim Ausbau einer Stadt steht auch eine Stadtmauer zur Wahl. Sie ist die sechste Verbesserung und kommt ohne neue Gefechtsmechanik aus, deshalb steht sie hier und nicht in einem eigenen ADR.
+
+So wirkt sie in der ersten Fassung (Startwerte, von mir gewählt):
+
+- **Im gespielten Gefecht:** Ein Ring aus Mauerstücken umgibt die Häuser, mit drei Toren von je 9 Metern Breite, gleichmäßig verteilt und je Stadt zufällig gedreht. Mauerstücke sind Hindernisse wie Häuser: Niemand geht hindurch, niemand schießt hindurch, auch der Verteidiger nicht. Der Angreifer muss durch ein Tor. Wo ein Fluss oder ein Ufer liegt, hat die Mauer eine Lücke.
+- **Im berechneten Gefecht:** Wer die Stadt verteidigt, bekommt 50 % Schutz zusätzlich zum Gelände. Das gilt für die Miliz und für eine Armee in der Stadt.
+- Die Mauer schützt jeden, der die Stadt verteidigt, also nach einer Eroberung den neuen Besitzer.
+
+Offen für später: Mauern beschädigen oder mit Artillerie einreißen, Schießen von der Mauer herab, die Darstellung der Mauer auf der Weltkarte.

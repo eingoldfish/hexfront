@@ -236,6 +236,7 @@ func test_the_dialog_lists_every_improvement_the_city_can_still_get() -> void:
 	assert_eq(dialog.choices(), [
 		"Kornspeicher · +2 Nahrung je Runde", "Werkstatt · +1 Holz, +1 Eisen je Runde",
 		"Kaserne · +1 Miliz", "Wachturm · +1 Sicht",
+		"Stadtmauer · Mauer mit Toren im Gefecht, +50 % Schutz berechnet",
 	] as Array[String])
 
 

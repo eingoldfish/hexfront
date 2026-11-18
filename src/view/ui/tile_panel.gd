@@ -140,6 +140,10 @@ static func improvement_text(improvement: CityImprovement, resources: ResourceCa
 		effects.append("+%d Miliz" % improvement.extra_militia_units)
 	if improvement.extra_sight > 0:
 		effects.append("+%d Sicht" % improvement.extra_sight)
+	if improvement.has_wall:
+		effects.append("Mauer mit Toren im Gefecht")
+	if improvement.defense_bonus_percent > 0:
+		effects.append("+%d %% Schutz berechnet" % improvement.defense_bonus_percent)
 	return improvement.display_name if effects.is_empty() else "%s · %s" % [improvement.display_name, ", ".join(effects)]
 
 
