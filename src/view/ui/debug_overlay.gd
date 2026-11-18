@@ -122,9 +122,25 @@ static func build_text(
 			var player: PlayerState = state.current_player()
 			player_text = "%d %s%s" % [player.id, player.display_name, " (bot)" if player.is_bot else ""]
 		lines.append("Seed %d · Turn %d · Player %s" % [state.rng.get_seed(), state.turn, player_text])
-	lines.append("Hex %s" % ("q=%d r=%d" % [hex.x, hex.y] if has_hex else NO_VALUE))
+	var hex_text: String = "q=%d r=%d" % [hex.x, hex.y] if has_hex else NO_VALUE
+	if has_hex and session != null:
+		hex_text += city_text(session.state, hex)
+	lines.append("Hex %s" % hex_text)
 	lines.append(build_info)
 	return "\n".join(lines)
+
+
+## What the tile has to do with a city: the city standing on it, or whose territory it is.
+## A debug aid, so it also tells about tiles the player has not explored.
+static func city_text(state: GameState, hex: Vector2i) -> String:
+	if state.map == null:
+		return ""
+	var city: City = state.city_at(hex)
+	if city != null:
+		var owner_text: String = "neutral" if city.is_neutral() else "player %d" % city.owner_id
+		return " · %s %d (%s, level %d)" % ["Capital" if city.is_capital else "City", city.id, owner_text, city.level]
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
+	return " · territory of city %d" % owners[hex] if owners.has(hex) else ""
 
 
 static func build_info_line(

@@ -759,6 +759,49 @@
       }
     ],
     "next_army_id": 4,
+    "cities": [
+      {
+        "id": 1,
+        "hex": [
+          2,
+          0
+        ],
+        "owner_id": 1,
+        "is_capital": true,
+        "level": 1
+      },
+      {
+        "id": 2,
+        "hex": [
+          -3,
+          0
+        ],
+        "owner_id": 2,
+        "is_capital": true,
+        "level": 1
+      },
+      {
+        "id": 3,
+        "hex": [
+          -2,
+          3
+        ],
+        "owner_id": 3,
+        "is_capital": true,
+        "level": 1
+      },
+      {
+        "id": 4,
+        "hex": [
+          0,
+          -2
+        ],
+        "owner_id": -1,
+        "is_capital": false,
+        "level": 1
+      }
+    ],
+    "next_city_id": 5,
     "pending_battle": null,
     "next_battle_number": 1,
     "explored": {

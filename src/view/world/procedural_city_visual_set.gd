@@ -1,0 +1,84 @@
+class_name ProceduralCityVisualSet
+extends CityVisualSet
+## Placeholder cities built in code: a ring of small houses with roofs in the owner's
+## colour, a tower for a capital, and a thin coloured line as border. Final models come with the
+## graphics work after the game loop.
+
+## Same order as the army colours, so a player's cities and armies match.
+@export var player_colors: Array[Color] = []
+@export var neutral_color: Color = Color(0.72, 0.7, 0.66)
+@export var hex_size: float = 1.0
+@export var house_scale: float = 1.0
+@export var wall_color: Color = Color(0.93, 0.89, 0.8)
+@export var border_width: float = 0.07
+@export var border_inset_share: float = 0.09
+@export var border_alpha: float = 0.9
+
+const HOUSE_COUNT: int = 5
+## Houses stand this far from the tile centre, relative to the hex size.
+const RING: float = 0.66
+const BORDER_LIFT: float = 0.03
+
+## Key: (1 for a capital, player index).
+var _meshes: Dictionary[Vector2i, Mesh] = {}
+var _material: StandardMaterial3D
+var _border_mesh: Mesh
+
+
+func city_mesh(is_capital: bool, player_index: int) -> Mesh:
+	var key: Vector2i = Vector2i(1 if is_capital else 0, maxi(player_index, NEUTRAL))
+	if not _meshes.has(key):
+		# Six places around the centre; the one at the back (-Z) is the tower's.
+		var offsets: Array[Vector3] = []
+		for i: int in HOUSE_COUNT:
+			var angle: float = deg_to_rad(-90.0 + 60.0 * (i + 1))
+			offsets.append(Vector3(cos(angle), 0, sin(angle)) * RING * hex_size)
+		var back: Vector3 = Vector3(0, 0, -RING * hex_size)
+		if not is_capital:
+			offsets.append(back)
+		_meshes[key] = LowPolyMeshes.town(
+			offsets, hex_size * house_scale, wall_color, _color(player_index), is_capital, back
+		)
+	return _meshes[key]
+
+
+## Walls keep their own colour and only the roofs wear the owner's, so a city does not look
+## like the army standing in it. The colours are in the mesh; one material serves all.
+func city_material(_player_index: int) -> Material:
+	if _material == null:
+		_material = StandardMaterial3D.new()
+		_material.vertex_color_use_as_albedo = true
+		_material.vertex_color_is_srgb = true
+		_material.roughness = 1.0
+	return _material
+
+
+func border_mesh() -> Mesh:
+	if _border_mesh == null:
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		# A hex edge is as long as the hex size; a little overlap closes the corners.
+		var mesh: ArrayMesh = LowPolyMeshes.strip(hex_size * 1.02, border_width * hex_size, BORDER_LIFT, Color.WHITE)
+		mesh.surface_set_material(0, material)
+		_border_mesh = mesh
+	return _border_mesh
+
+
+func border_color(player_index: int) -> Color:
+	var color: Color = _color(player_index)
+	color.a = border_alpha
+	return color
+
+
+func border_inset() -> float:
+	return border_inset_share * hex_size
+
+
+## Colours repeat if there are more players than colours, so nobody is ever left without one.
+func _color(player_index: int) -> Color:
+	if player_index < 0 or player_colors.is_empty():
+		return neutral_color
+	return player_colors[player_index % player_colors.size()]

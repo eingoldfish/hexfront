@@ -6,6 +6,7 @@ extends Node
 ## The one place where the active looks are chosen (ADR 0006).
 @export var terrain_visuals: TerrainVisualSet
 @export var army_visuals: ArmyVisualSet
+@export var city_visuals: CityVisualSet
 @export var map_size: MapSizePreset
 @export var battle_scene: PackedScene
 
@@ -30,6 +31,7 @@ var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
 var _battle_screen: BattleScreen
 
 @onready var _world: WorldMapView = %WorldMap
+@onready var _cities: CitiesView = %Cities
 @onready var _armies: ArmiesView = %Armies
 @onready var _highlight: HexHighlight = %Highlight
 @onready var _fog: FogView = %Fog
@@ -47,6 +49,7 @@ func _ready() -> void:
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
 	_world.show_map(map, terrain_visuals)
+	_cities.setup(_world.layout, city_visuals)
 	_armies.setup(_world.layout, army_visuals)
 	_armies.sync(session.state, false)
 	_highlight.setup(_world.layout, army_visuals.highlight_mesh())
@@ -115,7 +118,7 @@ func _on_battle_finished(command: BattleResolvedCommand) -> void:
 
 ## Shows or hides everything that belongs to the world map, and its input with it.
 func _set_world_shown(shown: bool) -> void:
-	for node: Node3D in [_world, _armies, _highlight, _fog]:
+	for node: Node3D in [_world, _cities, _armies, _highlight, _fog]:
 		node.visible = shown
 	_hud.visible = shown
 	_camera.current = shown
@@ -203,13 +206,14 @@ func _refresh_build_road() -> void:
 	_hud.set_build_road_available(possible)
 
 
-## Redraws clouds, dimming and enemy visibility from the human player's point of view.
+## Redraws clouds, dimming, cities and enemy visibility from the human player's point of view.
 func _refresh_fog() -> void:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
 	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
 	_fog.show_for(session.state, human_player_id)
 	_fog.visible = not _map_revealed
 	_armies.apply_visibility(session.state, human_player_id, visible, _map_revealed)
+	_cities.sync(session.state, human_player_id, _map_revealed)
 
 
 func _on_reveal_map_toggled(revealed: bool) -> void:
