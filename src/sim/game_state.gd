@@ -3,8 +3,8 @@ extends RefCounted
 ## The complete state of a match as plain data (ADR 0002).
 ##
 ## Changed only by Command.apply(), which GameSession calls. The view reads it and reacts to
-## GameSession signals; it never writes here. Cities and research join in later phases, each
-## with its own to_dict()/from_dict() part.
+## GameSession signals; it never writes here. Research and stockpiles join later in Phase 3,
+## each with its own to_dict()/from_dict() part.
 
 const FIRST_TURN: int = 1
 
@@ -18,6 +18,9 @@ var rules: GameRules
 var map: HexMap
 var armies: Array[Army] = []
 var next_army_id: int = 1
+## In order of their ids (Territory relies on it).
+var cities: Array[City] = []
+var next_city_id: int = 1
 ## The battle waiting for its result, or null. While set, only BattleResolvedCommand is
 ## legal (ADR 0012).
 var pending_battle: PendingBattle
@@ -31,8 +34,8 @@ func _init(match_rules: GameRules = null) -> void:
 	rules = match_rules if match_rules != null else GameRules.load_default()
 
 
-## A new match: map and start positions come from the seed, so the same seed always gives the
-## same world. Every player starts with one army.
+## A new match: map, start positions and cities come from the seed, so the same seed always
+## gives the same world. Every player starts with a capital and one army standing in it.
 static func new_game(
 	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null
 ) -> GameState:
@@ -45,7 +48,10 @@ static func new_game(
 		state.map, state.players.size(), state.rng.derive("start"), settings
 	)
 	for i: int in starts.size():
+		state.add_city(starts[i], state.players[i].id, true)
 		state.add_army(state.players[i].id, starts[i], state.rules.army.starting_units)
+	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city):
+		state.add_city(hex, City.NO_OWNER, false)
 	for player: PlayerState in state.players:
 		state.explored[player.id] = ExploredTiles.create(state.map.tile_count())
 		FogOfWar.reveal_visible(state, player.id)
@@ -96,6 +102,33 @@ func armies_of(player_id: int) -> Array[Army]:
 	return armies.filter(func(army: Army) -> bool: return army.owner_id == player_id)
 
 
+## Puts a city on the map. Only new_game() and commands call this; the view never does.
+func add_city(hex: Vector2i, owner_id: int, is_capital: bool) -> City:
+	var city: City = City.create(next_city_id, hex, owner_id, is_capital)
+	next_city_id += 1
+	cities.append(city)
+	return city
+
+
+func find_city(city_id: int) -> City:
+	for city: City in cities:
+		if city.id == city_id:
+			return city
+	return null
+
+
+## The city standing on `hex`, or null.
+func city_at(hex: Vector2i) -> City:
+	for city: City in cities:
+		if city.hex == hex:
+			return city
+	return null
+
+
+func cities_of(player_id: int) -> Array[City]:
+	return cities.filter(func(city: City) -> bool: return city.owner_id == player_id)
+
+
 func to_dict() -> Dictionary:
 	var player_dicts: Array[Dictionary] = []
 	for player: PlayerState in players:
@@ -103,6 +136,9 @@ func to_dict() -> Dictionary:
 	var army_dicts: Array[Dictionary] = []
 	for army: Army in armies:
 		army_dicts.append(army.to_dict())
+	var city_dicts: Array[Dictionary] = []
+	for city: City in cities:
+		city_dicts.append(city.to_dict())
 	return {
 		"turn": turn,
 		"current_player_index": current_player_index,
@@ -111,6 +147,8 @@ func to_dict() -> Dictionary:
 		"map": map.to_dict(),
 		"armies": army_dicts,
 		"next_army_id": next_army_id,
+		"cities": city_dicts,
+		"next_city_id": next_city_id,
 		"pending_battle": pending_battle.to_dict() if pending_battle != null else null,
 		"next_battle_number": next_battle_number,
 		"explored": _explored_to_dict(),
@@ -142,7 +180,38 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 		return false
 	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], checked.terrain):
 		return false
-	return _armies_are_valid(data, checked) and _explored_is_valid(data) and _battle_is_valid(data)
+	return (
+		_armies_are_valid(data, checked) and _cities_are_valid(data)
+		and _explored_is_valid(data) and _battle_is_valid(data)
+	)
+
+
+## Every city must be well-formed, stand on the map on its own tile, belong to a player or
+## to nobody, and have an id below next_city_id. Ids rise in the order of the list.
+static func _cities_are_valid(data: Dictionary) -> bool:
+	if not DictCheck.has_type(data, "cities", TYPE_ARRAY):
+		return false
+	if not DictCheck.has_int(data, "next_city_id", 1, DictCheck.MAX_SAFE_JSON_INT):
+		return false
+	var player_ids: Dictionary[int, bool] = {City.NO_OWNER: true}
+	for player_data: Dictionary in data["players"]:
+		player_ids[int(player_data["id"])] = true
+	var map_radius: int = int((data["map"] as Dictionary)["radius"])
+	var tiles: Dictionary[Vector2i, bool] = {}
+	var last_id: int = -1
+	for city_data: Variant in data["cities"]:
+		if not city_data is Dictionary or not City.is_valid_dict(city_data):
+			return false
+		var city: City = City.from_dict(city_data)
+		if city.id <= last_id or city.id >= int(data["next_city_id"]):
+			return false
+		if tiles.has(city.hex) or not player_ids.has(city.owner_id):
+			return false
+		if HexMath.distance(HexMap.ORIGIN, city.hex) > map_radius:
+			return false
+		last_id = city.id
+		tiles[city.hex] = true
+	return true
 
 
 ## The open battle, if any, must be well-formed and fit the armies; from_dict() checks the
@@ -242,6 +311,10 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	for army_data: Dictionary in army_dicts:
 		state.armies.append(Army.from_dict(army_data))
 	state.next_army_id = int(data["next_army_id"])
+	var city_dicts: Array = data["cities"]
+	for city_data: Dictionary in city_dicts:
+		state.cities.append(City.from_dict(city_data))
+	state.next_city_id = int(data["next_city_id"])
 	if data["pending_battle"] != null:
 		state.pending_battle = PendingBattle.from_dict(data["pending_battle"])
 	state.next_battle_number = int(data["next_battle_number"])

@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://src/view/world/fog_view.gd" id="13_fog"]
 [ext_resource type="PackedScene" path="res://src/view/ui/battle_dialog.tscn" id="14_battle_dialog"]
 [ext_resource type="PackedScene" path="res://src/view/battle/battle_screen.tscn" id="15_battle_screen"]
+[ext_resource type="Resource" path="res://assets/visual_sets/cities_procedural.tres" id="16_city_visuals"]
+[ext_resource type="Script" path="res://src/view/world/cities_view.gd" id="17_cities"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -27,6 +29,7 @@ ambient_light_energy = 0.55
 script = ExtResource("1_main")
 terrain_visuals = ExtResource("2_visuals")
 army_visuals = ExtResource("8_army_visuals")
+city_visuals = ExtResource("16_city_visuals")
 map_size = ExtResource("3_size")
 battle_scene = ExtResource("15_battle_screen")
 
@@ -48,6 +51,10 @@ script = ExtResource("10_highlight")
 [node name="Fog" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("13_fog")
+
+[node name="Cities" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("17_cities")
 
 [node name="Armies" type="Node3D" parent="."]
 unique_name_in_owner = true

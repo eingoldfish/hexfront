@@ -99,6 +99,7 @@ src/
     combat/
     hex/
     map/           # Kartengenerierung
+    city/          # Städte, Gebiet
     ai/            # Bot-Logik, nutzt nur Commands
   view/
     world/         # Weltkarte

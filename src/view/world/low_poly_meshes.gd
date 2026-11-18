@@ -76,6 +76,35 @@ static func army_token(
 	return st.commit()
 
 
+## Placeholder town: small houses (box with a pointed roof) at `offsets`, and for a capital
+## a tower at `tower_offset`. Houses stand around the tile centre so an army fits in between.
+static func town(
+	offsets: Array[Vector3], scale: float, wall_color: Color, roof_color: Color,
+	with_tower: bool, tower_offset: Vector3
+) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for offset: Vector3 in offsets:
+		_add_house(st, offset, Vector3(0.2, 0.14, 0.2) * scale, 0.12 * scale, wall_color, roof_color)
+	if with_tower:
+		_add_house(st, tower_offset, Vector3(0.2, 0.5, 0.2) * scale, 0.22 * scale, wall_color, roof_color)
+	return st.commit()
+
+
+static func _add_house(
+	st: SurfaceTool, foot: Vector3, size: Vector3, roof_height: float, wall_color: Color, roof_color: Color
+) -> void:
+	_add_box(st, foot + Vector3(0, size.y * 0.5, 0), size, wall_color)
+	# Four sides turned by 45° make a roof whose edges follow the walls.
+	var apex: Vector3 = foot + Vector3(0, size.y + roof_height, 0)
+	var h: Vector3 = size * 0.6
+	var corners: Array[Vector3] = [
+		foot + Vector3(-h.x, size.y, -h.z), foot + Vector3(h.x, size.y, -h.z),
+		foot + Vector3(h.x, size.y, h.z), foot + Vector3(-h.x, size.y, h.z),
+	]
+	for i: int in corners.size():
+		_triangle(st, corners[i], apex, corners[(i + 1) % corners.size()], roof_color)
+
+
 ## Placeholder battle figure on foot: a cone body with a small head. `height` is the whole
 ## figure; it stands on the origin.
 static func pawn(height: float, color: Color) -> ArrayMesh:

@@ -121,3 +121,14 @@ func test_free_move_button_reports_its_state() -> void:
 	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [true])
 	button.button_pressed = false
 	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [false])
+
+
+func test_hex_line_tells_about_cities() -> void:
+	var session: GameSession = _session()
+	var capital: City = session.state.cities[0]
+	var on_city: String = DebugOverlay.build_text(60, session, true, capital.hex, SCREEN, "")
+	assert_string_contains(on_city, "Capital %d (player %d, level 1)" % [capital.id, capital.owner_id])
+	var beside: Vector2i = Territory.tiles_of(session.state, capital.id).filter(
+		func(hex: Vector2i) -> bool: return hex != capital.hex
+	)[0]
+	assert_string_contains(DebugOverlay.build_text(60, session, true, beside, SCREEN, ""), "territory of city %d" % capital.id)
