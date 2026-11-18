@@ -8,3 +8,4 @@ id = &"high_mountains"
 display_name = "High mountains"
 impassable = true
 elevation_level = 3
+sight_bonus = 2

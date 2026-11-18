@@ -60,9 +60,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var walk: MovePlan = ArmyMovement.walk(state, army, approach)
 	army.hex = walk.path.back()
 	army.movement_left = walk.movement_left
-	var sight: int = army.sight_radius(state.rules.units)
 	for hex: Vector2i in walk.path:
-		FogOfWar.reveal_around(state, player_id, hex, sight)
+		FogOfWar.reveal_around(state, player_id, hex, FogOfWar.army_sight_radius(state, army, hex))
 	var events: Array[GameEvent] = []
 	if walk.path.size() > 1:
 		events.append(ArmyMovedEvent.create(army, walk.path))
