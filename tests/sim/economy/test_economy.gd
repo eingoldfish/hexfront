@@ -24,6 +24,12 @@ func _type(building_id: StringName) -> BuildingType:
 	return _state.rules.buildings.find(building_id)
 
 
+## Both players end their turn: it is ME's turn again, one round later.
+func _next_round() -> void:
+	EndTurnCommand.create(ME).apply(_state)
+	EndTurnCommand.create(OTHER).apply(_state)
+
+
 # --- Data ---
 
 
@@ -142,6 +148,7 @@ func test_clearing_pays_wood_once_and_removes_the_forest() -> void:
 	assert_null(_state.building_at(FIELD), "an action leaves no building")
 	assert_gt(_state.stockpile_of(ME).amount(&"wood"), wood)
 	assert_true((events[0] as BuildingBuiltEvent).forest_changed)
+	_next_round()
 	assert_true(_build(FIELD, &"farm").validate(_state), "the cleared tile can take a field")
 	assert_false(_build(FIELD, &"clearing").validate(_state), "nothing left to clear")
 
@@ -150,6 +157,7 @@ func test_forest_can_be_planted_again() -> void:
 	assert_true(_build(FIELD, &"planting").validate(_state))
 	_build(FIELD, &"planting").apply(_state)
 	assert_true(_state.map.has_forest(FIELD))
+	_next_round()
 	assert_true(_build(FIELD, &"sawmill").validate(_state))
 
 
@@ -157,6 +165,44 @@ func test_a_sawmill_keeps_its_forest() -> void:
 	_state.map.set_forest(FIELD, true)
 	_build(FIELD, &"sawmill").apply(_state)
 	assert_false(_build(FIELD, &"clearing").validate(_state))
+
+
+# --- One thing per tile and turn ---
+
+
+func test_a_tile_takes_one_action_per_turn() -> void:
+	_state.map.set_forest(FIELD, true)
+	_build(FIELD, &"clearing").apply(_state)
+	assert_false(_build(FIELD, &"planting").validate(_state), "cleared this turn")
+	assert_false(_build(FIELD, &"farm").validate(_state), "building counts too")
+	assert_true(_build(Vector2i(0, 1), &"farm").validate(_state), "other tiles are free")
+	_next_round()
+	assert_true(_build(FIELD, &"planting").validate(_state))
+	_build(FIELD, &"planting").apply(_state)
+	assert_false(_build(FIELD, &"clearing").validate(_state), "planted this turn")
+	_next_round()
+	assert_true(_build(FIELD, &"clearing").validate(_state))
+
+
+func test_the_wait_ends_with_the_turn_not_before() -> void:
+	_state.map.set_forest(FIELD, true)
+	_build(FIELD, &"clearing").apply(_state)
+	assert_true(_state.worked_tiles.has(FIELD))
+	EndTurnCommand.create(ME).apply(_state)
+	assert_true(_state.worked_tiles.is_empty())
+
+
+func test_worked_tiles_survive_saving() -> void:
+	_state.map.set_forest(FIELD, true)
+	_build(FIELD, &"clearing").apply(_state)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(_state.to_dict()))
+	assert_true(GameState.is_valid_dict(data))
+	var restored: GameState = GameState.from_dict(data)
+	assert_false(_build(FIELD, &"planting").validate(restored))
+	data["worked_tiles"].append([FIELD.x, FIELD.y])
+	assert_false(GameState.is_valid_dict(data), "a tile listed twice")
+	data.erase("worked_tiles")
+	assert_false(GameState.is_valid_dict(data))
 
 
 # --- Population and income ---

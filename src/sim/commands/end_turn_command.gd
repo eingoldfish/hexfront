@@ -33,6 +33,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(state.current_player().id):
 		army.movement_left = army.movement_points(catalog)
+	# Tiles worked on this turn are free again for whoever owns them next turn.
+	state.worked_tiles.clear()
 	Economy.collect(state, state.current_player().id)
 	return [TurnStartedEvent.create(state.current_player().id, state.turn)]
 

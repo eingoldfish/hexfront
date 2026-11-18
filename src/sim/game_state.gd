@@ -23,6 +23,9 @@ var cities: Array[City] = []
 var next_city_id: int = 1
 ## What stands on a tile: building id per tile (ADR 0019). At most one per tile.
 var buildings: Dictionary[Vector2i, StringName] = {}
+## Tiles something was built or done on in the current player's turn. A tile takes one
+## building or action per turn: clearing and planting the same tile takes two turns.
+var worked_tiles: Dictionary[Vector2i, bool] = {}
 ## Stockpile per player id. Use stockpile_of().
 var stockpiles: Dictionary[int, Stockpile] = {}
 ## The battle waiting for its result, or null. While set, only BattleResolvedCommand is
@@ -167,6 +170,7 @@ func to_dict() -> Dictionary:
 		"cities": city_dicts,
 		"next_city_id": next_city_id,
 		"buildings": _buildings_to_array(),
+		"worked_tiles": _worked_tiles_to_array(),
 		"stockpiles": _stockpiles_to_dict(),
 		"pending_battle": pending_battle.to_dict() if pending_battle != null else null,
 		"next_battle_number": next_battle_number,
@@ -180,6 +184,15 @@ func _buildings_to_array() -> Array[Dictionary]:
 	for hex: Vector2i in map.all_hexes():
 		if buildings.has(hex):
 			result.append({"hex": [hex.x, hex.y], "id": String(buildings[hex])})
+	return result
+
+
+## In the order of the map's tiles, like the buildings.
+func _worked_tiles_to_array() -> Array:
+	var result: Array = []
+	for hex: Vector2i in map.all_hexes():
+		if worked_tiles.has(hex):
+			result.append([hex.x, hex.y])
 	return result
 
 
@@ -242,6 +255,23 @@ static func _buildings_are_valid(data: Dictionary, checked: GameRules) -> bool:
 		if type == null or type.is_action or tiles.has(hex) or HexMath.distance(HexMap.ORIGIN, hex) > map_radius:
 			return false
 		tiles[hex] = true
+	return _worked_tiles_are_valid(data, map_radius)
+
+
+## Tiles of the map, each at most once.
+static func _worked_tiles_are_valid(data: Dictionary, map_radius: int) -> bool:
+	if not DictCheck.has_type(data, "worked_tiles", TYPE_ARRAY):
+		return false
+	var seen: Dictionary[Vector2i, bool] = {}
+	for entry: Variant in data["worked_tiles"]:
+		var holder: Dictionary = {"hex": entry}
+		if not DictCheck.has_int_array(holder, "hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS):
+			return false
+		var position: Array = entry
+		var hex: Vector2i = Vector2i(int(position[0]), int(position[1]))
+		if seen.has(hex) or HexMath.distance(HexMap.ORIGIN, hex) > map_radius:
+			return false
+		seen[hex] = true
 	return true
 
 
@@ -415,6 +445,8 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	for building_data: Dictionary in data["buildings"]:
 		var position: Array = building_data["hex"]
 		state.buildings[Vector2i(int(position[0]), int(position[1]))] = StringName(String(building_data["id"]))
+	for position: Array in data["worked_tiles"]:
+		state.worked_tiles[Vector2i(int(position[0]), int(position[1]))] = true
 	var stockpile_dicts: Dictionary = data["stockpiles"]
 	for key: String in stockpile_dicts:
 		state.stockpiles[key.to_int()] = Stockpile.from_dict(stockpile_dicts[key])

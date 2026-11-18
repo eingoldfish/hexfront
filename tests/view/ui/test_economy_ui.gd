@@ -132,3 +132,16 @@ func test_every_building_of_the_game_has_a_mesh() -> void:
 		if not type.is_action:
 			assert_not_null(visuals.building_mesh(type.visual_key), String(type.id))
 	assert_not_null(visuals.building_mesh(&"something new"), "unknown keys get a placeholder")
+
+
+func test_a_tile_worked_on_this_turn_says_so_and_offers_nothing() -> void:
+	_state.map.set_forest(FIELD, true)
+	BuildOnTileCommand.create(ME, FIELD, &"clearing").apply(_state)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_true(_panel.is_shown())
+	assert_eq(_panel.offers().size(), 0)
+	assert_eq(_panel.title(), "Hier geht erst nächste Runde wieder etwas.")
+	EndTurnCommand.create(ME).apply(_state)
+	EndTurnCommand.create(OTHER).apply(_state)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_gt(_panel.offers().size(), 0)
