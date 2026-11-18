@@ -73,6 +73,12 @@ func _ready() -> void:
 	_tile_panel.build_chosen.connect(_on_build_chosen)
 	_tile_panel.upgrade_chosen.connect(_on_upgrade_chosen)
 	_tile_panel.improvement_wanted.connect(_on_improvement_wanted)
+	_tile_panel.train_chosen.connect(func(city_id: int, unit_type_id: StringName) -> void:
+		session.submit(TrainUnitCommand.create(human_player_id, city_id, unit_type_id)))
+	_tile_panel.training_cancelled.connect(func(city_id: int) -> void:
+		session.submit(CancelTrainingCommand.create(human_player_id, city_id)))
+	_tile_panel.repeat_chosen.connect(func(city_id: int, repeat: bool) -> void:
+		session.submit(SetTrainingRepeatCommand.create(human_player_id, city_id, repeat)))
 	_improvement_dialog.improvement_chosen.connect(_on_improvement_chosen)
 	session.command_applied.connect(_on_command_applied)
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)

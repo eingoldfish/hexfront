@@ -1,8 +1,9 @@
 class_name EndTurnCommand
 extends Command
 ## The current player finishes their move; play passes to the next player, whose armies get
-## their full movement points back and whose cities pay their income (ADR 0019). After the
-## last player a new turn (round) begins.
+## their full movement points back, whose cities pay their income (ADR 0019) and whose
+## troops in training get a turn closer to being ready (ADR 0020). After the last player a
+## new turn (round) begins.
 
 const TYPE: StringName = &"end_turn"
 
@@ -36,7 +37,12 @@ func apply(state: GameState) -> Array[GameEvent]:
 	# Tiles worked on this turn are free again for whoever owns them next turn.
 	state.worked_tiles.clear()
 	Economy.collect(state, state.current_player().id)
-	return [TurnStartedEvent.create(state.current_player().id, state.turn)]
+	var events: Array[GameEvent] = [TurnStartedEvent.create(state.current_player().id, state.turn)]
+	# After the income, so a city that repeats its training can pay for the next troop.
+	events.append_array(CityTraining.advance(state, state.current_player().id))
+	# A new army in a city sees from the start.
+	FogOfWar.reveal_visible(state, state.current_player().id)
+	return events
 
 
 func payload_to_dict() -> Dictionary:

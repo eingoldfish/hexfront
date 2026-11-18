@@ -115,6 +115,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 		if city != null:
 			var previous_owner_id: int = city.owner_id
 			city.owner_id = attacker.owner_id
+			# The troop in training is lost with the city, unpaid for the new owner.
+			city.clear_training()
 			resolved.captured_city_id = city.id
 			# The new owner sees what the city sees.
 			FogOfWar.reveal_visible(state, attacker.owner_id)

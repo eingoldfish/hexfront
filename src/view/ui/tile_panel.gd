@@ -11,6 +11,9 @@ signal build_chosen(hex: Vector2i, building_id: StringName)
 signal upgrade_chosen(city_id: int)
 ## The player wants to choose the improvement a city is still owed.
 signal improvement_wanted(city_id: int)
+signal train_chosen(city_id: int, unit_type_id: StringName)
+signal training_cancelled(city_id: int)
+signal repeat_chosen(city_id: int, repeat: bool)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -70,6 +73,18 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 				and Economy.population(state, city) >= step.required_population
 			)
 			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id))
+		if city.is_training():
+			_add_offer(
+				"Wiederholen ausschalten" if city.repeat_training else "Wiederholen einschalten", is_own_turn,
+				func() -> void: repeat_chosen.emit(city.id, not city.repeat_training)
+			)
+			_add_offer("Ausbildung abbrechen", is_own_turn, func() -> void: training_cancelled.emit(city.id))
+		else:
+			for type: UnitType in CityTraining.trainable_types(state, player_id):
+				_add_offer(
+					train_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
+					func() -> void: train_chosen.emit(city.id, type.id)
+				)
 	_is_shown = title != "" or _buttons.get_child_count() > 0
 	_title.text = title
 	_title.visible = title != ""
@@ -130,6 +145,31 @@ static func upgrade_text(rules: GameRules, city: City, step: CityLevelRule) -> S
 	return text if gain == "" else "%s → %s" % [text, gain]
 
 
+## E.g. "Infanterie ausbilden · 4 Nahrung, 4 Gold · 1 Runde".
+static func train_text(type: UnitType, resources: ResourceCatalog) -> String:
+	var parts: PackedStringArray = ["%s ausbilden" % type.display_name]
+	var cost: String = _amounts_text(type.cost, resources, "")
+	if cost != "":
+		parts.append(cost)
+	parts.append(_turns_text(maxi(type.training_turns, 1)))
+	return " · ".join(parts)
+
+
+## E.g. "Bildet aus: Kavallerie · noch 2 Runden · wiederholt".
+static func training_text(city: City, units: UnitCatalog) -> String:
+	var type: UnitType = units.find(city.training_unit_id)
+	var name: String = type.display_name if type != null else String(city.training_unit_id)
+	var parts: PackedStringArray = ["Bildet aus: %s" % name]
+	parts.append("noch %s" % _turns_text(city.training_turns_left) if city.training_turns_left > 0 else "fertig, wartet auf Platz in der Stadt")
+	if city.repeat_training:
+		parts.append("wiederholt")
+	return " · ".join(parts)
+
+
+static func _turns_text(turns: int) -> String:
+	return "1 Runde" if turns == 1 else "%d Runden" % turns
+
+
 ## E.g. "Markt · +2 Gold je Runde", "Kaserne · +1 Miliz".
 static func improvement_text(improvement: CityImprovement, resources: ResourceCatalog) -> String:
 	var effects: PackedStringArray = []
@@ -184,6 +224,8 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 			chosen.append(improvement.display_name)
 		if not chosen.is_empty():
 			lines.append("Verbesserungen: %s" % ", ".join(chosen))
+		if city.is_training():
+			lines.append(training_text(city, state.rules.units))
 		return "\n".join(lines)
 	var building: BuildingType = state.building_at(hex)
 	if building != null:

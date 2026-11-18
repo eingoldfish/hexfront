@@ -12,6 +12,16 @@ extends Resource
 @export var sight_radius: int = 0
 ## Mountains may only be entered by armies whose every unit has this (ADR 0005).
 @export var can_enter_mountains: bool = false
+@export_group("Training")
+## Cities can train this troop (ADR 0020). False for troops that only exist by other rules,
+## like the militia.
+@export var is_trainable: bool = false
+## Resource id -> amount, paid when the order is given.
+@export var cost: Dictionary[StringName, int] = {}
+## Turns from the order until the troop stands in the city, at least 1.
+@export var training_turns: int = 1
+
+@export_group("Battle")
 ## The battle part, put together from building blocks. Every unit type in the game has one.
 @export var battle: UnitBattleProfile
 

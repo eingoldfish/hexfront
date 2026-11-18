@@ -1,6 +1,7 @@
 class_name ExplorerBot
 extends RefCounted
-## Placeholder bot: explores the map with its armies and attacks what it can beat.
+## Placeholder bot: explores the map with its armies, attacks what it can beat and keeps its
+## cities training troops.
 ##
 ## An army attacks a foreign army it sees, or a foreign city, that it can reach this turn if
 ## it has at least as many figures as the defenders (ADR 0012); among several it picks the
@@ -33,6 +34,9 @@ func next_command(state: GameState) -> Command:
 	if state.turn != _turn:
 		_turn = state.turn
 		_finished.clear()
+	var order: Command = _training_order(state)
+	if order != null:
+		return order
 	for army: Army in state.armies_of(player_id):
 		if _finished.has(army.id):
 			continue
@@ -44,6 +48,20 @@ func next_command(state: GameState) -> Command:
 		if target != army.hex:
 			return MoveArmyCommand.create(player_id, army.id, target)
 	return EndTurnCommand.create(player_id)
+
+
+## An order for the first idle city that can afford a troop: the first trainable kind the
+## bot can pay, set to repeat. Placeholder until the bot of Phase 3 (ADR 0024) weighs what
+## it needs.
+func _training_order(state: GameState) -> Command:
+	var stockpile: Stockpile = state.stockpile_of(player_id)
+	for city: City in state.cities_of(player_id):
+		if city.is_training():
+			continue
+		for type: UnitType in CityTraining.trainable_types(state, player_id):
+			if stockpile.can_pay(type.cost):
+				return TrainUnitCommand.create(player_id, city.id, type.id, true)
+	return null
 
 
 ## The tile of the weakest defenders this army can attack this turn and is not outnumbered
