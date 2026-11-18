@@ -1,7 +1,8 @@
 # ADR 0019 – Rohstoffe und Wirtschaft
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -88,9 +89,34 @@ Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(
 **Empfehlung: Option 1.**
 
 
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Rohstoffe | Option 1: Gold, Nahrung, Holz, Eisen. |
+| B. Herkunft | **Abweichend von der Empfehlung:** Rohstoffe kommen aus Bauten, die der Spieler im Gebiet einer Stadt errichtet: Felder (zum Beispiel Weizen) auf freien Feldern, Minen, Sägewerk mit Dauerertrag. Eine Rodung bringt einmalig Holz, danach ist der Wald weg. Wälder lassen sich wieder aufforsten. Es gibt keine Arbeiter-Truppe: Feld im Gebiet wählen und bezahlen. Gold kommt aus der Population der Städte. |
+| C. Vorrat | Option 1: ein gemeinsamer Vorrat je Spieler. |
+| D. Unterhalt | Option 1 in Phase 3: keiner. **Zusatz:** Später im Balancing können Truppen Nahrung brauchen. Das wird technisch eingeplant. |
+| E. Obergrenze | Option 1: keine. |
+| F. Weg | Option 2: Holz, über einen Fluss mehr. |
+| G. Startvorrat | Option 2: ein kleiner Vorrat. |
+| H. Eroberte Stadt | Option 1: nur die Stadt und ihr Ertrag. |
+| I. Handel | Option 1: erst in Phase 4. |
+
+Noch offen: Philipps Truppen-Ideen sehen für Elite-Truppen eine begrenzte Anzahl vor. Das wäre eine Ausnahme von Frage E und wird mit diesen Truppen entschieden.
+
 ## Folgen
 
 - Jeder Spieler bekommt einen Vorrat im `GameState`. Der Ertrag wird beim Rundenwechsel verbucht, deterministisch und für Bots gleich.
 - Erträge je Gelände, Preise und Startvorrat stehen in `data/resources/` und `data/rules/`. Im Code steht kein Rohstoffname.
 - Die Weltkarte zeigt oben Vorrat und Ertrag je Runde.
 - `BuildRoadCommand` prüft und bezahlt die Kosten.
+
+Durch die Entscheidung kommt dazu:
+
+- Roden und Aufforsten ändern das Gelände eines Kartenfelds. Die Gefechtsumgebung eines Feldes (ADR 0014) ist also nur so lange dieselbe, wie sich das Feld nicht ändert.
+- Bauten sind Daten in `data/` (Kosten, Ertrag, erlaubtes Gelände, Wirkung auf die Population). Neue Commands: Bau errichten, roden, aufforsten.
+- Der Ertrag kommt aus den Bauten, nicht automatisch aus dem Gelände. Der zweite Punkt oben („Erträge je Gelände“) gilt entsprechend für Bauten.
+- Unterhalt wird als Wert der Truppenart vorgesehen, der in Phase 3 null ist.

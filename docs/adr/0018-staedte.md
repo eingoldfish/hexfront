@@ -1,7 +1,8 @@
 # ADR 0018 – Städte: Herkunft, Gebiet, Einnahme und Miliz
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -121,9 +122,40 @@ Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(
 
 **Empfehlung: Option 1.** Die Konzeptpunkte 13 und 15 sind noch offen und brauchen dann ein eigenes ADR.
 
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Herkunft | Option 1: Der Kartengenerator verteilt Städte. Jeder Spieler beginnt mit einer Hauptstadt, dazu gibt es neutrale Städte. |
+| B. Dichte | Option 2: mittel, etwa eine Stadt je 35 Landfelder. |
+| C. Start | Option 2: Hauptstadt und zwei Truppen Infanterie. **Zusatz:** Alle Spieler starten gleich. Später vielleicht drei Zivilisationen zur Wahl mit eigenem Forschungsstand und eigenen Starttruppen. |
+| D. Gebiet | Option 2, **geändert:** anfangs ein Umkreis von einem Feld. Der Einflussbereich wächst erst nach zwei bis drei Ausbauten. |
+| E. Wachstum | **Abweichend von der Empfehlung:** Bauten im Gebiet lassen die Population wachsen. Ist sie gewachsen, baut der Spieler die Stadt mit Holz und Eisen aus. Es gibt mehrere Stufen. Bei jedem Ausbau wählt der Spieler zwischen verschiedenen Verbesserungen. Gold kommt aus der Population. |
+| F. Gebäude | **Abweichend von der Empfehlung:** Bauten stehen im Gebiet der Stadt (Felder, Sägewerk, Minen, ADR 0019). Dazu kommen Befestigungen wie eine Verteidigungsmauer. |
+| G. Einnahme | Option 1: Wer das Gefecht auf dem Stadtfeld gewinnt, besitzt die Stadt sofort. |
+| H. Miliz | Option 1: Sie kämpft nur, wenn die Stadt leer ist. |
+| I. Stärke der Miliz | Option 2: eine Truppe je Ausbaustufe, schwächer als Infanterie. |
+| J. Stadtgefecht | Option 2: mit Häusern. **Zusatz:** Befestigungen wie eine Mauer sind gewollt, die Einzelheiten werden später festgelegt. |
+| K. Auffüllen | Option 2: in eigenen Städten, gegen Rohstoffe. |
+| L. Sicht | Option 1: Eine Stadt deckt ihr Gebiet und ein Feld darüber hinaus auf. |
+| M. Moral und Aufstände | Option 1: erst in Phase 4. |
+
+Noch offen und vor der Umsetzung des jeweiligen Teils zu klären:
+
+- Welche Verbesserungen beim Ausbau zur Wahl stehen und wie viel Population eine Stufe braucht (Startwerte, Vorschlag folgt mit dem PR).
+- Befestigungen: Kosten und Wirkung im gespielten und im berechneten Gefecht. Mauern sind eine neue Gefechtsmechanik und bekommen ein eigenes ADR.
+- Die Miliz als automatische Verteidigung und eine ausbildbare leichte Infanterie aus Philipps Truppen-Ideen brauchen zwei Namen.
+
 ## Folgen
 
 - `City` kommt in den `GameState` und in den Spielstand (Format ändert sich, vor dem ersten Release erlaubt).
 - Der Kartengenerator verteilt Städte nach dem Seed. Startpositionen werden zu Hauptstädten.
 - Neue Commands: Stadt ausbauen, Truppe auffüllen. Die Einnahme läuft über das vorhandene Gefecht.
 - Auf der Weltkarte: Stadt-Modelle (`CityVisualSet`, ADR 0006), Grenzen, ein Stadt-Dialog.
+
+Durch die Entscheidung kommt dazu:
+
+- `City` bekommt Population, Ausbaustufe und die gewählten Verbesserungen. Verbesserungen sind Daten mit Wirkungen als Bausteine.
+- Die Liste der Commands wächst um die Wahl der Verbesserung beim Ausbau.

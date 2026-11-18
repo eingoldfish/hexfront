@@ -1,7 +1,8 @@
 # ADR 0023 – Sieg, Niederlage und Aufbau einer Partie
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -69,9 +70,33 @@ Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(
 **Empfehlung: Option 1.**
 
 
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Sieg | **Abweichend von der Empfehlung:** zwei Spielmodi. Klassisch: Man gewinnt, wenn man die Hauptstädte aller Gegner hält. Dominanz: Man gewinnt, wenn man alle besetzten Städte eingenommen hat. Neutrale Städte zählen nicht, Städte von Bündnispartnern schon. |
+| B. Ausscheiden | Option 1: wenn ein Spieler keine Stadt mehr hat. |
+| C. Mensch scheidet aus | Option 1: Die Partie endet. |
+| D. Hauptmenü | **Erweitert:** Fortsetzen. Alte Partien weiterspielen. Neue Partie mit Kartengröße, Zahl der Bots, Schwierigkeitsstufe der Bots und automatischem oder eigenem Seed. |
+| E. Speichern | **Abweichend von der Empfehlung:** Mehrere Partien bleiben gespeichert und lassen sich weiterspielen. Jede wird automatisch gesichert. |
+| F. Bots | Zahl nach Kartengröße wie in ADR 0005. **Abweichend von der Empfehlung:** Es gibt verschiedene Schwierigkeitsstufen. |
+| G. Rundenlimit | Option 1: keines. |
+
+Noch offen:
+
+- **Der Hebel der Schwierigkeitsstufen.** Vorschlag: Ertrag und Vorsicht des Bots je Stufe (ADR 0024).
+- **Bündnisse und Sieg im klassischen Modus:** ob man auch die Hauptstädte der Partner halten muss. Wichtig wird das mit der Diplomatie in Phase 4.
+
 ## Folgen
 
 - Der Stand jedes Spielers (aktiv, ausgeschieden) und der Sieger stehen im `GameState`. Geprüft wird nach jedem Command, der Städte verändert.
 - `main` wird aufgeteilt: Hauptmenü, Partie, Gefecht. Das stand ohnehin aus (Architekturprüfung nach Phase 1).
 - Der Spielstand wächst um Städte, Vorrat, Forschung und Sieger. Die Version bleibt 1 bis zum ersten Release.
 - Ein Test spielt 100 Bot-Partien ohne Absturz durch (Abnahme der Roadmap).
+
+Durch die Entscheidung kommt dazu:
+
+- Der Spielmodus gehört zu den Einstellungen einer Partie und steht im Spielstand.
+- Es gibt eine Liste gespeicherter Partien. Wie viele es höchstens sind und wie man eine löscht, ist ein Detail der Oberfläche.

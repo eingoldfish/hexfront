@@ -79,3 +79,15 @@ Entscheidungen von Philipp zu den offenen Punkten für Phase 3:
 - **Eine gelandete Armee sitzt fest,** bis sie wieder einen Hafen hat. Das ist gewollt.
 - **Städte lassen sich befestigen,** zum Beispiel mit einer Verteidigungsmauer. Die Einzelheiten des Stadtgefechts werden später festgelegt.
 - **Alle Spieler starten gleich.** Später vielleicht drei Zivilisationen zur Wahl, die schon anderes erforscht haben und mit anderen Truppen beginnen.
+
+## 2026-11-18: ADRs 0018 bis 0024 für Phase 3 angenommen
+
+Philipp hat die Fragen zu Phase 3 beantwortet und alle übrigen Vorschläge angenommen. Jedes ADR hat einen Abschnitt „Entscheidung“, der gilt. Die wichtigsten Abweichungen vom Konzept und von ADR 0011:
+
+- **Städte wachsen über Population.** Bauten im Gebiet lassen sie wachsen, der Ausbau kostet Holz und Eisen, bei jedem Ausbau wählt der Spieler eine Verbesserung (ADR 0018).
+- **Rohstoffe kommen aus Bauten im Gebiet,** nicht automatisch aus dem Gelände. Roden und Aufforsten ändern das Kartenfeld (ADR 0019).
+- **Sechs Zweige im Entwicklungsbaum und deutlich mehr als 20 Technologien** statt drei Zweigen mit rund 20. Technologien werden mit mehr Städten teurer (ADR 0021).
+- **Schiffe gibt es nur über einen Hafen** (ADR 0022).
+- **Zwei Spielmodi,** mehrere gespeicherte Partien und Schwierigkeitsstufen (ADR 0023).
+
+Die ganze Spielmechanik steht in `docs/spielmechanik.pdf`.

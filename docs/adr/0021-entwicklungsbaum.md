@@ -1,7 +1,8 @@
 # ADR 0021 – Entwicklungsbaum
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -85,9 +86,41 @@ In Phase 3 (wirkt mit den Mechaniken dieser Phase):
 Später (Phase 4 und 5): Dampfschiff (setzt Hochseefahrt voraus), Eisenbahn, Kriegsschiffe,
 Küstenbeschuss, Haubitze (Bogenschuss), Handelsrecht, Befestigungen.
 
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Umfang und Zweige | **Abweichend von der Empfehlung und von ADR 0011:** sechs Zweige, die sich mehrfach teilen: Infanterie, Kavallerie, Artillerie, Seefahrt, Anbau und Städte, Bergbau und Schmiede. Deutlich mehr als 20 Technologien, weil auch Spezialtruppen dazukommen. |
+| B. Womit | Option 1: mit Gold. |
+| C. Ablauf | Option 2, **geändert:** eine Technologie zur Zeit, bezahlt beim Beginn. Am Anfang dauert eine Technologie eine Runde, später etwa drei. |
+| D. Preis nach Städten | **Abweichend von der Empfehlung:** Option 2. Technologien werden mit mehr Städten teurer, aber nicht im Verhältnis 1 zu 1. Ein größeres Reich forscht insgesamt mehr. |
+| E. Umfang in Phase 3 | Option 2: erste Vorschläge, die mit den Mechaniken von Phase 3 wirken. Der Baum wächst mit neuen Funktionen. |
+| F. Inhalt | Option 1 als Ausgangspunkt, auf die sechs Zweige verteilt (unten). |
+| Spezialisierung | **Zusatz:** Die Grundlagen kann jeder erforschen. Am Anfang und in der Mitte der Partie muss man sich spezialisieren. Im Endspiel kann ein großes Reich vielleicht alles erreichen. |
+
+Der Vorschlag von oben, auf die sechs Zweige verteilt. Das ist ein Ausgangspunkt in den Daten:
+
+| Zweig | Technologien für Phase 3 | Später |
+| --- | --- | --- |
+| Infanterie | Gebirgsjäger, Stabswesen (6 Truppen), Generalstab (8 Truppen) | Spezialtruppen |
+| Kavallerie | Reiterei | Spezialtruppen |
+| Artillerie | Geschützguss (setzt die Schmiede voraus) | Haubitze |
+| Seefahrt | Hafen und Segelschiffe, Hochseefahrt | große Schiffe, Dampfschiff |
+| Anbau und Städte | Fruchtwechsel, Forstwirtschaft, Stadtrecht, Manufakturen | Befestigungen |
+| Bergbau und Schmiede | Bergbau, Schmiede, Brückenbau | Eisenbahn |
+
+Der Küstenbeschuss aus der Liste „Später“ entfällt vorerst (ADR 0022).
+
 ## Folgen
 
 - Technologien sind Ressourcen in `data/techs/` mit Preis, Dauer, Voraussetzungen und Wirkungen. Wirkungen sind Bausteine (Truppenart freischalten, Ertrag erhöhen, Armeegröße erhöhen, Wasser befahrbar machen).
 - Jeder Spieler hat im `GameState` seine erforschten Technologien und die laufende Forschung.
 - Neuer Command: Forschung beginnen. Bots forschen mit demselben Command.
 - Auf der Weltkarte: ein Bildschirm für den Baum.
+
+Durch die Entscheidung kommt dazu:
+
+- Der Preis einer Technologie hängt von der Zahl der Städte ab. Die Formel und ihre Werte stehen in `data/rules/`.
+- Der Baum ist ein Graph mit Voraussetzungen, kein fester Satz von drei Zweigen. Der Bildschirm muss mit einem wachsenden Baum zurechtkommen.

@@ -1,7 +1,8 @@
 # ADR 0020 – Produktion von Truppen und Zusammenstellen von Armeen
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -108,6 +109,27 @@ Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(
 2. **Je Truppenart eine eigene Mischung:** Infanterie Nahrung und Gold, Kavallerie mehr Nahrung, Artillerie Eisen und Holz.
 
 **Empfehlung: Option 2.** Sonst wären drei der vier Rohstoffe für das Heer bedeutungslos.
+
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Was eine Stadt produziert | Option 1: jeweils eine Truppe einer Truppenart, über eine oder mehrere Runden. |
+| B. Aufträge | Option 3: ein Auftrag, mit „wiederholen“. |
+| C. Bezahlung | Option 1: beim Auftrag, in voller Höhe. |
+| D. Ausbildungszeit | Option 2: je Truppenart verschieden (Infanterie 1, Kavallerie 2, Artillerie 3 Runden). |
+| E. Erscheinen | Option 1: auf dem Stadtfeld. |
+| F. Zusammenlegen | Option 2: Zug auf das Feld einer eigenen Armee, bei zu vielen Truppen ein Dialog. |
+| G. Aufteilen | Option 2: über einen Dialog. **Zusatz:** Nur Armeen werden geteilt. Die produzierte Truppe ist die kleinste Einheit und lässt sich nicht weiter teilen. |
+| H. Größe einer Armee | Option 2: vier am Anfang, mehr durch Forschung. |
+| I. Am Anfang verfügbar | Option 2: nur Infanterie. |
+| J. Tempo auf der Karte | Option 2: Kavallerie 6, Infanterie 4, Artillerie 3. Eine Armee ist so schnell wie ihre langsamste Truppe. |
+| K. Auflösen | Option 2: ja, ohne Erstattung. **Zusatz:** Eine Erstattung kann später eine Technologie bringen. |
+| L. Kosten | Option 2: je Truppenart eine eigene Mischung. |
+
+Der zweite Satz von C („Abbrechen gibt die Rohstoffe zurück“) war in der Zusammenfassung nicht eigens genannt. Er gilt als Startannahme.
 
 ## Folgen
 

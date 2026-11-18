@@ -1,7 +1,8 @@
 # ADR 0022 – Transport von Armeen über Wasser
 
-- **Status:** Vorgeschlagen
-- **Datum:** 2026-11-17
+- **Status:** Angenommen
+- **Datum:** 2026-11-18
+- **Entschieden von:** Philipp
 
 ## Kontext
 
@@ -71,9 +72,37 @@ Fragen, die du schon beantwortet hast, stehen trotzdem hier, mit dem Vermerk **(
 **Empfehlung: Option 1 in Phase 3.**
 
 
+## Entscheidung
+
+Philipp hat am 2026-11-18 entschieden. Wo er von der Empfehlung abweicht, steht es dabei. Die Fragen oben zeigen den Stand des Vorschlags, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Aufs Wasser | **Abweichend von der Empfehlung:** Eine Armee zieht auf einen Hafen und bekommt dort ein kleines Schiff, kostenlos. Beim Anlanden verschwindet das Schiff. In Phase 3 gibt es nur dieses kleine Schiff, das ganze Seesystem kommt später. |
+| B. Kosten | Option 2: Ein- und Ausschiffen kosten die restlichen Bewegungspunkte der Runde. |
+| C. Gewässer | Option 1: erst flaches Wasser, mit einer zweiten Technologie tiefes. |
+| D. Tempo | Option 2: ein fester Wert, schneller als an Land. Fortgeschrittene Schiffe können später schneller sein. In der Zusammenfassung nicht eigens genannt, gilt als Startannahme. |
+| E. Begegnung auf dem Wasser | Option 2: ein berechnetes Gefecht. **Zusatz:** Schiffe kämpfen nur gegen andere Schiffe. Später vielleicht ein hineingezoomtes Seegefecht wie an Land. |
+| F. Vom Wasser an Land | Option 1, **verschärft:** Zwischen Schiffen und Truppen an Land gibt es keinen Kampf. Gelandet wird nur auf einem freien Feld. Eine Armee greift erst an, wenn sie an Land steht. |
+| G. Vom Land aufs Wasser | Option 1, **verschärft:** Truppen an Land können Schiffe nicht angreifen. Der Beschuss durch Artillerie (Option 2) entfällt. |
+| Rückweg | **Zusatz:** Eine gelandete Armee sitzt fest, bis sie wieder einen Hafen hat. Das ist gewollt. |
+| Größere Schiffe | **Zusatz, für später:** Mit Kanonen (gegen andere Schiffe) oder höherem Tempo. Dafür muss man forschen und bezahlen. |
+
+Damit entfällt der Küstenbeschuss aus ADR 0011 vorerst.
+
+Noch offen und vor der Umsetzung zu klären:
+
+- **Was ist ein Hafen?** Vorschlag: ein Bau auf einem Küstenfeld im Gebiet einer Stadt (ADR 0019).
+- **Armee auf einem Schiff, das ein Seegefecht verliert.** Vorschlag: Sie geht mit dem Schiff unter, wie eine besiegte Armee an Land.
+
 ## Folgen
 
 - `ArmyMovement` bekommt Kosten für Wasser, abhängig von den Technologien des Besitzers. Eine Armee merkt sich nicht, ob sie ein Schiff ist: Es folgt aus dem Feld, auf dem sie steht.
 - Auf der Weltkarte wird eine Armee auf Wasser als Schiff gezeichnet (`ArmyVisualSet`).
 - Auto-Resolve bekommt einen Wert für die verminderte Stärke auf See.
 - Der Bot muss Küsten erkennen und übersetzen können (ADR 0024).
+
+Durch die Entscheidung kommt dazu:
+
+- Der erste Punkt oben ändert sich: Eine Armee kommt nur über einen Hafen aufs Wasser, nicht von jedem Küstenfeld.
+- `AttackArmyCommand` lehnt Angriffe zwischen Land und Wasser ab. Das Landen auf einem besetzten Feld ist kein gültiger Zug.
