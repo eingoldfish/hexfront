@@ -81,3 +81,25 @@ Aus den ADRs 0012 bis 0017 bewusst noch offen, als Verfeinerungen für später:
 - Pfeile am Bildschirmrand für Truppen außerhalb des Bildes (ADR 0013, G)
 - ein Anführer-Bot, der dem Gegner im Gefecht Befehle gibt, und feineres Verhalten der Figuren (ADR 0017)
 - Bodentexturen und animierte Figuren, sobald die Grafik drankommt (ADR 0006)
+
+## 2026-11-18: Schiffe kämpfen nur gegen Schiffe, Städte bekommen Befestigungen
+
+Entscheidungen von Philipp zu den offenen Punkten für Phase 3:
+
+- **Schiffe und Land kämpfen nicht miteinander.** Schiffe kämpfen nur gegen andere Schiffe auf dem Wasser. Sie greifen keine Truppen an Land an, und Truppen an Land greifen keine Schiffe an. Der Küstenbeschuss aus ADR 0011 (Phase 5) entfällt damit vorerst.
+- **Seegefechte werden vorerst berechnet.** Ein hineingezoomtes Seegefecht wie an Land kommt vielleicht später.
+- **Eine gelandete Armee sitzt fest,** bis sie wieder einen Hafen hat. Das ist gewollt.
+- **Städte lassen sich befestigen,** zum Beispiel mit einer Verteidigungsmauer. Die Einzelheiten des Stadtgefechts werden später festgelegt.
+- **Alle Spieler starten gleich.** Später vielleicht drei Zivilisationen zur Wahl, die schon anderes erforscht haben und mit anderen Truppen beginnen.
+
+## 2026-11-18: ADRs 0018 bis 0024 für Phase 3 angenommen
+
+Philipp hat die Fragen zu Phase 3 beantwortet und alle übrigen Vorschläge angenommen. Jedes ADR hat einen Abschnitt „Entscheidung“, der gilt. Die wichtigsten Abweichungen vom Konzept und von ADR 0011:
+
+- **Städte wachsen über Population.** Bauten im Gebiet lassen sie wachsen, der Ausbau kostet Holz und Eisen, bei jedem Ausbau wählt der Spieler eine Verbesserung (ADR 0018).
+- **Rohstoffe kommen aus Bauten im Gebiet,** nicht automatisch aus dem Gelände. Roden und Aufforsten ändern das Kartenfeld (ADR 0019).
+- **Sechs Zweige im Entwicklungsbaum und deutlich mehr als 20 Technologien** statt drei Zweigen mit rund 20. Technologien werden mit mehr Städten teurer (ADR 0021).
+- **Schiffe gibt es nur über einen Hafen** (ADR 0022).
+- **Zwei Spielmodi,** mehrere gespeicherte Partien und Schwierigkeitsstufen (ADR 0023).
+
+Die ganze Spielmechanik steht in `docs/spielmechanik.pdf`.
