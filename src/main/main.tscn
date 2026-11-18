@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://src/view/ui/resource_bar.gd" id="19_resource_bar"]
 [ext_resource type="Script" path="res://src/view/ui/tile_panel.gd" id="20_tile_panel"]
 [ext_resource type="Script" path="res://src/view/ui/improvement_dialog.gd" id="21_improvement_dialog"]
+[ext_resource type="Script" path="res://src/view/ui/army_dialog.gd" id="22_army_dialog"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -113,6 +114,15 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("21_improvement_dialog")
+
+[node name="ArmyDialog" type="Control" parent="Ui"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("22_army_dialog")
 
 [node name="BattleDialog" parent="Ui" instance=ExtResource("14_battle_dialog")]
 unique_name_in_owner = true

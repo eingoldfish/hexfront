@@ -309,3 +309,32 @@ func test_upgrading_a_city_opens_the_choice_and_choosing_improves_it() -> void:
 	assert_eq(city.improvements.size(), 1)
 	assert_eq(city.open_choices, 0)
 	assert_false(dialog.is_open())
+
+
+func test_the_hud_offers_the_army_list_and_refilling_in_the_capital() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	assert_false(hud.is_army_available(), "no army selected")
+	interaction.on_hex_tapped(mine.hex)
+	assert_true(hud.is_army_available())
+	assert_false(hud.is_refill_available(), "nothing missing")
+	mine.units[0].figures = 1
+	interaction.on_hex_tapped(Vector2i(99, 99))
+	interaction.on_hex_tapped(mine.hex)
+	assert_true(hud.is_refill_available(), "the army stands in the capital and misses figures")
+	hud.refill_pressed.emit()
+	assert_eq(mine.units[0].figures, session.state.rules.units.find(mine.units[0].type_id).full_figures())
+	assert_false(hud.is_refill_available())
+	hud.army_pressed.emit()
+	var dialog: ArmyDialog = main.get_node("%ArmyDialog")
+	assert_true(dialog.is_open())
+	assert_eq(dialog.unit_texts().size(), mine.units.size())
+	dialog.toggle_unit(0)
+	dialog.press_move()
+	assert_eq(interaction.subset(), [0] as Array[int])

@@ -27,3 +27,7 @@ extends Resource
 
 ## Tint of a tile with a foreign army the selected army can attack.
 @abstract func attack_color() -> Color
+
+
+## Tint of a tile with an own army the selected troops can join.
+@abstract func join_color() -> Color

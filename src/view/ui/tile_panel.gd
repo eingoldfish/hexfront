@@ -250,6 +250,11 @@ static func offer_text(type: BuildingType, resources: ResourceCatalog) -> String
 	return text if gain == "" else "%s → %s" % [text, gain]
 
 
+## E.g. "4 Gold, 2 Nahrung", in the order of the resource catalog.
+static func amounts_text(amounts: Dictionary[StringName, int], resources: ResourceCatalog) -> String:
+	return _amounts_text(amounts, resources, "")
+
+
 static func _amounts_text(amounts: Dictionary[StringName, int], resources: ResourceCatalog, sign_text: String) -> String:
 	var parts: PackedStringArray = []
 	for type: ResourceType in resources.resource_types:

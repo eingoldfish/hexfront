@@ -44,6 +44,7 @@ var _battle_screen: BattleScreen
 @onready var _resource_bar: ResourceBar = %ResourceBar
 @onready var _tile_panel: TilePanel = %TilePanel
 @onready var _improvement_dialog: ImprovementDialog = %ImprovementDialog
+@onready var _army_dialog: ArmyDialog = %ArmyDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
@@ -68,6 +69,12 @@ func _ready() -> void:
 	_input.hex_tapped.connect(_interaction.on_hex_tapped)
 	_hud.end_turn_pressed.connect(_on_end_turn_pressed)
 	_hud.build_road_pressed.connect(_on_build_road_pressed)
+	_hud.army_pressed.connect(_on_army_pressed)
+	_hud.refill_pressed.connect(func() -> void:
+		session.submit(RefillArmyCommand.create(human_player_id, _interaction.selected_army_id())))
+	_army_dialog.move_chosen.connect(_interaction.set_subset)
+	_army_dialog.disband_chosen.connect(func(army_id: int, unit_indices: Array[int]) -> void:
+		session.submit(DisbandUnitsCommand.create(human_player_id, army_id, unit_indices)))
 	_interaction.selection_changed.connect(_on_selection_changed)
 	_interaction.tile_tapped.connect(_on_tile_tapped)
 	_tile_panel.build_chosen.connect(_on_build_chosen)
@@ -135,6 +142,12 @@ func _on_improvement_chosen(city_id: int, improvement_id: StringName) -> void:
 	session.submit(ChooseImprovementCommand.create(human_player_id, city_id, improvement_id))
 
 
+func _on_army_pressed() -> void:
+	var army: Army = session.state.find_army(_interaction.selected_army_id())
+	if army != null and army.owner_id == human_player_id:
+		_army_dialog.show_for(session.state, army)
+
+
 func _on_build_road_pressed() -> void:
 	session.submit(BuildRoadCommand.create(human_player_id, _interaction.selected_army_id()))
 
@@ -174,6 +187,7 @@ func _set_world_shown(shown: bool) -> void:
 		control.visible = shown
 	if not shown:
 		_improvement_dialog.close()
+		_army_dialog.close()
 	_camera.current = shown
 	_input.set_process_unhandled_input(shown)
 
@@ -279,6 +293,14 @@ func _refresh_build_road() -> void:
 	var army_id: int = _interaction.selected_army_id()
 	var possible: bool = army_id != WorldInteraction.NO_ARMY and BuildRoadCommand.create(human_player_id, army_id).validate(session.state)
 	_hud.set_build_road_available(possible)
+	var army: Army = session.state.find_army(army_id)
+	var is_own: bool = army != null and army.owner_id == human_player_id and session.state.current_player().id == human_player_id
+	_hud.set_army_available(is_own)
+	if is_own and RefillArmyCommand.can_refill_here(session.state, army):
+		var price: Dictionary[StringName, int] = RefillArmyCommand.cost(session.state, army)
+		_hud.set_refill(true, TilePanel.amounts_text(price, session.state.rules.resources), session.state.stockpile_of(human_player_id).can_pay(price))
+	else:
+		_hud.set_refill(false)
 
 
 ## Redraws clouds, dimming, cities and enemy visibility from the human player's point of view.

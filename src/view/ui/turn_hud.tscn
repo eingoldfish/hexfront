@@ -51,6 +51,22 @@ theme_override_font_sizes/font_size = 24
 text = "Runde 1"
 vertical_alignment = 1
 
+[node name="ArmyButton" type="Button" parent="Margin/Panel/Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(150, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Armee"
+
+[node name="RefillButton" type="Button" parent="Margin/Panel/Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(200, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Auffüllen"
+
 [node name="BuildRoadButton" type="Button" parent="Margin/Panel/Row"]
 unique_name_in_owner = true
 visible = false

@@ -297,3 +297,83 @@ func test_a_second_tap_on_the_selected_army_asks_about_its_tile() -> void:
 	assert_signal_emitted_with_parameters(_interaction, "tile_tapped", [_mine.hex])
 	_interaction.on_hex_tapped(_mine.hex)
 	assert_eq(_interaction.selected_army_id(), _mine.id, "a third tap selects the army again")
+
+
+# --- Merging and splitting (ADR 0020) ---
+
+
+func _add_units(army: Army, type_ids: Array) -> void:
+	for type_id: StringName in type_ids:
+		army.units.append(Unit.create_full(_session.state.rules.units.find(type_id)))
+
+
+func test_an_own_army_with_room_is_marked_for_joining() -> void:
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(1, 0), [&"infantry"] as Array[StringName])
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_highlight.shown()[friend.hex], _visuals.join_color())
+	assert_ne(_visuals.join_color(), _visuals.attack_color())
+	assert_ne(_visuals.join_color(), _visuals.reachable_color())
+
+
+func test_tapping_a_marked_own_army_merges_the_two() -> void:
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(1, 0), [&"infantry"] as Array[StringName])
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.on_hex_tapped(friend.hex)
+	assert_null(_session.state.find_army(_mine.id))
+	assert_eq(friend.units.size(), 2)
+	assert_true(_session.get_history().back() is MoveUnitsCommand, "the view changes the game only by command")
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+
+
+func test_a_full_own_army_is_selected_instead() -> void:
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(1, 0), [&"infantry", &"infantry", &"infantry", &"infantry"] as Array[StringName])
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_false(_highlight.shown().get(friend.hex, Color.BLACK) == _visuals.join_color())
+	_interaction.on_hex_tapped(friend.hex)
+	assert_eq(_interaction.selected_army_id(), friend.id)
+	assert_eq(_session.state.armies.size(), 3)
+
+
+func test_chosen_troops_light_their_own_tiles_and_split_off_on_a_tap() -> void:
+	_add_units(_mine, [&"cavalry"])
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.set_subset([1] as Array[int])
+	var far: Vector2i = Vector2i(3, 0)
+	assert_eq(_highlight.shown().get(far, Color.BLACK), _visuals.reachable_color(), "riders reach farther than the army")
+	_interaction.on_hex_tapped(far)
+	assert_eq(_mine.units.size(), 1)
+	assert_eq(_mine.hex, Vector2i.ZERO)
+	assert_eq(_session.state.army_at(far).units[0].type_id, &"cavalry")
+	assert_eq(_interaction.subset().size(), 0, "the choice is used up")
+	assert_eq(_interaction.selected_army_id(), _mine.id, "the rest of the army stays selected")
+
+
+func test_chosen_troops_change_over_to_another_army() -> void:
+	_add_units(_mine, [&"cavalry"])
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(1, 0), [&"infantry", &"infantry", &"infantry"] as Array[StringName])
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_ne(_highlight.shown().get(friend.hex, Color.BLACK), _visuals.join_color(), "two do not fit")
+	_interaction.set_subset([1] as Array[int])
+	assert_eq(_highlight.shown()[friend.hex], _visuals.join_color(), "one does")
+	_interaction.on_hex_tapped(friend.hex)
+	assert_eq(friend.units.size(), 4)
+	assert_eq(_mine.units.size(), 1)
+
+
+func test_a_tap_elsewhere_ends_the_choice_of_troops() -> void:
+	_add_units(_mine, [&"cavalry"])
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.set_subset([1] as Array[int])
+	_interaction.on_hex_tapped(Vector2i(6, -6))
+	assert_eq(_interaction.subset().size(), 0)
+	assert_eq(_mine.units.size(), 2, "nothing moved")
+
+
+func test_selecting_another_army_ends_the_choice_of_troops() -> void:
+	_add_units(_mine, [&"cavalry"])
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(5, -5), [&"infantry"] as Array[StringName])
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.set_subset([1] as Array[int])
+	_interaction.on_hex_tapped(friend.hex)
+	assert_eq(_interaction.selected_army_id(), friend.id)
+	assert_eq(_interaction.subset().size(), 0)
