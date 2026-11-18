@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CityImprovement" format=3]
+
+[ext_resource type="Script" path="res://src/sim/city/city_improvement.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"barracks"
+display_name = "Kaserne"
+extra_militia_units = 1

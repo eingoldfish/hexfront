@@ -15,6 +15,8 @@ var owner_id: int = NO_OWNER
 ## A player's first city. Decides the classic victory (ADR 0023).
 var is_capital: bool = false
 var level: int = FIRST_LEVEL
+## Ids of the improvements chosen at its upgrades (CityImprovement), in that order.
+var improvements: Array[StringName] = []
 
 
 static func create(city_id: int, position: Vector2i, owner: int, capital: bool) -> City:
@@ -37,6 +39,7 @@ func to_dict() -> Dictionary:
 		"owner_id": owner_id,
 		"is_capital": is_capital,
 		"level": level,
+		"improvements": improvements.map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -47,6 +50,8 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		and DictCheck.has_int(data, "owner_id", NO_OWNER, DictCheck.MAX_SAFE_JSON_INT)
 		and DictCheck.has_type(data, "is_capital", TYPE_BOOL)
 		and DictCheck.has_int(data, "level", FIRST_LEVEL, MAX_LEVEL)
+		and DictCheck.has_type(data, "improvements", TYPE_ARRAY)
+		and (data["improvements"] as Array).all(func(id: Variant) -> bool: return id is String)
 	)
 
 
@@ -58,4 +63,6 @@ static func from_dict(data: Dictionary) -> City:
 		bool(data["is_capital"])
 	)
 	city.level = int(data["level"])
+	for improvement_id: String in data["improvements"]:
+		city.improvements.append(StringName(improvement_id))
 	return city

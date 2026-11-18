@@ -70,6 +70,7 @@ func _ready() -> void:
 	_interaction.selection_changed.connect(_on_selection_changed)
 	_interaction.tile_tapped.connect(_on_tile_tapped)
 	_tile_panel.build_chosen.connect(_on_build_chosen)
+	_tile_panel.upgrade_chosen.connect(_on_upgrade_chosen)
 	session.command_applied.connect(_on_command_applied)
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
@@ -109,6 +110,10 @@ func _on_tile_tapped(hex: Vector2i) -> void:
 
 func _on_build_chosen(hex: Vector2i, building_id: StringName) -> void:
 	session.submit(BuildOnTileCommand.create(human_player_id, hex, building_id))
+
+
+func _on_upgrade_chosen(city_id: int, improvement_id: StringName) -> void:
+	session.submit(UpgradeCityCommand.create(human_player_id, city_id, improvement_id))
 
 
 func _on_build_road_pressed() -> void:

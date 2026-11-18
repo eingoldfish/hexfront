@@ -86,12 +86,12 @@ func test_foreign_and_free_land_shows_nothing() -> void:
 func test_a_city_tile_tells_about_the_city() -> void:
 	_state.add_city(Vector2i(4, 0), OTHER, false)
 	_state.add_city(Vector2i(-4, 0), City.NO_OWNER, false)
-	assert_eq(TilePanel.describe(_state, ME, HOME), "Hauptstadt · Player · Stufe 1 · Bevölkerung 1")
+	assert_eq(TilePanel.describe(_state, ME, HOME), "Hauptstadt · Player · Stufe 1 · Bevölkerung 1 von 3 für den Ausbau")
 	assert_eq(TilePanel.describe(_state, ME, Vector2i(4, 0)), "Stadt · Bot · Stufe 1")
 	assert_eq(TilePanel.describe(_state, ME, Vector2i(-4, 0)), "Stadt · neutral · Stufe 1")
-	_panel.show_tile(_state, ME, HOME)
+	_panel.show_tile(_state, ME, Vector2i(4, 0))
 	assert_true(_panel.is_shown())
-	assert_eq(_panel.offers().size(), 0)
+	assert_eq(_panel.offers().size(), 0, "nothing to do in a foreign city")
 
 
 func test_a_built_tile_names_its_building() -> void:
@@ -145,3 +145,57 @@ func test_a_tile_worked_on_this_turn_says_so_and_offers_nothing() -> void:
 	EndTurnCommand.create(OTHER).apply(_state)
 	_panel.show_tile(_state, ME, FIELD)
 	assert_gt(_panel.offers().size(), 0)
+
+
+# --- City upgrades (ADR 0018) ---
+
+
+func _grow(buildings: int) -> void:
+	var tiles: Array[Vector2i] = HexMath.ring(HOME, 1)
+	for i: int in buildings:
+		_state.buildings[tiles[i]] = &"farm"
+
+
+func test_an_own_city_offers_its_upgrade_with_every_improvement() -> void:
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.offers().size(), _state.rules.city.improvements.size())
+	assert_eq(_panel.offers()[0]["text"], "Ausbau mit Markt · 5 Holz, 3 Eisen → +2 Gold")
+	assert_string_contains(_panel.offers()[3]["text"], "+1 Miliz")
+	assert_string_contains(_panel.offers()[4]["text"], "+1 Sicht")
+
+
+func test_upgrades_wait_for_population_and_resources() -> void:
+	_state.stockpile_of(ME).add({&"iron": 20} as Dictionary[StringName, int])
+	_panel.show_tile(_state, ME, HOME)
+	assert_true(_panel.offers()[0]["disabled"], "too few inhabitants")
+	_grow(2)
+	_panel.show_tile(_state, ME, HOME)
+	assert_false(_panel.offers()[0]["disabled"])
+	assert_eq(_panel.title(), "Hauptstadt · Player · Stufe 1 · Bevölkerung 3")
+	_state.stockpiles.erase(ME)
+	_panel.show_tile(_state, ME, HOME)
+	assert_true(_panel.offers()[0]["disabled"], "cannot pay")
+
+
+func test_pressing_an_upgrade_asks_for_it() -> void:
+	_panel.show_tile(_state, ME, HOME)
+	watch_signals(_panel)
+	_panel.press_offer(1)
+	assert_signal_emitted_with_parameters(_panel, "upgrade_chosen", [_state.city_at(HOME).id, &"granary"])
+
+
+func test_an_upgraded_city_lists_its_improvements_and_offers_the_rest() -> void:
+	var city: City = _state.city_at(HOME)
+	city.level = 2
+	city.improvements.append(&"market")
+	_panel.show_tile(_state, ME, HOME)
+	assert_string_contains(_panel.title(), "Stufe 2")
+	assert_string_contains(_panel.title(), "Verbesserungen: Markt")
+	assert_eq(_panel.offers().size(), _state.rules.city.improvements.size() - 1)
+	assert_string_contains(_panel.offers()[0]["text"], "Kornspeicher")
+
+
+func test_a_city_at_the_highest_level_offers_no_upgrade() -> void:
+	_state.city_at(HOME).level = _state.rules.city.max_level()
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.offers().size(), 0)

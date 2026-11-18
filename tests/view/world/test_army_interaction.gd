@@ -286,3 +286,14 @@ func test_an_order_does_not_ask_about_the_tile() -> void:
 	watch_signals(_interaction)
 	_interaction.on_hex_tapped(Vector2i(1, 0))
 	assert_signal_not_emitted(_interaction, "tile_tapped")
+
+
+## The own army starts in the capital: without this the city under it could never be tapped.
+func test_a_second_tap_on_the_selected_army_asks_about_its_tile() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	watch_signals(_interaction)
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_interaction.selected_army_id(), WorldInteraction.NO_ARMY)
+	assert_signal_emitted_with_parameters(_interaction, "tile_tapped", [_mine.hex])
+	_interaction.on_hex_tapped(_mine.hex)
+	assert_eq(_interaction.selected_army_id(), _mine.id, "a third tap selects the army again")

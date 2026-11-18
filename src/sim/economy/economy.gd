@@ -6,6 +6,7 @@ extends RefCounted
 ## - Buildings in a city's territory yield resources to the city's owner every turn.
 ## - Every building lets the city's population grow.
 ## - The population pays a tax, which is where gold comes from.
+## - Improvements chosen at a city's upgrades can yield resources too.
 
 
 ## Inhabitants of a city: the base and what the buildings in its territory add.
@@ -26,6 +27,9 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 	var inhabitants: int = 0
 	for city: City in state.cities_of(player_id):
 		inhabitants += rules.base_population
+		for improvement: CityImprovement in state.rules.city.improvements_of(city):
+			for resource_id: StringName in improvement.yield_per_turn:
+				total[resource_id] = total.get(resource_id, 0) + improvement.yield_per_turn[resource_id]
 	for hex: Vector2i in state.buildings:
 		var city: City = state.find_city(owners.get(hex, -1))
 		if city == null or city.owner_id != player_id:

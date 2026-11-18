@@ -229,7 +229,7 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], checked.terrain):
 		return false
 	return (
-		_armies_are_valid(data, checked) and _cities_are_valid(data)
+		_armies_are_valid(data, checked) and _cities_are_valid(data, checked)
 		and _buildings_are_valid(data, checked) and _stockpiles_are_valid(data, checked)
 		and _explored_is_valid(data) and _battle_is_valid(data)
 	)
@@ -291,8 +291,9 @@ static func _stockpiles_are_valid(data: Dictionary, checked: GameRules) -> bool:
 
 
 ## Every city must be well-formed, stand on the map on its own tile, belong to a player or
-## to nobody, and have an id below next_city_id. Ids rise in the order of the list.
-static func _cities_are_valid(data: Dictionary) -> bool:
+## to nobody, and have an id below next_city_id. Ids rise in the order of the list. Level and
+## improvements must be ones the rules know.
+static func _cities_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	if not DictCheck.has_type(data, "cities", TYPE_ARRAY):
 		return false
 	if not DictCheck.has_int(data, "next_city_id", 1, DictCheck.MAX_SAFE_JSON_INT):
@@ -310,6 +311,8 @@ static func _cities_are_valid(data: Dictionary) -> bool:
 		if city.id <= last_id or city.id >= int(data["next_city_id"]):
 			return false
 		if tiles.has(city.hex) or not player_ids.has(city.owner_id):
+			return false
+		if city.level > checked.city.max_level() or not _improvements_are_valid(city, checked.city):
 			return false
 		if HexMath.distance(HexMap.ORIGIN, city.hex) > map_radius:
 			return false
@@ -408,6 +411,18 @@ static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 			return false
 		ids[army.id] = true
 		tiles[army.hex] = true
+	return true
+
+
+## A city has known improvements, each once, and no more than its upgrades gave it.
+static func _improvements_are_valid(city: City, rules: CityRules) -> bool:
+	if city.improvements.size() > city.level - City.FIRST_LEVEL:
+		return false
+	var seen: Dictionary[StringName, bool] = {}
+	for improvement_id: StringName in city.improvements:
+		if seen.has(improvement_id) or rules.find_improvement(improvement_id) == null:
+			return false
+		seen[improvement_id] = true
 	return true
 
 

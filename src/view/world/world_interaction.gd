@@ -51,11 +51,13 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		return
 	var state: GameState = _session.state
 	var tapped: Army = state.army_at(hex)
-	if tapped != null and (tapped.owner_id == _human_id or _free_move):
+	# A second tap on the selected army lets it go and asks about its tile instead: the city
+	# or the land it stands on.
+	if tapped != null and (tapped.owner_id == _human_id or _free_move) and tapped.id != _selected_id:
 		_has_marked_tile = false
 		_select(tapped.id)
 		return
-	var selected: Army = state.find_army(_selected_id)
+	var selected: Army = state.find_army(_selected_id) if tapped == null or tapped.id != _selected_id else null
 	if selected != null and _free_move:
 		var jump: DebugMoveArmyCommand = DebugMoveArmyCommand.create(_human_id, selected.id, hex)
 		if jump.validate(state):
