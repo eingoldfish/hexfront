@@ -8,7 +8,7 @@ Keine Maschinengewehre, Panzer, Autos oder Flugzeuge. Keine Story, offline gegen
 
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
 - **Beide PDFs sind in Teilen überholt.** Was nicht mehr gilt, steht in `docs/konzept-aenderungen.md`. Bei Widerspruch gelten die ADRs.
-- **Aktuelle Phase: 1 – Weltkarte spielbar (abgenommen). Phase 2 wird neu begonnen (ADRs 0012–0017), der erste Prototyp liegt unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- **Aktuelle Phase: 2 – Gefechts-Prototyp (abgenommen am 2026-11-17). Phase 3 – Spielkreislauf beginnt mit ADRs. Sicherungsstände: Branches `stand/start-phase-2` und `stand/start-phase-3`, erster verworfener Prototyp unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
 
 Reihenfolge der Arbeit: zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik.
