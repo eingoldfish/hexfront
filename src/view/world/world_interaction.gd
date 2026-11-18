@@ -9,6 +9,8 @@ extends Node
 ## the move command validates with, so a highlighted tile is always a legal move.
 
 signal selection_changed(army_id: int)
+## A tap that was no order for an army: the player wants to know about this tile.
+signal tile_tapped(hex: Vector2i)
 
 const NO_ARMY: int = -1
 
@@ -17,6 +19,9 @@ var _highlight: HexHighlight
 var _visuals: ArmyVisualSet
 var _human_id: int = 0
 var _selected_id: int = NO_ARMY
+## The tile the player last asked about, marked while no army is selected.
+var _has_marked_tile: bool = false
+var _marked_tile: Vector2i = Vector2i.ZERO
 ## Debug tool: any army can be selected, also a bot's, and a tap moves it to any free tile
 ## it could stand on.
 var _free_move: bool = false
@@ -47,6 +52,7 @@ func on_hex_tapped(hex: Vector2i) -> void:
 	var state: GameState = _session.state
 	var tapped: Army = state.army_at(hex)
 	if tapped != null and (tapped.owner_id == _human_id or _free_move):
+		_has_marked_tile = false
 		_select(tapped.id)
 		return
 	var selected: Army = state.find_army(_selected_id)
@@ -68,14 +74,27 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		_session.submit(MoveArmyCommand.create(_human_id, selected.id, hex))
 		refresh()
 		return
+	_has_marked_tile = true
+	_marked_tile = hex
 	_select(NO_ARMY)
+	refresh()
+	tile_tapped.emit(hex)
+
+
+## Takes the mark off the tile the player asked about.
+func clear_marked_tile() -> void:
+	_has_marked_tile = false
+	refresh()
 
 
 ## Redraws the highlights for the current selection; call after every applied command.
 func refresh() -> void:
 	var selected: Army = _session.state.find_army(_selected_id)
 	if selected == null or not _is_human_turn():
-		_highlight.clear()
+		if _has_marked_tile:
+			_highlight.show_hexes({_marked_tile: _visuals.selected_color()} as Dictionary[Vector2i, Color])
+		else:
+			_highlight.clear()
 		return
 	var colored: Dictionary[Vector2i, Color] = {}
 	for hex: Vector2i in ArmyMovement.reachable(_session.state, selected):

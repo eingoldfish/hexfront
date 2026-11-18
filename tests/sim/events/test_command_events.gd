@@ -16,6 +16,8 @@ func before_each() -> void:
 		_state.map.set_climate(hex, &"grassland")
 	FogOfWar.reveal_all(_state, ME)
 	FogOfWar.reveal_all(_state, OTHER)
+	# Roads cost resources (ADR 0019); these tests are not about paying.
+	_state.stockpile_of(ME).add(_state.rules.economy.starting_stockpile)
 
 
 func _army(owner: int, hex: Vector2i) -> Army:

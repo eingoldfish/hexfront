@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"clearing"
+display_name = "Roden"
+cost = Dictionary[StringName, int]({&"gold": 1})
+is_action = true
+one_time_yield = Dictionary[StringName, int]({&"wood": 6})
+removes_forest = true
+forest = 1

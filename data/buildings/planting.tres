@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"planting"
+display_name = "Aufforsten"
+cost = Dictionary[StringName, int]({&"gold": 3})
+is_action = true
+plants_forest = true
+forest = 2
+allowed_climate_ids = Array[StringName]([&"grassland", &"plains", &"tundra"])
+allowed_relief_ids = Array[StringName]([&"flat", &"hills"])

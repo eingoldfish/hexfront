@@ -1,0 +1,134 @@
+extends GutTest
+## Resource bar, tile panel and buildings on the map (ADR 0019).
+
+const ME: int = BattleTestWorld.ME
+const OTHER: int = BattleTestWorld.OTHER
+const HOME: Vector2i = Vector2i.ZERO
+const FIELD: Vector2i = Vector2i(1, 0)
+
+var _state: GameState
+var _panel: TilePanel
+
+
+func before_each() -> void:
+	_state = BattleTestWorld.state()
+	_state.add_city(HOME, ME, true)
+	_state.stockpile_of(ME).add({&"gold": 20, &"wood": 20} as Dictionary[StringName, int])
+	_panel = TilePanel.new()
+	add_child_autofree(_panel)
+
+
+func _offer_names() -> Array[String]:
+	var names: Array[String] = []
+	for offer: Dictionary in _panel.offers():
+		names.append((offer["text"] as String).get_slice(" · ", 0))
+	return names
+
+
+func test_resource_bar_lists_every_resource_with_its_income() -> void:
+	BuildOnTileCommand.create(ME, FIELD, &"farm").apply(_state)
+	var text: String = ResourceBar.build_text(_state, ME)
+	assert_string_contains(text, "Gold 20 (+2)")
+	assert_string_contains(text, "Nahrung 0 (+2)")
+	assert_string_contains(text, "Holz 18 (+0)")
+	assert_string_contains(text, "Eisen 0 (+0)")
+	var bar: ResourceBar = ResourceBar.new()
+	add_child_autofree(bar)
+	bar.show_state(_state, ME)
+	assert_eq(bar.text(), text)
+
+
+func test_own_land_offers_what_fits_the_terrain() -> void:
+	_panel.show_tile(_state, ME, FIELD)
+	assert_true(_panel.is_shown())
+	assert_eq(_offer_names(), ["Feld", "Aufforsten"] as Array[String])
+	_state.map.set_forest(FIELD, true)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_eq(_offer_names(), ["Sägewerk", "Roden"] as Array[String])
+
+
+func test_an_offer_names_price_and_gain() -> void:
+	var resources: ResourceCatalog = _state.rules.resources
+	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"farm"), resources), "Feld · 2 Holz → +2 Nahrung")
+	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"clearing"), resources), "Roden · 1 Gold → +6 Holz")
+	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"planting"), resources), "Aufforsten · 3 Gold")
+
+
+func test_offers_the_player_cannot_pay_are_disabled() -> void:
+	_state.stockpiles.erase(ME)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_gt(_panel.offers().size(), 0)
+	for offer: Dictionary in _panel.offers():
+		assert_true(offer["disabled"])
+
+
+func test_offers_are_disabled_outside_the_own_turn() -> void:
+	EndTurnCommand.create(ME).apply(_state)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_true(_panel.offers()[0]["disabled"])
+
+
+func test_pressing_an_offer_asks_for_the_building() -> void:
+	_panel.show_tile(_state, ME, FIELD)
+	watch_signals(_panel)
+	_panel.press_offer(0)
+	assert_signal_emitted_with_parameters(_panel, "build_chosen", [FIELD, &"farm"])
+
+
+func test_foreign_and_free_land_shows_nothing() -> void:
+	_state.add_city(Vector2i(4, 0), OTHER, true)
+	_panel.show_tile(_state, ME, Vector2i(3, 0))
+	assert_false(_panel.is_shown(), "another city's territory")
+	_panel.show_tile(_state, ME, Vector2i(2, 0))
+	assert_false(_panel.is_shown(), "nobody's land")
+
+
+func test_a_city_tile_tells_about_the_city() -> void:
+	_state.add_city(Vector2i(4, 0), OTHER, false)
+	_state.add_city(Vector2i(-4, 0), City.NO_OWNER, false)
+	assert_eq(TilePanel.describe(_state, ME, HOME), "Hauptstadt · Player · Stufe 1 · Bevölkerung 1")
+	assert_eq(TilePanel.describe(_state, ME, Vector2i(4, 0)), "Stadt · Bot · Stufe 1")
+	assert_eq(TilePanel.describe(_state, ME, Vector2i(-4, 0)), "Stadt · neutral · Stufe 1")
+	_panel.show_tile(_state, ME, HOME)
+	assert_true(_panel.is_shown())
+	assert_eq(_panel.offers().size(), 0)
+
+
+func test_a_built_tile_names_its_building() -> void:
+	BuildOnTileCommand.create(ME, FIELD, &"farm").apply(_state)
+	assert_eq(TilePanel.describe(_state, ME, FIELD), "Feld · +2 Nahrung je Runde")
+	_panel.show_tile(_state, ME, FIELD)
+	assert_eq(_panel.offers().size(), 0)
+
+
+func test_unexplored_tiles_tell_nothing() -> void:
+	_state.explored.erase(ME)
+	assert_eq(TilePanel.describe(_state, ME, HOME), "")
+
+
+func test_buildings_are_drawn_on_explored_tiles() -> void:
+	_state.map.set_forest(Vector2i(0, 1), true)
+	BuildOnTileCommand.create(ME, FIELD, &"farm").apply(_state)
+	BuildOnTileCommand.create(ME, Vector2i(0, 1), &"sawmill").apply(_state)
+	var view: BuildingsView = BuildingsView.new()
+	add_child_autofree(view)
+	view.setup(HexLayout.new(), load("res://assets/visual_sets/cities_procedural.tres"))
+	view.sync(_state, ME)
+	assert_eq(view.shown(&"farm"), [FIELD] as Array[Vector2i])
+	assert_eq(view.shown(&"sawmill"), [Vector2i(0, 1)] as Array[Vector2i])
+	assert_eq((view.get_node("Building_farm") as MultiMeshInstance3D).multimesh.instance_count, 1)
+	view.sync(_state, ME)
+	assert_eq(view.rebuild_count, 1, "nothing changed")
+	_state.explored.erase(ME)
+	view.sync(_state, ME)
+	assert_eq(view.shown(&"farm").size(), 0, "unexplored")
+	view.sync(_state, ME, true)
+	assert_eq(view.shown(&"farm").size(), 1, "the debug view shows everything")
+
+
+func test_every_building_of_the_game_has_a_mesh() -> void:
+	var visuals: CityVisualSet = load("res://assets/visual_sets/cities_procedural.tres")
+	for type: BuildingType in _state.rules.buildings.building_types:
+		if not type.is_action:
+			assert_not_null(visuals.building_mesh(type.visual_key), String(type.id))
+	assert_not_null(visuals.building_mesh(&"something new"), "unknown keys get a placeholder")

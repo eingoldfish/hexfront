@@ -17,6 +17,9 @@
 [ext_resource type="PackedScene" path="res://src/view/battle/battle_screen.tscn" id="15_battle_screen"]
 [ext_resource type="Resource" path="res://assets/visual_sets/cities_procedural.tres" id="16_city_visuals"]
 [ext_resource type="Script" path="res://src/view/world/cities_view.gd" id="17_cities"]
+[ext_resource type="Script" path="res://src/view/world/buildings_view.gd" id="18_buildings"]
+[ext_resource type="Script" path="res://src/view/ui/resource_bar.gd" id="19_resource_bar"]
+[ext_resource type="Script" path="res://src/view/ui/tile_panel.gd" id="20_tile_panel"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -56,6 +59,10 @@ script = ExtResource("13_fog")
 unique_name_in_owner = true
 script = ExtResource("17_cities")
 
+[node name="Buildings" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("18_buildings")
+
 [node name="Armies" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("9_armies")
@@ -75,6 +82,24 @@ script = ExtResource("11_interaction")
 
 [node name="Ui" type="CanvasLayer" parent="."]
 layer = 10
+
+[node name="ResourceBar" type="Control" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("19_resource_bar")
+
+[node name="TilePanel" type="Control" parent="Ui"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("20_tile_panel")
 
 [node name="TurnHud" parent="Ui" instance=ExtResource("12_hud")]
 unique_name_in_owner = true

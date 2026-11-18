@@ -1,0 +1,247 @@
+extends GutTest
+## Resources, buildings, population and income (ADR 0019) on a hand-made grassland map.
+
+const ME: int = BattleTestWorld.ME
+const OTHER: int = BattleTestWorld.OTHER
+const HOME: Vector2i = Vector2i.ZERO
+const FIELD: Vector2i = Vector2i(1, 0)
+
+var _state: GameState
+var _city: City
+
+
+func before_each() -> void:
+	_state = BattleTestWorld.state()
+	_city = _state.add_city(HOME, ME, true)
+	_state.stockpile_of(ME).add({&"gold": 20, &"wood": 20} as Dictionary[StringName, int])
+
+
+func _build(hex: Vector2i, building_id: StringName, player_id: int = ME) -> BuildOnTileCommand:
+	return BuildOnTileCommand.create(player_id, hex, building_id)
+
+
+func _type(building_id: StringName) -> BuildingType:
+	return _state.rules.buildings.find(building_id)
+
+
+# --- Data ---
+
+
+func test_there_are_four_resources() -> void:
+	var catalog: ResourceCatalog = ResourceCatalog.load_default()
+	assert_eq(catalog.resource_types.size(), 4)
+	for type: ResourceType in catalog.resource_types:
+		assert_ne(type.id, &"")
+		assert_ne(type.display_name, "")
+		assert_same(catalog.find(type.id), type)
+
+
+func test_every_building_uses_known_resources_and_terrain() -> void:
+	var rules: GameRules = GameRules.load_default()
+	assert_gt(rules.buildings.building_types.size(), 0)
+	var ids: Dictionary[StringName, bool] = {}
+	for type: BuildingType in rules.buildings.building_types:
+		assert_false(ids.has(type.id), "%s twice" % type.id)
+		ids[type.id] = true
+		assert_ne(type.display_name, "", String(type.id))
+		for amounts: Dictionary[StringName, int] in [type.cost, type.yield_per_turn, type.one_time_yield]:
+			assert_true(rules.resources.is_amount_list(amounts), String(type.id))
+		for climate_id: StringName in type.allowed_climate_ids:
+			assert_gte(rules.terrain.climate_index(climate_id), 0, "%s: %s" % [type.id, climate_id])
+		for relief_id: StringName in type.allowed_relief_ids:
+			assert_true(rules.terrain.reliefs.any(func(relief: TerrainRelief) -> bool: return relief.id == relief_id), "%s: %s" % [type.id, relief_id])
+		if type.is_action:
+			assert_true(type.yield_per_turn.is_empty() and type.population == 0, "%s leaves nothing standing" % type.id)
+
+
+func test_economy_rules_use_known_resources() -> void:
+	var rules: GameRules = GameRules.load_default()
+	assert_true(rules.resources.has(rules.economy.tax_resource_id))
+	assert_gt(rules.economy.base_population, 0)
+	for amounts: Dictionary[StringName, int] in [rules.economy.starting_stockpile, rules.economy.road_cost, rules.economy.road_river_extra_cost]:
+		assert_true(rules.resources.is_amount_list(amounts))
+
+
+func test_the_starting_stockpile_pays_for_a_first_building_and_a_road() -> void:
+	var rules: GameRules = GameRules.load_default()
+	var start: Stockpile = Stockpile.create(rules.economy.starting_stockpile)
+	assert_true(start.can_pay(rules.economy.road_cost))
+	assert_true(rules.buildings.building_types.any(func(type: BuildingType) -> bool: return not type.is_action and start.can_pay(type.cost)))
+
+
+# --- Stockpile ---
+
+
+func test_stockpile_pays_and_never_goes_negative() -> void:
+	var stockpile: Stockpile = Stockpile.create({&"wood": 3} as Dictionary[StringName, int])
+	assert_true(stockpile.can_pay({&"wood": 3} as Dictionary[StringName, int]))
+	assert_false(stockpile.can_pay({&"wood": 4} as Dictionary[StringName, int]))
+	assert_false(stockpile.can_pay({&"wood": 1, &"iron": 1} as Dictionary[StringName, int]))
+	stockpile.pay({&"wood": 2} as Dictionary[StringName, int])
+	assert_eq(stockpile.amount(&"wood"), 1)
+	assert_eq(stockpile.amount(&"iron"), 0)
+
+
+func test_new_game_gives_everyone_the_starting_stockpile() -> void:
+	var state: GameState = GameState.new_game(5, [
+		PlayerState.create(1, "A", false), PlayerState.create(2, "B", true),
+	] as Array[PlayerState], 8)
+	for player: PlayerState in state.players:
+		for resource_id: StringName in state.rules.economy.starting_stockpile:
+			assert_eq(state.stockpile_of(player.id).amount(resource_id), state.rules.economy.starting_stockpile[resource_id])
+
+
+# --- Building ---
+
+
+func test_a_field_is_built_in_the_own_territory_and_paid_for() -> void:
+	var command: BuildOnTileCommand = _build(FIELD, &"farm")
+	assert_true(command.validate(_state))
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	var events: Array[GameEvent] = command.apply(_state)
+	assert_same(_state.building_at(FIELD), _type(&"farm"))
+	assert_eq(_state.stockpile_of(ME).amount(&"wood"), wood - _type(&"farm").cost[&"wood"])
+	assert_true(events[0] is BuildingBuiltEvent)
+	assert_false((events[0] as BuildingBuiltEvent).forest_changed)
+
+
+func test_where_nothing_can_be_built() -> void:
+	_state.add_city(Vector2i(4, 0), OTHER, true)
+	_state.map.set_climate(Vector2i(0, 1), &"shallow_water")
+	assert_false(_build(Vector2i(3, 0), &"farm").validate(_state), "another city's territory")
+	assert_false(_build(Vector2i(2, 0), &"farm").validate(_state), "nobody's land")
+	assert_false(_build(HOME, &"farm").validate(_state), "the city's own tile")
+	assert_false(_build(Vector2i(0, 1), &"farm").validate(_state), "water")
+	assert_false(_build(FIELD, &"farm", OTHER).validate(_state), "not their turn, not their land")
+	assert_false(_build(FIELD, &"castle").validate(_state), "unknown building")
+	_build(FIELD, &"farm").apply(_state)
+	assert_false(_build(FIELD, &"farm").validate(_state), "one building per tile")
+
+
+func test_nothing_is_built_without_the_resources() -> void:
+	_state.stockpiles.erase(ME)
+	assert_false(_build(FIELD, &"farm").validate(_state))
+
+
+func test_buildings_need_their_terrain() -> void:
+	assert_false(_build(FIELD, &"sawmill").validate(_state), "a sawmill needs forest")
+	assert_false(_build(FIELD, &"mine").validate(_state), "a mine needs hills")
+	_state.map.set_forest(FIELD, true)
+	assert_true(_build(FIELD, &"sawmill").validate(_state))
+	assert_false(_build(FIELD, &"farm").validate(_state), "no field in the forest")
+	_state.map.set_relief(Vector2i(-1, 0), &"hills")
+	assert_true(_build(Vector2i(-1, 0), &"mine").validate(_state))
+	assert_false(_build(Vector2i(-1, 0), &"farm").validate(_state), "no field on hills")
+
+
+func test_clearing_pays_wood_once_and_removes_the_forest() -> void:
+	_state.map.set_forest(FIELD, true)
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	var events: Array[GameEvent] = _build(FIELD, &"clearing").apply(_state)
+	assert_false(_state.map.has_forest(FIELD))
+	assert_null(_state.building_at(FIELD), "an action leaves no building")
+	assert_gt(_state.stockpile_of(ME).amount(&"wood"), wood)
+	assert_true((events[0] as BuildingBuiltEvent).forest_changed)
+	assert_true(_build(FIELD, &"farm").validate(_state), "the cleared tile can take a field")
+	assert_false(_build(FIELD, &"clearing").validate(_state), "nothing left to clear")
+
+
+func test_forest_can_be_planted_again() -> void:
+	assert_true(_build(FIELD, &"planting").validate(_state))
+	_build(FIELD, &"planting").apply(_state)
+	assert_true(_state.map.has_forest(FIELD))
+	assert_true(_build(FIELD, &"sawmill").validate(_state))
+
+
+func test_a_sawmill_keeps_its_forest() -> void:
+	_state.map.set_forest(FIELD, true)
+	_build(FIELD, &"sawmill").apply(_state)
+	assert_false(_build(FIELD, &"clearing").validate(_state))
+
+
+# --- Population and income ---
+
+
+func test_buildings_let_the_population_grow() -> void:
+	var base: int = _state.rules.economy.base_population
+	assert_eq(Economy.population(_state, _city), base)
+	_build(FIELD, &"farm").apply(_state)
+	_build(Vector2i(0, 1), &"farm").apply(_state)
+	assert_eq(Economy.population(_state, _city), base + 2 * _type(&"farm").population)
+
+
+func test_income_is_what_buildings_yield_plus_the_tax() -> void:
+	var rules: EconomyRules = _state.rules.economy
+	assert_eq(Economy.income(_state, ME), {rules.tax_resource_id: rules.base_population * rules.tax_per_population} as Dictionary[StringName, int])
+	_build(FIELD, &"farm").apply(_state)
+	var income: Dictionary[StringName, int] = Economy.income(_state, ME)
+	assert_eq(income[&"food"], _type(&"farm").yield_per_turn[&"food"])
+	assert_eq(income[rules.tax_resource_id], Economy.population(_state, _city) * rules.tax_per_population)
+
+
+func test_income_arrives_when_the_own_turn_begins() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	var food: int = _state.stockpile_of(ME).amount(&"food")
+	EndTurnCommand.create(ME).apply(_state)
+	assert_eq(_state.stockpile_of(ME).amount(&"food"), food, "not yet: it is the other player's turn")
+	EndTurnCommand.create(OTHER).apply(_state)
+	assert_eq(_state.stockpile_of(ME).amount(&"food"), food + _type(&"farm").yield_per_turn[&"food"])
+
+
+func test_a_player_without_cities_earns_nothing() -> void:
+	assert_true(Economy.income(_state, OTHER).is_empty())
+
+
+func test_buildings_go_with_the_city_when_it_is_taken() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	_city.owner_id = OTHER
+	assert_false(Economy.income(_state, ME).has(&"food"))
+	assert_eq(Economy.income(_state, OTHER)[&"food"], _type(&"farm").yield_per_turn[&"food"])
+
+
+func test_neutral_cities_earn_for_nobody() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	_city.owner_id = City.NO_OWNER
+	assert_true(Economy.income(_state, ME).is_empty())
+
+
+# --- Save and codec ---
+
+
+func test_buildings_and_stockpiles_survive_saving() -> void:
+	_state.map.set_forest(Vector2i(-1, 0), true)
+	_build(FIELD, &"farm").apply(_state)
+	_build(Vector2i(-1, 0), &"sawmill").apply(_state)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(_state.to_dict()))
+	assert_true(GameState.is_valid_dict(data))
+	var restored: GameState = GameState.from_dict(data)
+	assert_eq(restored.buildings, _state.buildings)
+	for resource_id: StringName in [&"gold", &"wood", &"food", &"iron"]:
+		assert_eq(restored.stockpile_of(ME).amount(resource_id), _state.stockpile_of(ME).amount(resource_id))
+	assert_eq(JSON.stringify(restored.to_dict()), JSON.stringify(_state.to_dict()))
+
+
+func test_saves_with_broken_economy_are_rejected() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	for change: Callable in [
+		func(d: Dictionary) -> void: d.erase("buildings"),
+		func(d: Dictionary) -> void: d.erase("stockpiles"),
+		func(d: Dictionary) -> void: d["buildings"][0]["id"] = "castle",
+		func(d: Dictionary) -> void: d["buildings"][0]["id"] = "clearing",
+		func(d: Dictionary) -> void: d["buildings"].append(d["buildings"][0]),
+		func(d: Dictionary) -> void: d["buildings"][0]["hex"] = [90, 0],
+		func(d: Dictionary) -> void: d["stockpiles"]["1"]["gold"] = -1,
+		func(d: Dictionary) -> void: d["stockpiles"]["1"]["diamonds"] = 3,
+		func(d: Dictionary) -> void: d["stockpiles"].erase("2"),
+	]:
+		var data: Dictionary = JSON.parse_string(JSON.stringify(_state.to_dict()))
+		change.call(data)
+		assert_false(GameState.is_valid_dict(data))
+
+
+func test_build_command_survives_the_codec() -> void:
+	var decoded: Command = CommandCodec.from_dict(JSON.parse_string(JSON.stringify(_build(FIELD, &"farm").to_dict())))
+	assert_true(decoded is BuildOnTileCommand)
+	assert_eq((decoded as BuildOnTileCommand).hex, FIELD)
+	assert_eq((decoded as BuildOnTileCommand).building_id, &"farm")
+	assert_true(decoded.validate(_state))

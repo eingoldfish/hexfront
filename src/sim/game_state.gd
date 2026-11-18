@@ -21,6 +21,10 @@ var next_army_id: int = 1
 ## In order of their ids (Territory relies on it).
 var cities: Array[City] = []
 var next_city_id: int = 1
+## What stands on a tile: building id per tile (ADR 0019). At most one per tile.
+var buildings: Dictionary[Vector2i, StringName] = {}
+## Stockpile per player id. Use stockpile_of().
+var stockpiles: Dictionary[int, Stockpile] = {}
 ## The battle waiting for its result, or null. While set, only BattleResolvedCommand is
 ## legal (ADR 0012).
 var pending_battle: PendingBattle
@@ -53,6 +57,7 @@ static func new_game(
 	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city):
 		state.add_city(hex, City.NO_OWNER, false)
 	for player: PlayerState in state.players:
+		state.stockpiles[player.id] = Stockpile.create(state.rules.economy.starting_stockpile)
 		state.explored[player.id] = ExploredTiles.create(state.map.tile_count())
 		FogOfWar.reveal_visible(state, player.id)
 	return state
@@ -129,6 +134,18 @@ func cities_of(player_id: int) -> Array[City]:
 	return cities.filter(func(city: City) -> bool: return city.owner_id == player_id)
 
 
+## The building standing on `hex`, or null.
+func building_at(hex: Vector2i) -> BuildingType:
+	return rules.buildings.find(buildings[hex]) if buildings.has(hex) else null
+
+
+## The stockpile of a player; an empty one if they have none yet.
+func stockpile_of(player_id: int) -> Stockpile:
+	if not stockpiles.has(player_id):
+		stockpiles[player_id] = Stockpile.new()
+	return stockpiles[player_id]
+
+
 func to_dict() -> Dictionary:
 	var player_dicts: Array[Dictionary] = []
 	for player: PlayerState in players:
@@ -149,10 +166,28 @@ func to_dict() -> Dictionary:
 		"next_army_id": next_army_id,
 		"cities": city_dicts,
 		"next_city_id": next_city_id,
+		"buildings": _buildings_to_array(),
+		"stockpiles": _stockpiles_to_dict(),
 		"pending_battle": pending_battle.to_dict() if pending_battle != null else null,
 		"next_battle_number": next_battle_number,
 		"explored": _explored_to_dict(),
 	}
+
+
+## Buildings in the order of the map's tiles, so the same state always saves the same text.
+func _buildings_to_array() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for hex: Vector2i in map.all_hexes():
+		if buildings.has(hex):
+			result.append({"hex": [hex.x, hex.y], "id": String(buildings[hex])})
+	return result
+
+
+func _stockpiles_to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for player: PlayerState in players:
+		result[str(player.id)] = stockpile_of(player.id).to_dict()
+	return result
 
 
 func _explored_to_dict() -> Dictionary:
@@ -182,8 +217,47 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 		return false
 	return (
 		_armies_are_valid(data, checked) and _cities_are_valid(data)
+		and _buildings_are_valid(data, checked) and _stockpiles_are_valid(data, checked)
 		and _explored_is_valid(data) and _battle_is_valid(data)
 	)
+
+
+## Every building is a known kind (not an action) on its own tile of the map.
+static func _buildings_are_valid(data: Dictionary, checked: GameRules) -> bool:
+	if not DictCheck.has_type(data, "buildings", TYPE_ARRAY):
+		return false
+	var map_radius: int = int((data["map"] as Dictionary)["radius"])
+	var tiles: Dictionary[Vector2i, bool] = {}
+	for entry: Variant in data["buildings"]:
+		if not entry is Dictionary:
+			return false
+		var building_data: Dictionary = entry
+		if not DictCheck.has_int_array(building_data, "hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS):
+			return false
+		if not DictCheck.has_type(building_data, "id", TYPE_STRING):
+			return false
+		var position: Array = building_data["hex"]
+		var hex: Vector2i = Vector2i(int(position[0]), int(position[1]))
+		var type: BuildingType = checked.buildings.find(StringName(String(building_data["id"])))
+		if type == null or type.is_action or tiles.has(hex) or HexMath.distance(HexMap.ORIGIN, hex) > map_radius:
+			return false
+		tiles[hex] = true
+	return true
+
+
+## One stockpile per player, of known resources.
+static func _stockpiles_are_valid(data: Dictionary, checked: GameRules) -> bool:
+	if not DictCheck.has_type(data, "stockpiles", TYPE_DICTIONARY):
+		return false
+	var entries: Dictionary = data["stockpiles"]
+	var player_dicts: Array = data["players"]
+	if entries.size() != player_dicts.size():
+		return false
+	for player_data: Dictionary in player_dicts:
+		var key: String = str(int(player_data["id"]))
+		if not DictCheck.has_type(entries, key, TYPE_DICTIONARY) or not Stockpile.is_valid_dict(entries[key], checked.resources):
+			return false
+	return true
 
 
 ## Every city must be well-formed, stand on the map on its own tile, belong to a player or
@@ -338,6 +412,12 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	for city_data: Dictionary in city_dicts:
 		state.cities.append(City.from_dict(city_data))
 	state.next_city_id = int(data["next_city_id"])
+	for building_data: Dictionary in data["buildings"]:
+		var position: Array = building_data["hex"]
+		state.buildings[Vector2i(int(position[0]), int(position[1]))] = StringName(String(building_data["id"]))
+	var stockpile_dicts: Dictionary = data["stockpiles"]
+	for key: String in stockpile_dicts:
+		state.stockpiles[key.to_int()] = Stockpile.from_dict(stockpile_dicts[key])
 	if data["pending_battle"] != null:
 		state.pending_battle = PendingBattle.from_dict(data["pending_battle"])
 	state.next_battle_number = int(data["next_battle_number"])

@@ -51,14 +51,25 @@ func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 ## Rebuilds only the road layers, e.g. after a road was built. The caller re-applies fog
 ## dimming afterwards (new layers start undimmed).
 func refresh_roads(map: HexMap, visuals: TerrainVisualSet) -> void:
-	for layer_name: StringName in [LAYER_ROADS, LAYER_ROAD_HUBS]:
+	_drop_layers([LAYER_ROADS, LAYER_ROAD_HUBS])
+	_add_roads(map, visuals)
+
+
+## Rebuilds only the forest layer, after a forest was cleared or planted. The caller
+## re-applies fog dimming afterwards.
+func refresh_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
+	_drop_layers([LAYER_FOREST])
+	_add_forest(map, visuals)
+
+
+func _drop_layers(layer_names: Array[StringName]) -> void:
+	for layer_name: StringName in layer_names:
 		if _layers.has(layer_name):
 			var old: Node = _layers[layer_name]
 			remove_child(old)
 			old.free()
 			_layers.erase(layer_name)
 			_layer_data.erase(layer_name)
-	_add_roads(map, visuals)
 
 
 ## The MultiMeshInstance3D of one layer (tile layer, a relief id, forest or rivers), or null.

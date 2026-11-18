@@ -22,6 +22,7 @@ var _slice_deadline_usec: int = 0
 var _in_bot_slice: bool = false
 var _view_stale: bool = false
 var _roads_stale: bool = false
+var _forest_stale: bool = false
 ## Debug view: clouds off and all armies shown. Changes what is drawn, never the game.
 var _map_revealed: bool = false
 ## The bot army whose walk the player is watching; the bots wait until it has arrived, so
@@ -32,6 +33,7 @@ var _battle_screen: BattleScreen
 
 @onready var _world: WorldMapView = %WorldMap
 @onready var _cities: CitiesView = %Cities
+@onready var _buildings: BuildingsView = %Buildings
 @onready var _armies: ArmiesView = %Armies
 @onready var _highlight: HexHighlight = %Highlight
 @onready var _fog: FogView = %Fog
@@ -39,6 +41,8 @@ var _battle_screen: BattleScreen
 @onready var _input: WorldInput = %WorldInput
 @onready var _interaction: WorldInteraction = %WorldInteraction
 @onready var _hud: TurnHud = %TurnHud
+@onready var _resource_bar: ResourceBar = %ResourceBar
+@onready var _tile_panel: TilePanel = %TilePanel
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
@@ -50,6 +54,7 @@ func _ready() -> void:
 	var map: HexMap = session.state.map
 	_world.show_map(map, terrain_visuals)
 	_cities.setup(_world.layout, city_visuals)
+	_buildings.setup(_world.layout, city_visuals)
 	_armies.setup(_world.layout, army_visuals)
 	_armies.sync(session.state, false)
 	_highlight.setup(_world.layout, army_visuals.highlight_mesh())
@@ -62,12 +67,15 @@ func _ready() -> void:
 	_input.hex_tapped.connect(_interaction.on_hex_tapped)
 	_hud.end_turn_pressed.connect(_on_end_turn_pressed)
 	_hud.build_road_pressed.connect(_on_build_road_pressed)
-	_interaction.selection_changed.connect(func(_army_id: int) -> void: _refresh_build_road())
+	_interaction.selection_changed.connect(_on_selection_changed)
+	_interaction.tile_tapped.connect(_on_tile_tapped)
+	_tile_panel.build_chosen.connect(_on_build_chosen)
 	session.command_applied.connect(_on_command_applied)
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
 	_battle_dialog.closed.connect(_on_battle_dialog_closed)
 	_hud.show_state(session.state, human_player_id)
+	_resource_bar.show_state(session.state, human_player_id)
 	_connect_overlay()
 	# Only runs while bots are at work.
 	set_process(_bot_runner.has_work())
@@ -83,6 +91,24 @@ func _process(_delta: float) -> void:
 
 func _on_end_turn_pressed() -> void:
 	session.submit(EndTurnCommand.create(human_player_id))
+
+
+func _on_selection_changed(army_id: int) -> void:
+	if army_id != WorldInteraction.NO_ARMY:
+		_tile_panel.hide_panel()
+	_refresh_build_road()
+
+
+## The player tapped a tile without giving an army an order: show what is there and what
+## can be built there.
+func _on_tile_tapped(hex: Vector2i) -> void:
+	_tile_panel.show_tile(session.state, human_player_id, hex)
+	if not _tile_panel.is_shown():
+		_interaction.clear_marked_tile()
+
+
+func _on_build_chosen(hex: Vector2i, building_id: StringName) -> void:
+	session.submit(BuildOnTileCommand.create(human_player_id, hex, building_id))
 
 
 func _on_build_road_pressed() -> void:
@@ -118,9 +144,10 @@ func _on_battle_finished(command: BattleResolvedCommand) -> void:
 
 ## Shows or hides everything that belongs to the world map, and its input with it.
 func _set_world_shown(shown: bool) -> void:
-	for node: Node3D in [_world, _cities, _armies, _highlight, _fog]:
+	for node: Node3D in [_world, _cities, _buildings, _armies, _highlight, _fog]:
 		node.visible = shown
-	_hud.visible = shown
+	for control: Control in [_hud, _resource_bar, _tile_panel]:
+		control.visible = shown
 	_camera.current = shown
 	_input.set_process_unhandled_input(shown)
 
@@ -150,6 +177,8 @@ func _show_event(event: GameEvent) -> void:
 			_watched_walk_army_id = moved.army_id
 	elif event is RoadBuiltEvent:
 		_roads_stale = true
+	elif event is BuildingBuiltEvent:
+		_forest_stale = _forest_stale or (event as BuildingBuiltEvent).forest_changed
 	elif event is BattleStartedEvent:
 		# Battles among bots are computed by the bot runner and not shown.
 		if session.state.pending_battle.involves_human(session.state):
@@ -193,10 +222,17 @@ func _refresh_view() -> void:
 	if _roads_stale:
 		_roads_stale = false
 		_world.refresh_roads(session.state.map, terrain_visuals)
+	if _forest_stale:
+		_forest_stale = false
+		_world.refresh_forest(session.state.map, terrain_visuals)
 	_armies.sync(session.state)
 	_refresh_fog()
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)
+	_resource_bar.show_state(session.state, human_player_id)
+	# What can be built on the shown tile may have changed: something was built, paid or taken.
+	if _tile_panel.is_shown():
+		_on_tile_tapped(_tile_panel.shown_hex())
 	_refresh_build_road()
 
 
@@ -214,6 +250,7 @@ func _refresh_fog() -> void:
 	_fog.visible = not _map_revealed
 	_armies.apply_visibility(session.state, human_player_id, visible, _map_revealed)
 	_cities.sync(session.state, human_player_id, _map_revealed)
+	_buildings.sync(session.state, human_player_id, _map_revealed)
 
 
 func _on_reveal_map_toggled(revealed: bool) -> void:
