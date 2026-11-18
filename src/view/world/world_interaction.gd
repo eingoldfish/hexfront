@@ -4,7 +4,7 @@ extends Node
 ##
 ## Tap an own army to select it: the tiles it can reach light up, and foreign armies it can
 ## attack are marked in a different colour, so an attack never happens unnoticed (ADR 0012).
-## Tap a lit tile to move there, a marked army to attack it. Tap anything else to deselect. The game only changes through commands submitted to
+## Tap a lit tile to move there, a marked army or city to attack it. Tap anything else to deselect. The game only changes through commands submitted to
 ## the session (CLAUDE.md rules 2 and 3); reachability comes from ArmyMovement, the same rules
 ## the move command validates with, so a highlighted tile is always a legal move.
 
@@ -56,7 +56,9 @@ func on_hex_tapped(hex: Vector2i) -> void:
 			_session.submit(jump)
 			refresh()
 			return
-	if selected != null and selected.owner_id == _human_id and tapped != null:
+	# The target of an attack is a foreign army or a foreign city, which may be empty; the
+	# command knows which tiles count.
+	if selected != null and selected.owner_id == _human_id:
 		var attack: AttackArmyCommand = AttackArmyCommand.create(_human_id, selected.id, hex)
 		if attack.validate(state):
 			_session.submit(attack)
