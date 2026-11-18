@@ -5,7 +5,8 @@ extends Command
 ## tile and pays from their stockpile.
 ##
 ## One building per tile, none on the city's own tile. An action (clearing, planting) needs a
-## tile without a building, so a sawmill never loses its forest.
+## tile without a building, so a sawmill never loses its forest. A tile takes one building or
+## action per turn: whoever clears a forest plants or builds there next turn at the earliest.
 
 const TYPE: StringName = &"build_on_tile"
 
@@ -52,6 +53,8 @@ func validate(state: GameState) -> bool:
 static func can_stand(state: GameState, builder_id: int, tile: Vector2i, type: BuildingType) -> bool:
 	if not state.map.contains(tile) or state.city_at(tile) != null or state.buildings.has(tile):
 		return false
+	if state.worked_tiles.has(tile):
+		return false
 	var city: City = state.find_city(Territory.city_by_hex(state).get(tile, -1))
 	if city == null or city.owner_id != builder_id:
 		return false
@@ -69,6 +72,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 		state.map.set_forest(hex, true)
 	if not type.is_action:
 		state.buildings[hex] = type.id
+	state.worked_tiles[hex] = true
 	return [BuildingBuiltEvent.create(player_id, hex, type)]
 
 

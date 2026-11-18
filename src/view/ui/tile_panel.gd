@@ -125,6 +125,11 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 	if building != null:
 		var effect: String = _amounts_text(building.yield_per_turn, state.rules.resources, "+")
 		return building.display_name if effect == "" else "%s · %s je Runde" % [building.display_name, effect]
+	# Something was done here this turn and the tile is the player's: say why nothing is offered.
+	if state.worked_tiles.has(hex) and state.current_player().id == player_id:
+		var land_of: City = state.find_city(Territory.city_by_hex(state).get(hex, -1))
+		if land_of != null and land_of.owner_id == player_id:
+			return "Hier geht erst nächste Runde wieder etwas."
 	return ""
 
 

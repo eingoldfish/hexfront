@@ -55,6 +55,7 @@ func test_v1_content_is_restored_exactly() -> void:
 	assert_true(state.city_at(Vector2i(0, -2)).is_neutral())
 	assert_eq(state.next_city_id, 5)
 	assert_eq(state.buildings, {Vector2i(3, 0): &"farm"} as Dictionary[Vector2i, StringName])
+	assert_true(state.worked_tiles.has(Vector2i(3, 0)))
 	assert_eq(state.stockpile_of(1).amount(&"gold"), 12)
 	assert_eq(state.stockpile_of(1).amount(&"wood"), 4)
 	assert_eq(state.stockpile_of(3).amount(&"gold"), 0)

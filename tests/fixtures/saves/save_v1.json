@@ -814,6 +814,12 @@
         "id": "farm"
       }
     ],
+    "worked_tiles": [
+      [
+        3,
+        0
+      ]
+    ],
     "stockpiles": {
       "1": {
         "gold": 12,
