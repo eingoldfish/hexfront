@@ -41,7 +41,7 @@ func show_choice(state: GameState, human_player_id: int) -> void:
 	var defender: Army = state.find_army(battle.defender_army_id)
 	_title.text = "Du greifst an" if attacker.owner_id == human_player_id else "Du wirst angegriffen"
 	_attacker.text = "Angreifer: %s\n%s" % [_player_name(state, attacker.owner_id), army_summary(attacker, state.rules.units)]
-	_defender.text = "Verteidiger: %s\n%s" % [_player_name(state, defender.owner_id), army_summary(defender, state.rules.units)]
+	_defender.text = "Verteidiger: %s\n%s" % [defender_name(state, defender), army_summary(defender, state.rules.units)]
 	_show_page(true)
 
 
@@ -52,7 +52,17 @@ func show_result(event: BattleResolvedEvent, human_player_id: int) -> void:
 	var own_lost: int = event.attacker_figures_lost if human_attacked else event.defender_figures_lost
 	var enemy_lost: int = event.defender_figures_lost if human_attacked else event.attacker_figures_lost
 	_result.text = "Eigene Verluste: %d Figuren\nVerluste des Gegners: %d Figuren" % [own_lost, enemy_lost]
+	if event.captured_city_id != BattleResolvedEvent.NO_CITY:
+		_result.text += "\n" + ("Die Stadt ist eingenommen." if human_attacked else "Die Stadt ist verloren.")
 	_show_page(false)
+
+
+## Who defends: the owner, and for a militia that it is the city that fights.
+static func defender_name(state: GameState, defender: Army) -> String:
+	var player: PlayerState = state.find_player(defender.owner_id)
+	if not defender.is_militia:
+		return player.display_name if player != null else "?"
+	return "Stadt von %s" % player.display_name if player != null else "Neutrale Stadt"
 
 
 ## One line listing an army's troops with their figures, e.g. "Infanterie 8 · Kavallerie 5".

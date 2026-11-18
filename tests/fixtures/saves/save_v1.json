@@ -717,7 +717,8 @@
             "figures": 8
           }
         ],
-        "movement_left": 4
+        "movement_left": 4,
+        "is_militia": false
       },
       {
         "id": 2,
@@ -736,7 +737,8 @@
             "figures": 8
           }
         ],
-        "movement_left": 4
+        "movement_left": 4,
+        "is_militia": false
       },
       {
         "id": 3,
@@ -755,7 +757,8 @@
             "figures": 8
           }
         ],
-        "movement_left": 4
+        "movement_left": 4,
+        "is_militia": false
       }
     ],
     "next_army_id": 4,

@@ -228,4 +228,5 @@ static func _player_index(state: GameState, player_id: int) -> int:
 	for i: int in state.players.size():
 		if state.players[i].id == player_id:
 			return i
-	return 0
+	# Nobody: the militia of a neutral city.
+	return BattleVisualSet.NEUTRAL

@@ -9,6 +9,8 @@ extends RefCounted
 ##   (ADR 0007, addendum): own armies and foreign armies in sight block a tile, a foreign army
 ##   out of sight does not. The army then stops in front of it, see walk().
 ## - Moving onto a visible foreign army is an attack, see plan_attack() (ADR 0012).
+## - A city of somebody else can only be entered by attacking it (ADR 0018): its garrison or,
+##   if it is empty, its militia fights. The owner knows of every city on explored land.
 ## - An army with full movement points may always step onto one passable neighbour, even if
 ##   that costs more than it has. Without this, mountains (cost 6) would be out of reach for
 ##   mountain units with 4 points; this way they cross them slowly, one tile per turn.
@@ -35,6 +37,8 @@ static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex
 		if other != null and other.id != army.id and not is_attacked:
 			if other.owner_id == army.owner_id or visible.has(to):
 				return HexPathfinder.IMPASSABLE
+		if not is_attacked and foreign_city_at(state, army.owner_id, to) != null:
+			return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
 
 
@@ -51,27 +55,41 @@ static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 	return _plan_with(state, army, target, step_cost(state, army))
 
 
-## How the army attacks the foreign army on `target` this turn, or null if it cannot: the
-## path ends on the defender's tile, which must be reachable like any other tile if the
-## defender were not there. Only armies the attacker's owner sees can be attacked, so there
-## are no battles by accident (ADR 0012, questions A and B).
+## The city on `hex` if it is not `owner_id`'s (another player's or neutral), else null.
+static func foreign_city_at(state: GameState, owner_id: int, hex: Vector2i) -> City:
+	var city: City = state.city_at(hex)
+	return city if city != null and city.owner_id != owner_id else null
+
+
+## How the army attacks the foreign army or city on `target` this turn, or null if it
+## cannot: the path ends on the defender's tile, which must be reachable like any other tile
+## if the defender were not there. Only armies the attacker's owner sees can be attacked, so
+## there are no battles by accident (ADR 0012, questions A and B). A foreign city on explored
+## land can always be attacked; who defends it shows when the attacker arrives.
 static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 	if army.movement_left <= 0:
 		return null
-	var defender: Army = state.army_at(target)
-	if defender == null or defender.owner_id == army.owner_id:
-		return null
-	if not FogOfWar.visible_hexes(state, army.owner_id).has(target):
-		return null
+	if foreign_city_at(state, army.owner_id, target) != null:
+		if not FogOfWar.is_explored(state, army.owner_id, target):
+			return null
+	else:
+		var defender: Army = state.army_at(target)
+		if defender == null or defender.owner_id == army.owner_id:
+			return null
+		if not FogOfWar.visible_hexes(state, army.owner_id).has(target):
+			return null
 	return _plan_with(state, army, target, _step_cost(state, army, true, target))
 
 
-## Every tile with a foreign army this army can attack this turn.
+## Every tile with a foreign army or city this army can attack this turn.
 static func attackable(state: GameState, army: Army) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for other: Army in state.armies:
 		if other.owner_id != army.owner_id and plan_attack(state, army, other.hex) != null:
 			result.append(other.hex)
+	for city: City in state.cities:
+		if city.owner_id != army.owner_id and not result.has(city.hex) and plan_attack(state, army, city.hex) != null:
+			result.append(city.hex)
 	return result
 
 

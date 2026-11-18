@@ -27,6 +27,9 @@ func setup(layout: HexLayout, visuals: ArmyVisualSet) -> void:
 func sync(state: GameState, animate: bool = true) -> void:
 	var alive: Dictionary[int, bool] = {}
 	for army: Army in state.armies:
+		# A militia stands only for its battle and is part of the city, not a figure of its own.
+		if army.is_militia:
+			continue
 		alive[army.id] = true
 		var target: Vector3 = _layout.to_world(army.hex)
 		if not _figures.has(army.id):

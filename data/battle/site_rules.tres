@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/battle/terrain/water.tres" id="7_water"]
 [ext_resource type="Resource" path="res://data/battle/obstacles/tree.tres" id="8_tree"]
 [ext_resource type="Resource" path="res://data/battle/obstacles/rock.tres" id="9_rock"]
+[ext_resource type="Resource" path="res://data/battle/obstacles/house.tres" id="10_house"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -35,8 +36,12 @@ plateau_wobble_cm = 700
 ramp_count = 2
 ramp_width_cm = 900
 ramp_length_cm = 800
-obstacles = Array[ExtResource("3_obstacle")]([ExtResource("8_tree"), ExtResource("9_rock")])
+obstacles = Array[ExtResource("3_obstacle")]([ExtResource("8_tree"), ExtResource("9_rock"), ExtResource("10_house")])
 obstacle_spacing_cm = 700
 obstacle_percent = 30
+town_house_id = &"house"
+town_radius_cm = 3600
+town_house_spacing_cm = 1100
+town_house_percent = 70
 attacker_inset_cm = 1100
 deploy_clear_radius_cm = 1200

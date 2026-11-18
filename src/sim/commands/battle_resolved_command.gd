@@ -5,7 +5,9 @@ extends Command
 ## the battle itself is never run again.
 ##
 ## The result is the outcome and how many figures each troop of both armies has left.
-## Troops without figures leave their army, armies without troops leave the map.
+## Troops without figures leave their army, armies without troops leave the map. An attacker
+## who wins on the tile of a foreign city takes the city (ADR 0018). A militia goes home
+## whatever the result.
 ##
 ## `player_id` is the attacker's owner: the battle happens in their turn.
 
@@ -103,10 +105,20 @@ func apply(state: GameState) -> Array[GameEvent]:
 		if army.units.is_empty():
 			events.append(ArmyDestroyedEvent.create(army))
 			state.remove_army(army.id)
+	if defender.is_militia and state.find_army(defender.id) != null:
+		state.remove_army(defender.id)
 	if outcome == BattleOutcome.ATTACKER_WON:
 		attacker.hex = battle.hex
 		FogOfWar.reveal_around(state, attacker.owner_id, attacker.hex, attacker.sight_radius(state.rules.units))
 		events.append(ArmyMovedEvent.create(attacker, [battle.origin_hex, battle.hex] as Array[Vector2i]))
+		var city: City = ArmyMovement.foreign_city_at(state, attacker.owner_id, battle.hex)
+		if city != null:
+			var previous_owner_id: int = city.owner_id
+			city.owner_id = attacker.owner_id
+			resolved.captured_city_id = city.id
+			# The new owner sees what the city sees.
+			FogOfWar.reveal_visible(state, attacker.owner_id)
+			events.append(CityCapturedEvent.create(city, previous_owner_id))
 	return events
 
 

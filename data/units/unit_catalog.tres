@@ -6,7 +6,8 @@
 [ext_resource type="Resource" path="res://data/units/mountain_infantry.tres" id="4_dxv85"]
 [ext_resource type="Resource" path="res://data/units/cavalry.tres" id="5_cav"]
 [ext_resource type="Resource" path="res://data/units/artillery.tres" id="6_art"]
+[ext_resource type="Resource" path="res://data/units/militia.tres" id="7_militia"]
 
 [resource]
 script = ExtResource("1_ameqo")
-unit_types = Array[ExtResource("2_pt4l4")]([ExtResource("3_wgato"), ExtResource("4_dxv85"), ExtResource("5_cav"), ExtResource("6_art")])
+unit_types = Array[ExtResource("2_pt4l4")]([ExtResource("3_wgato"), ExtResource("4_dxv85"), ExtResource("5_cav"), ExtResource("6_art"), ExtResource("7_militia")])

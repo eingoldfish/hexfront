@@ -2,8 +2,9 @@ class_name ExplorerBot
 extends RefCounted
 ## Placeholder bot: explores the map with its armies and attacks what it can beat.
 ##
-## An army attacks a foreign army it sees and can reach this turn if it has at least as many
-## figures (ADR 0012); among several it picks the weakest. That is all the judgement it has;
+## An army attacks a foreign army it sees, or a foreign city, that it can reach this turn if
+## it has at least as many figures as the defenders (ADR 0012); among several it picks the
+## weakest. That is all the judgement it has;
 ## a bot that weighs troop types and terrain follows in Phase 3.
 ##
 ## Each army heads for the closest explored tile that borders unexplored land ("frontier"),
@@ -36,26 +37,38 @@ func next_command(state: GameState) -> Command:
 		if _finished.has(army.id):
 			continue
 		_finished[army.id] = true
-		var victim: Army = _attack_target(state, army)
-		if victim != null:
-			return AttackArmyCommand.create(player_id, army.id, victim.hex)
+		var victim: Vector2i = _attack_target(state, army)
+		if victim != army.hex:
+			return AttackArmyCommand.create(player_id, army.id, victim)
 		var target: Vector2i = _step_target(state, army)
 		if target != army.hex:
 			return MoveArmyCommand.create(player_id, army.id, target)
 	return EndTurnCommand.create(player_id)
 
 
-## The weakest foreign army this army can attack this turn and is not outnumbered by, or null.
-func _attack_target(state: GameState, army: Army) -> Army:
+## The tile of the weakest defenders this army can attack this turn and is not outnumbered
+## by; its own tile if there are none.
+func _attack_target(state: GameState, army: Army) -> Vector2i:
 	var own_figures: int = army.figure_count()
-	var best: Army = null
+	var best: Vector2i = army.hex
+	var best_figures: int = -1
 	for hex: Vector2i in ArmyMovement.attackable(state, army):
-		var other: Army = state.army_at(hex)
-		if other.figure_count() > own_figures:
+		var figures: int = _defender_figures(state, hex)
+		if figures > own_figures:
 			continue
-		if best == null or other.figure_count() < best.figure_count():
-			best = other
+		if best_figures < 0 or figures < best_figures:
+			best = hex
+			best_figures = figures
 	return best
+
+
+## Figures defending an attackable tile as far as the bot can tell: the army it sees there,
+## otherwise the militia of the city. A garrison out of sight stays a surprise.
+func _defender_figures(state: GameState, hex: Vector2i) -> int:
+	var other: Army = state.army_at(hex)
+	if other != null and FogOfWar.visible_hexes(state, player_id).has(hex):
+		return other.figure_count()
+	return CityMilitia.figure_count(state.city_at(hex), state.rules)
 
 
 ## The tile this army should move to this turn; its own tile if there is nothing to explore.

@@ -21,6 +21,12 @@ const DEFAULT_PATH: String = "res://data/rules/city_rules.tres"
 ## A city sees its territory and this many tiles beyond it.
 @export var sight_beyond_territory: int = 0
 
+@export_group("Militia")
+## The troop that defends a city without an army in it.
+@export var militia_unit_id: StringName = &""
+## That many of them per city level.
+@export var militia_units_per_level: int = 0
+
 
 static func load_default() -> CityRules:
 	return load(DEFAULT_PATH) as CityRules
