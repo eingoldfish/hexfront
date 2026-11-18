@@ -73,6 +73,16 @@ func _bot_armies(session: GameSession) -> Array[Army]:
 	return result
 
 
+## A second army of the human next to the first. It keeps the area in sight whatever happens
+## to the first one: a bot that beats it there takes the capital and with it the city's sight.
+func _add_watching_army(session: GameSession, human_id: int, near: Vector2i) -> Army:
+	for hex: Vector2i in HexMath.ring(near, 1):
+		var state: GameState = session.state
+		if state.map.contains(hex) and state.army_at(hex) == null and state.map.can_land_army_stand_on(hex, false):
+			return state.add_army(human_id, hex, state.rules.army.starting_units)
+	return null
+
+
 ## Lets an open battle be computed and confirms its result, as a player would.
 func _answer_battle_dialog(main: Node) -> void:
 	var dialog: BattleDialog = main.get_node("%BattleDialog")
@@ -111,6 +121,7 @@ func test_bot_armies_in_the_players_sight_walk_one_after_another() -> void:
 	var mine: Army = session.state.armies_of(human_id)[0]
 	var bot_armies: Array[Army] = _bot_armies(session)
 	assert_eq(bot_armies.size(), 2)
+	assert_not_null(_add_watching_army(session, human_id, mine.hex))
 	# Put both bot armies next to the human's army, inside its sight.
 	var placed: int = 0
 	for hex: Vector2i in HexMath.within(mine.hex, 2):
@@ -244,3 +255,31 @@ func test_human_plays_a_battle_and_comes_back_to_the_world_map() -> void:
 	assert_true(dialog.is_open(), "showing the result")
 	(dialog.get_node("%ContinueButton") as Button).pressed.emit()
 	assert_eq(session.state.current_player().id, human_id)
+
+
+## Bug: a bot that attacked from the neighbouring tile and won advanced without the other
+## bots waiting for it, because only walks ordered inside a bot slice were watched; the
+## advance follows the battle's result, which the human's dialog submits. The human keeps
+## the tile in sight through a second army.
+func test_bots_wait_for_a_winner_advancing_after_a_battle() -> void:
+	var main: Node = await _revealed_main()
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	# One figure against a full army: the attacker wins whatever the dice say.
+	mine.units = [mine.units[0]] as Array[Unit]
+	mine.units[0].figures = 1
+	assert_not_null(_add_watching_army(session, human_id, mine.hex))
+	var bot_armies: Array[Army] = _bot_armies(session)
+	var next_to_me: bool = false
+	for hex: Vector2i in HexMath.neighbors(mine.hex):
+		if not next_to_me and session.submit(DebugMoveArmyCommand.create(human_id, bot_armies[0].id, hex)):
+			next_to_me = true
+	assert_true(next_to_me, "start positions have room around them")
+	var second_placed: bool = false
+	for hex: Vector2i in HexMath.ring(mine.hex, 2):
+		if not second_placed and session.submit(DebugMoveArmyCommand.create(human_id, bot_armies[1].id, hex)):
+			second_placed = true
+	assert_true(second_placed)
+	assert_eq(await _most_bot_armies_walking_at_once(main, bot_armies), 1)
+	assert_null(session.state.find_army(mine.id), "the scenario happened: the bot won")

@@ -178,7 +178,9 @@ func _show_event(event: GameEvent) -> void:
 		# Walks start right away, so each army sets off with its own order.
 		var moved: ArmyMovedEvent = event
 		_armies.walk(moved.army_id, moved.route)
-		if _in_bot_slice and _player_can_watch(moved.route):
+		# Also outside a bot slice: a bot that wins a battle advances when the human's dialog
+		# hands in the result, and the other bots wait for that walk like for any other.
+		if _is_bot_army(moved.army_id) and _player_can_watch(moved.route):
 			_watched_walk_army_id = moved.army_id
 	elif event is RoadBuiltEvent:
 		_roads_stale = true
@@ -192,6 +194,12 @@ func _show_event(event: GameEvent) -> void:
 		var resolved: BattleResolvedEvent = event
 		if resolved.attacker_owner_id == human_player_id or resolved.defender_owner_id == human_player_id:
 			_battle_dialog.show_result(resolved, human_player_id)
+
+
+func _is_bot_army(army_id: int) -> bool:
+	var army: Army = session.state.find_army(army_id)
+	var owner: PlayerState = session.state.find_player(army.owner_id) if army != null else null
+	return owner != null and owner.is_bot
 
 
 ## One frame's worth of bot orders, then one refresh of the view for all of them. Ends early
