@@ -164,7 +164,7 @@ func _upgrade_offers() -> int:
 func test_an_own_city_offers_one_upgrade_button() -> void:
 	_panel.show_tile(_state, ME, HOME)
 	assert_eq(_upgrade_offers(), 1)
-	assert_eq(_panel.offers()[0]["text"], "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl")
+	assert_eq(_panel.offers()[0]["text"], "Ausbauen · 5 Holz → Verbesserung nach Wahl")
 
 
 func test_the_upgrade_waits_for_population_and_resources() -> void:

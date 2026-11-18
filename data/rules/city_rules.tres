@@ -13,12 +13,12 @@
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("2_level")
 required_population = 3
-cost = Dictionary[StringName, int]({&"wood": 5, &"iron": 3})
+cost = Dictionary[StringName, int]({&"wood": 5})
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("2_level")
 required_population = 6
-cost = Dictionary[StringName, int]({&"wood": 10, &"iron": 8})
+cost = Dictionary[StringName, int]({&"wood": 10})
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("2_level")

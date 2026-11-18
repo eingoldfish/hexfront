@@ -53,6 +53,15 @@ func test_upgrade_rules_use_known_resources_and_get_harder() -> void:
 	assert_false(rules.city.plain_upgrade_yield.is_empty(), "endless upgrades bring something")
 
 
+## Philipp, 2026-11-19: iron is hard to come by early, so the first two upgrades do without.
+func test_the_first_two_upgrades_need_no_iron() -> void:
+	var rules: GameRules = GameRules.load_default()
+	assert_gte(rules.city.upgrades.size(), 3)
+	for i: int in 2:
+		assert_false(rules.city.upgrades[i].cost.has(&"iron"), "upgrade %d" % (i + 1))
+	assert_true(rules.city.upgrades[2].cost.has(&"iron"), "from the third on")
+
+
 func test_improvements_are_distinct_and_do_something() -> void:
 	var rules: GameRules = GameRules.load_default()
 	assert_gt(rules.city.improvements.size(), 0)
