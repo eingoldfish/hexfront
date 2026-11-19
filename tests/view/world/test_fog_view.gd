@@ -36,7 +36,7 @@ func test_clouds_cover_exactly_the_unexplored_tiles() -> void:
 	assert_eq(clouded.size(), _state.map.tile_count() - _state.explored[ME].explored_count())
 	for hex: Vector2i in clouded:
 		assert_false(FogOfWar.is_explored(_state, ME, hex))
-	assert_eq(fog.multimesh.instance_count, clouded.size())
+	assert_eq(fog.multimesh.instance_count, clouded.size() + fog.fringe().size(), "the map's clouds and those beyond its edge")
 
 
 ## Philipp, 2026-11-19: with a flat view, high clouds hid explored tiles behind them. The
@@ -173,3 +173,61 @@ func test_debug_reveal_shows_every_army() -> void:
 	assert_true(armies.figure(_theirs.id).visible, "revealed for debugging")
 	armies.apply_visibility(_state, ME, visible)
 	assert_false(armies.figure(_theirs.id).visible, "hidden again without the debug view")
+
+
+# --- Clouds fraying out beyond the map's edge (Philipp, 2026-11-19) ---
+
+
+func _fog() -> FogView:
+	var fog: FogView = FogView.new()
+	add_child_autofree(fog)
+	fog.setup(_layout, _terrain_visuals)
+	fog.show_for(_state, ME)
+	return fog
+
+
+func test_clouds_reach_beyond_the_map_and_thin_out() -> void:
+	var fog: FogView = _fog()
+	var per_ring: Array[int] = [0, 0, 0]
+	for hex: Vector2i in fog.fringe():
+		assert_false(_state.map.contains(hex), "a fringe cloud lies outside the map")
+		var ring: int = HexMath.distance(HexMap.ORIGIN, hex) - RADIUS
+		assert_between(ring, 1, FogView.FRINGE_PERCENTS.size(), "at %s" % hex)
+		per_ring[ring - 1] += 1
+	# Each ring further out is longer and still holds fewer clouds.
+	assert_gt(per_ring[0], per_ring[1])
+	assert_gt(per_ring[1], per_ring[2])
+	assert_gt(per_ring[2], 0)
+	assert_lt(per_ring[0], 6 * (RADIUS + 1), "even the first ring has gaps: no second straight edge")
+
+
+func test_fringe_clouds_go_when_the_edge_near_them_is_explored() -> void:
+	var fog: FogView = _fog()
+	var before: Array[Vector2i] = fog.fringe()
+	# Uncover one corner of the map and what lies around it.
+	var corner: Vector2i = Vector2i(RADIUS, 0)
+	FogOfWar.reveal_around(_state, ME, corner, 5)
+	fog.show_for(_state, ME)
+	var after: Array[Vector2i] = fog.fringe()
+	assert_lt(after.size(), before.size())
+	for hex: Vector2i in before:
+		var ring: int = HexMath.distance(HexMap.ORIGIN, hex) - RADIUS
+		var near_unexplored: bool = HexMath.within(hex, ring + 1).any(
+			func(n: Vector2i) -> bool: return _state.map.contains(n) and not FogOfWar.is_explored(_state, ME, n)
+		)
+		assert_eq(after.has(hex), near_unexplored, "cloud at %s" % hex)
+	assert_false(after.has(Vector2i(RADIUS + 1, 0)), "the cloud right beside the uncovered corner is gone")
+
+
+func test_a_fully_explored_map_has_no_clouds_left_at_all() -> void:
+	FogOfWar.reveal_all(_state, ME)
+	var fog: FogView = _fog()
+	assert_eq(fog.clouded().size(), 0)
+	assert_eq(fog.fringe().size(), 0)
+	assert_eq(fog.multimesh.instance_count, 0)
+
+
+func test_the_fringe_is_the_same_every_time() -> void:
+	assert_eq(_fog().fringe(), _fog().fringe())
+	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS + 9, 0), 9), "nothing beyond the last ring")
+
