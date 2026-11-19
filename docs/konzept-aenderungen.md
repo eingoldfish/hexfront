@@ -126,3 +126,4 @@ Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
 - Felder sind auch auf Hügeln der Ebene und in der Wüste an einem Fluss möglich. Neue Bauten Schmiede und Windmühle fördern Minen und Felder daneben. Nachtrag in ADR 0019.
 - Wege baut man im Gebiet einer eigenen Stadt auch ohne Armee, auf flachem Land und Hügeln, neben Bauten und Wald. Nachtrag in ADR 0019.
 - Bauten lassen sich für 1 Gold abreißen, das Feld ist ab der nächsten Runde wieder frei. Nachtrag in ADR 0019.
+- Neuer Bau Fischerei auf Wasserfeldern im Stadtgebiet. Nachtrag in ADR 0019.

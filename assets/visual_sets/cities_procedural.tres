@@ -8,6 +8,7 @@ player_colors = Array[Color]([Color(0.8392157, 0.27058825, 0.25490198, 1), Color
 house_scale = 1.15
 field_keys = Array[StringName]([&"farm"])
 building_roof_colors = Dictionary[StringName, Color]({
+&"fishery": Color(0.15, 0.65, 0.6, 1),
 &"harbor": Color(0.2, 0.45, 0.8, 1),
 &"mine": Color(0.3, 0.3, 0.34, 1),
 &"sawmill": Color(0.45, 0.3, 0.16, 1),

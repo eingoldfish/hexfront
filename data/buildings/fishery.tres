@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"fishery"
+display_name = "Fischerei"
+cost = Dictionary[StringName, int]({&"wood": 3})
+yield_per_turn = Dictionary[StringName, int]({&"food": 2})
+population = 1
+on_water = true
+visual_key = &"fishery"

@@ -151,3 +151,9 @@ Von Claude ergänzt: Der Weg kostet dasselbe wie der Weg einer Armee (1 Holz, am
 Von Philipp entschieden: Jeden Bau im Gebiet einer eigenen Stadt (Feld, Sägewerk, Mine, Hafen, Fischerei, Schmiede, Windmühle) kann man abreißen. Das kostet 1 Gold. Danach wartet man eine Runde, bis man auf dem Feld wieder bauen kann.
 
 Von Claude ergänzt: Es gibt nichts zurück. Die Ausbaustufe des Baus geht verloren, Wald und Weg auf dem Feld bleiben. Abreißen zählt als die eine Sache je Zug auf dem Feld, ein eben errichteter Bau steht also bis zur nächsten Runde. Es gibt keine Rückfrage vor dem Abreißen. Der Bot reißt nichts ab.
+
+## Nachtrag 2026-11-19: Fischerei
+
+Von Philipp entschieden: Auf Wasserfeldern im Gebiet einer eigenen Stadt baut man eine Fischerei.
+
+Von Claude als Startwerte ergänzt: Sie kostet 3 Holz, bringt 2 Nahrung je Runde und einen Einwohner, braucht keine Technologie und steht auf flachem wie auf tiefem Wasser. Sie ist das einzige, was auf Wasser gebaut wird. Schiffe fahren über das Feld wie über jedes andere. Die Windmühle fördert sie nicht. Der Bot baut sie wie jeden anderen Bau mit Ertrag.

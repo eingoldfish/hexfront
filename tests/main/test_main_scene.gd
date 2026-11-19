@@ -540,3 +540,32 @@ func test_unlimited_resources_keep_the_stockpile_full_while_switched_on() -> voi
 	session.submit(EndTurnCommand.create(human_id))
 	assert_lt(stockpile.amount(&"wood"), full)
 
+
+## Philipp could not build a fishery: tapping water showed nothing. Water is tapped like land.
+func test_tapping_water_in_the_own_territory_offers_and_builds_a_fishery() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var city: City = session.state.cities_of(human_id)[0]
+	var panel: TilePanel = main.get_node("%TilePanel")
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var input: WorldInput = main.get_node("%WorldInput")
+	var water: Vector2i = HexMath.neighbor(city.hex, 0)
+	session.state.map.set_relief(water, session.state.rules.terrain.flat_relief_id)
+	session.state.map.set_forest(water, false)
+	session.state.map.set_climate(water, &"shallow_water")
+	# The tap arrives the way a finger's does: through the input node's signal.
+	input.hex_tapped.emit(water)
+	assert_true(panel.is_shown(), "the water tile is selected")
+	assert_eq(panel.shown_hex(), water)
+	assert_false(hud.is_bar_shown(), "its bar takes the place of end turn")
+	var texts: Array[String] = []
+	for offer: Dictionary in panel.offers():
+		texts.append(offer["text"])
+	assert_eq(texts, ["Fischerei · 3 Holz → +2 Nahrung"] as Array[String])
+	panel.press_offer(0)
+	assert_eq(session.state.buildings.get(water, &""), &"fishery")
+	assert_eq((main.get_node("%Buildings") as BuildingsView).shown(&"fishery"), [water] as Array[Vector2i], "and drawn on the water")
+

@@ -607,3 +607,38 @@ func test_the_demolish_command_survives_the_codec() -> void:
 	assert_null(CommandCodec.from_dict({"type": "demolish_building", "player_id": ME}))
 	assert_push_error("malformed demolish_building command")
 
+
+# --- Fishery (Philipp, 2026-11-19) ---
+
+const WATER: Vector2i = Vector2i(-1, 0)
+
+
+func test_a_fishery_stands_on_water_in_the_territory_only() -> void:
+	var fishery: BuildingType = _type(&"fishery")
+	assert_false(_build(WATER, &"fishery").validate(_state), "land")
+	_state.map.set_climate(WATER, &"shallow_water")
+	assert_true(_build(WATER, &"fishery").validate(_state), "water in the own territory")
+	_state.map.set_climate(WATER, &"deep_ocean")
+	assert_true(fishery.fits_terrain(_state.map, WATER), "any water")
+	var far: Vector2i = Vector2i(-3, 0)
+	_state.map.set_climate(far, &"shallow_water")
+	assert_false(_build(far, &"fishery").validate(_state), "water outside the territory")
+
+
+func test_nothing_else_is_built_on_water() -> void:
+	_state.map.set_climate(WATER, &"shallow_water")
+	_state.stockpile_of(ME).add({&"iron": 10} as Dictionary[StringName, int])
+	for type: BuildingType in _state.rules.buildings.building_types:
+		if type.id != &"fishery":
+			assert_false(type.fits_terrain(_state.map, WATER), String(type.id))
+	assert_false(BuildTileRoadCommand.create(ME, WATER).validate(_state), "no road either")
+
+
+func test_a_fishery_yields_food_and_brings_an_inhabitant() -> void:
+	_state.map.set_climate(WATER, &"shallow_water")
+	var before: int = Economy.population(_state, _city)
+	_build(WATER, &"fishery").apply(_state)
+	assert_eq(_state.buildings[WATER], &"fishery")
+	assert_eq(Economy.income(_state, ME)[&"food"], _type(&"fishery").yield_per_turn[&"food"])
+	assert_eq(Economy.population(_state, _city), before + 1)
+
