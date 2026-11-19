@@ -84,6 +84,10 @@ func apply(state: GameState) -> Array[GameEvent]:
 	_take_units_out(army)
 	if host != null:
 		host.units.append_array(part.units)
+		# The troops walked up to the host and into it; the view plays that walk.
+		var joined_route: Array[Vector2i] = walk.path.duplicate()
+		joined_route.append(target)
+		events.append(TroopsJoinedEvent.create(player_id, host, joined_route, part.units.size()))
 		host.movement_left = mini(mini(host.movement_left, planned.movement_left), host.movement_points(state.rules.units))
 	else:
 		var formed: Army = state.add_army(player_id, walk.path.back(), [] as Array[StringName])

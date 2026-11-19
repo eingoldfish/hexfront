@@ -15,6 +15,8 @@ var _layout: HexLayout
 var _visuals: ArmyVisualSet
 var _figures: Dictionary[int, MeshInstance3D] = {}
 var _walking: Dictionary[int, Tween] = {}
+## Figures of troops on their way into another army; each goes away when it arrives.
+var _joining: Array[MeshInstance3D] = []
 
 
 func setup(layout: HexLayout, visuals: ArmyVisualSet) -> void:
@@ -71,6 +73,33 @@ func walk(army_id: int, route: Array[Vector2i]) -> void:
 		tween.tween_property(figure_node, "position", _layout.to_world(route[i]), per_step)
 	_walking[army_id] = tween
 	tween.finished.connect(func() -> void: _walking.erase(army_id))
+
+
+## Plays the walk of troops that change over to another army of the same player: a figure
+## of their own sets out from the tile they left, walks `route` and goes away when it reaches
+## the army that takes them in. `on_water` draws it as a ship.
+func walk_joining(player_index: int, route: Array[Vector2i], on_water: bool = false) -> void:
+	if route.size() < 2 or not is_inside_tree():
+		return
+	var figure_node: MeshInstance3D = MeshInstance3D.new()
+	figure_node.name = "Joining"
+	figure_node.mesh = _visuals.ship_mesh() if on_water else _visuals.army_mesh()
+	figure_node.material_override = _visuals.army_material(player_index)
+	figure_node.position = _layout.to_world(route[0])
+	add_child(figure_node, true)
+	_joining.append(figure_node)
+	var tween: Tween = create_tween()
+	var per_step: float = walk_duration(route.size() - 1) / (route.size() - 1)
+	for i: int in range(1, route.size()):
+		tween.tween_property(figure_node, "position", _layout.to_world(route[i]), per_step)
+	tween.finished.connect(func() -> void:
+		_joining.erase(figure_node)
+		figure_node.queue_free())
+
+
+## The figures of troops on their way into another army (for tests).
+func joining_figures() -> Array[MeshInstance3D]:
+	return _joining.duplicate()
 
 
 ## Shows the viewer's own armies always and other armies only while they are in sight

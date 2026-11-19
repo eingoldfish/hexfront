@@ -125,6 +125,35 @@ func test_all_troops_onto_an_own_army_merge_the_two() -> void:
 	assert_eq(_state.armies.size(), 1)
 
 
+## Regression: troops changing over to another army just vanished here and appeared there,
+## because no event told the view of their walk.
+func test_changing_over_reports_the_walk_into_the_host() -> void:
+	var army: Army = _army(ME, HOME, [&"infantry", &"cavalry"])
+	var host: Army = _army(ME, Vector2i(2, 0), [&"infantry"])
+	var events: Array[GameEvent] = _move(army, [1], host.hex).apply(_state)
+	var joins: Array[GameEvent] = events.filter(func(event: GameEvent) -> bool: return event is TroopsJoinedEvent)
+	assert_eq(joins.size(), 1)
+	var joined: TroopsJoinedEvent = joins[0]
+	assert_eq(joined.owner_id, ME)
+	assert_eq(joined.host_army_id, host.id)
+	assert_eq(joined.unit_count, 1)
+	assert_eq(joined.route[0], HOME, "from the tile the troops left")
+	assert_eq(joined.route[-1], host.hex, "into the host's tile")
+	for i: int in range(1, joined.route.size()):
+		assert_eq(HexMath.distance(joined.route[i - 1], joined.route[i]), 1, "tile by tile")
+	assert_false(events.any(func(event: GameEvent) -> bool: return event is ArmyMovedEvent), "no army of their own walked")
+
+
+func test_a_whole_army_merging_reports_its_walk_too() -> void:
+	var army: Army = _army(ME, HOME, [&"cavalry"])
+	var host: Army = _army(ME, NEAR, [&"infantry"])
+	var events: Array[GameEvent] = _move(army, [0], host.hex).apply(_state)
+	var joins: Array[GameEvent] = events.filter(func(event: GameEvent) -> bool: return event is TroopsJoinedEvent)
+	assert_eq(joins.size(), 1)
+	assert_eq((joins[0] as TroopsJoinedEvent).route, [HOME, NEAR] as Array[Vector2i])
+	assert_null(_state.find_army(army.id), "the army itself is gone")
+
+
 func test_some_troops_change_over_to_an_own_army() -> void:
 	var mover: Army = _army(ME, HOME, [&"infantry", &"cavalry", &"artillery"])
 	var host: Army = _army(ME, NEAR, [&"infantry"])

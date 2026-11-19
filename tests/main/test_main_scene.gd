@@ -596,3 +596,34 @@ func test_the_debug_sliders_tilt_and_turn_the_map_view_only() -> void:
 	toggle.button_pressed = false
 	assert_false(panel.visible)
 
+
+## Regression: troops changing over to another own army did not walk there on screen.
+func test_troops_changing_over_to_another_army_walk_there() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	assert_gt(mine.units.size(), 1, "test setup: an army with troops to spare")
+	var host: Army = _add_watching_army(session, human_id, mine.hex)
+	assert_not_null(host)
+	host.units.resize(1)
+	main.call("_refresh_view")
+	var armies_view: ArmiesView = main.get_node("%Armies")
+	var layout: HexLayout = (main.get_node("%WorldMap") as WorldMapView).layout
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	interaction.on_hex_tapped(mine.hex)
+	hud.toggle_unit(0)
+	var host_troops: int = host.units.size()
+	interaction.on_hex_tapped(host.hex)
+	assert_eq(host.units.size(), host_troops + 1, "the troop changed over")
+	var walkers: Array[MeshInstance3D] = armies_view.joining_figures()
+	assert_eq(walkers.size(), 1, "a figure walks over")
+	assert_eq(walkers[0].position, layout.to_world(mine.hex), "it sets out from the army it left")
+	assert_false(armies_view.is_walking(mine.id), "the rest of the army stays")
+	assert_false(armies_view.is_walking(host.id), "and so does the host")
+	await wait_until(func() -> bool: return armies_view.joining_figures().is_empty(), 3.0)
+	assert_eq(armies_view.joining_figures().size(), 0, "and goes away once it has arrived")
+
