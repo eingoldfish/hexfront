@@ -27,7 +27,7 @@ cost = Dictionary[StringName, int]({&"wood": 16, &"iron": 14})
 
 [resource]
 script = ExtResource("1_city")
-land_tiles_per_city = 35
+land_tiles_per_city = 22
 min_city_distance = 4
 min_landmass_tiles = 8
 territory_radius_by_level = Array[int]([1, 1, 2, 2])
