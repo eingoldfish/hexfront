@@ -9,11 +9,14 @@ extends RefCounted
 
 static func pick(map: HexMap, count: int, rng: GameRng, settings: MapGenSettings) -> Array[Vector2i]:
 	var landmass_size: Dictionary[Vector2i, int] = landmass_sizes(map)
+	# Capitals stand inside the frayed land edge, like every city.
+	var settled: int = MapGenerator.settled_radius(map.radius, settings)
 	var tiers: Array[Array] = [
 		_filter(map, func(hex: Vector2i) -> bool:
 			return (
 				landmass_size.get(hex, 0) >= settings.start_min_landmass_tiles
 				and _passable_land_neighbors(map, hex) >= settings.start_min_land_neighbors
+				and HexMath.distance(HexMap.ORIGIN, hex) <= settled
 			)),
 		_filter(map, func(hex: Vector2i) -> bool: return landmass_size.has(hex)),
 		map.all_hexes(),

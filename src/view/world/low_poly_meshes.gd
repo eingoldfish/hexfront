@@ -24,6 +24,20 @@ static func hex_prism(radius: float, thickness: float, color: Color, top: float 
 	return st.commit()
 
 
+## A flat hexagonal ring at y = 0, facing up: everything between two hexagons of the given
+## corner radii. Used for the open sea around the map.
+static func hex_ring(inner_radius: float, outer_radius: float, color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for i: int in HEX_SIDES:
+		var next: int = (i + 1) % HEX_SIDES
+		# Wound like the top of a prism, so the ring faces up and is not culled.
+		_quad(
+			st, _hex_corner(inner_radius, i), _hex_corner(inner_radius, next),
+			_hex_corner(outer_radius, next), _hex_corner(outer_radius, i), color
+		)
+	return st.commit()
+
+
 ## A cone with `sides` faces; `cap_from` (0..1 of the height) starts the cap colour band.
 static func cone(
 	radius: float, height: float, sides: int, base_color: Color, cap_color: Color, cap_from: float

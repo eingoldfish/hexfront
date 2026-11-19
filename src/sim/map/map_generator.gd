@@ -49,9 +49,29 @@ func _setup(rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGen
 		_relief_by_level[relief.elevation_level] = relief.id
 
 
+## How many outer rings of a map of this radius are open sea.
+static func ocean_border_rings(radius: int, settings: MapGenSettings) -> int:
+	@warning_ignore("integer_division")
+	return maxi(settings.ocean_border_rings, radius * settings.ocean_border_per_mille_of_radius / 1000)
+
+
+## How many land rings inside the ocean border fray out towards the sea. None on maps too
+## small to spare them.
+static func coast_fade_rings(radius: int, settings: MapGenSettings) -> int:
+	var rings: int = settings.coast_fade_percents.size()
+	var inner: int = radius - ocean_border_rings(radius, settings) - rings
+	return rings if inner >= settings.coast_fade_min_inner_radius else 0
+
+
+## Cities stand within this distance of the map's centre: inside the frayed land edge.
+static func settled_radius(radius: int, settings: MapGenSettings) -> int:
+	return radius - ocean_border_rings(radius, settings) - coast_fade_rings(radius, settings)
+
+
 func _run() -> void:
 	var plate_count: int = _grow_plates()
 	_raise_continents(plate_count)
+	_fray_land_edge()
 	_roughen_coastline()
 	_build_mountains()
 	_place_lakes()
@@ -126,9 +146,23 @@ func _roughen_coastline() -> void:
 		_land = next
 
 
+## Thins out the land in the rings next to the ocean border, more the further out, so a
+## continent that reaches the edge ends in bays, tongues and islets instead of a straight
+## line along the map's hexagon.
+func _fray_land_edge() -> void:
+	var rings: int = coast_fade_rings(_map.radius, _settings)
+	var last_land_ring: int = _map.radius - ocean_border_rings(_map.radius, _settings)
+	for i: int in _map.tile_count():
+		var depth: int = last_land_ring - HexMath.distance(HexMap.ORIGIN, _map.hex_at(i))
+		if depth < 0 or depth >= rings or _land[i] == 0:
+			continue
+		if not _rng.chance(_settings.coast_fade_percents[depth], 100):
+			_land[i] = 0
+
+
 func _in_ocean_border(index: int) -> bool:
 	var hex: Vector2i = _map.hex_at(index)
-	return HexMath.distance(HexMap.ORIGIN, hex) > _map.radius - _settings.ocean_border_rings
+	return HexMath.distance(HexMap.ORIGIN, hex) > _map.radius - ocean_border_rings(_map.radius, _settings)
 
 
 # --- Mountains ---------------------------------------------------------------------------

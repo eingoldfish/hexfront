@@ -97,3 +97,24 @@ Philipp hat beim Polieren nach Phase 3 entschieden: Gebirge und Hochgebirge komm
 - Hügel bleiben wie bisher: als Hügelland an manchen Plattengrenzen, einzeln verstreut und als Fuß der Ketten. Der gestaffelte Übergang gilt weiter.
 
 Alle Werte stehen in `data/map_gen/default_map_gen.tres`.
+
+## Nachtrag 2026-11-19: Offenes Meer um die Karte
+
+Von Philipp entschieden:
+
+- Hinter der Karte geht das Tiefsee-Blau der Felder ohne Kante weiter, als glatte Fläche. Der ganz dunkle Hintergrund und die harte Sechseck-Kante entfallen. Die Karte selbst bleibt ein Sechseck.
+- Um das Land liegen zusätzliche Ringe offenes Meer, die Schiffe befahren können: 2 auf der kleinen, 3 auf der mittleren, 4 auf der großen Karte. Das Land reicht wie bisher bis Radius 14, 21 und 29, die ganze Karte hat Radius 16, 24 und 33 (817, 1801 und 3367 Felder).
+- Land darf bis an diesen Radius reichen. Die bisherigen zwei Ringe Tiefsee am Rand entfallen; dort franst das Land aus, damit die Küste nicht dem Sechseck folgt. Auf diesem Rand stehen keine Städte, auch keine Hauptstädte.
+- Die neuen Ringe sind normale Felder und liegen unter Wolken, bis man sie erkundet.
+- Die Wolkendecke endet nicht am Kartenrand. Ihr Rand folgt dem Sechseck der Karte in einem Abstand von 1,5 bis 4,5 Feldern, der sich rund um die Karte ändert: gerade entlang der Seiten, an den Ecken leicht gerundet statt spitz. An den Ecken selbst reicht die Decke höchstens 2 Felder hinaus; Ausbuchtungen gibt es nur an den Seiten, damit keine Ecke zur Spitze wird. Der Rand ist leicht unregelmäßig, mit einzelnen losen Wolken davor. Die Form ist je Partie eine andere. Eine Wolke außerhalb gehört zum nächstgelegenen Stück Kartenrand und verschwindet, sobald die Felder dort erkundet sind.
+
+Von Claude ergänzt:
+
+- Ausfransen: Im äußersten Landring bleiben 40 % der Landfelder Land, im Ring davor 70 %. Sehr kleine Karten (in Tests) fransen nicht aus.
+- Die Zahl der Meeresringe folgt aus dem Kartenradius (ein Achtel, mindestens 2) und steht zusätzlich in den Kartengrößen; ein Test hält beides gleich.
+- Das Meer außerhalb trägt den Farbton von Wasser außer Sicht, weil dort niemand hinsieht. Der Rand der Karte ist so nur zu erkennen, wo ein Schiff ihn gerade beleuchtet.
+- Folge: Es gibt etwas mehr Land und mehr Städte als vorher (etwa 17, 35 und 70 statt 11, 28 und 54), weil das Land zwei Ringe weiter reichen darf. Knapp die Hälfte der ganzen Karte ist Land.
+- Das tiefe Wasser der äußeren Ringe braucht wie bisher die Technologie Hochseefahrt.
+- Alte Spielstände behalten ihre Karte.
+
+Werte in `data/map_gen/default_map_gen.tres` und `data/map_sizes/*.tres`.

@@ -72,7 +72,8 @@ static func new_game(
 	for i: int in starts.size():
 		state.add_city(starts[i], state.players[i].id, true)
 		state.add_army(state.players[i].id, starts[i], state.rules.army.starting_units)
-	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city):
+	var settled: int = MapGenerator.settled_radius(map_radius, settings)
+	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city, settled):
 		state.add_city(hex, City.NO_OWNER, false)
 	for player: PlayerState in state.players:
 		state.stockpiles[player.id] = Stockpile.create(state.rules.economy.starting_stockpile)

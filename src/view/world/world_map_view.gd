@@ -8,6 +8,10 @@ const LAYER_TILES: StringName = &"Tiles"
 const LAYER_FOREST: StringName = &"Forest"
 const LAYER_RIVERS: StringName = &"Rivers"
 const LAYER_BASE: StringName = &"Base"
+const LAYER_OPEN_SEA: StringName = &"OpenSea"
+## The open sea lies a hair under the tops of the water tiles: their sides vanish in it, and
+## it never flickers against them.
+const OPEN_SEA_DROP: float = 0.005
 const LAYER_ROADS: StringName = &"Roads"
 const LAYER_ROAD_HUBS: StringName = &"RoadHubs"
 ## The base plate sits below the (slightly lowered) water tiles.
@@ -103,6 +107,19 @@ func _add_base(map: HexMap, visuals: TerrainVisualSet) -> void:
 	base.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
 	base.position = Vector3(0.0, BASE_DROP, 0.0)
 	add_child(base)
+	_add_open_sea(map, visuals)
+
+
+## The sea beyond the map: the colour of its outermost tiles goes on without an edge. It
+## starts under the outermost ring of tiles, so nothing shows between it and the map.
+func _add_open_sea(map: HexMap, visuals: TerrainVisualSet) -> void:
+	var edge_climate: TerrainClimate = map.get_climate(Vector2i(map.radius, 0))
+	var sea: MeshInstance3D = MeshInstance3D.new()
+	sea.name = String(LAYER_OPEN_SEA)
+	sea.mesh = visuals.open_sea_mesh(world_radius(map) - layout.hex_width(), edge_climate.id)
+	sea.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
+	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) - OPEN_SEA_DROP, 0.0)
+	add_child(sea)
 
 
 func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:

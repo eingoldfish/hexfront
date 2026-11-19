@@ -46,6 +46,12 @@ extends Resource
 @abstract func base_mesh(world_radius: float) -> Mesh
 
 
+## The open sea around the map, from `inner_radius` (measured to the corners of a hexagon
+## turned like the map) out to where no camera looks: one smooth surface in the colour of
+## tiles of `climate_id` that are out of sight. Its top lies at y = 0.
+@abstract func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh
+
+
 ## The cloud covering an unexplored tile (ADR 0007). It hides the tile itself; what stands
 ## up from a tile is not drawn until the tile is explored.
 @abstract func cloud_mesh() -> Mesh
