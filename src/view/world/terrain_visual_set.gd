@@ -46,7 +46,8 @@ extends Resource
 @abstract func base_mesh(world_radius: float) -> Mesh
 
 
-## The cloud covering an unexplored tile (ADR 0007). Tall enough to hide any decoration.
+## The cloud covering an unexplored tile (ADR 0007). It hides the tile itself; what stands
+## up from a tile is not drawn until the tile is explored.
 @abstract func cloud_mesh() -> Mesh
 
 

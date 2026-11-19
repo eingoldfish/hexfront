@@ -24,6 +24,13 @@ var _shown_dimming: float = 0.0
 var _visibility_is_current: bool = false
 ## How often apply_visibility() really went over the instances (for tests).
 var visibility_pass_count: int = 0
+## Layers that stand up from their tile (hills, mountains, forest). They are drawn only on
+## explored tiles, so the clouds over the rest can lie low without a peak poking through.
+var _tall_layers: Array[StringName] = []
+## What apply_exploration() last drew, to skip the pass when nothing changed.
+var _exploration_key: String = ""
+## Instances a layer hides because their tile is unexplored (for tests).
+var _hidden_counts: Dictionary[StringName, int] = {}
 
 
 class LayerData:
@@ -123,6 +130,7 @@ func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) 
 			colors.append(visuals.relief_color(relief_id, map.get_climate(hex).id))
 			hexes.append(hex)
 	_add_layer(relief_id, mesh, transforms, colors, hexes)
+	_mark_tall(relief_id)
 
 
 func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
@@ -135,6 +143,7 @@ func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
 			colors.append(Color.WHITE)
 			hexes.append(hex)
 	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors, hexes)
+	_mark_tall(LAYER_FOREST)
 
 
 ## One strip per river edge, lying on the shared edge of the two tiles.
@@ -213,6 +222,41 @@ func _add_layer(
 	_layer_data[layer_name] = data
 	# A new layer starts undimmed, so the next apply_visibility() must not be skipped.
 	_visibility_is_current = false
+	# And complete: the next apply_exploration() must hide what is unexplored again.
+	_exploration_key = ""
+
+
+func _mark_tall(layer_name: StringName) -> void:
+	if not _tall_layers.has(layer_name):
+		_tall_layers.append(layer_name)
+
+
+## Draws hills, mountains and forest only on tiles `viewer_id` has explored; under the
+## clouds they are shrunk to nothing. `reveal_all` draws them everywhere (debug view of the
+## whole map). Does nothing if the explored area is the same as last time.
+func apply_exploration(state: GameState, viewer_id: int, reveal_all: bool = false) -> void:
+	var tiles: ExploredTiles = state.explored.get(viewer_id)
+	var key: String = "%d|%s|%d" % [viewer_id, reveal_all, tiles.explored_count() if tiles != null else 0]
+	if key == _exploration_key:
+		return
+	_exploration_key = key
+	var hidden: Transform3D = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	for layer_name: StringName in _tall_layers:
+		var data: LayerData = _layer_data.get(layer_name)
+		if data == null:
+			continue
+		var multimesh: MultiMesh = _layers[layer_name].multimesh
+		var count: int = 0
+		for i: int in data.hexes.size():
+			var shown: bool = reveal_all or FogOfWar.is_explored(state, viewer_id, data.hexes[i])
+			multimesh.set_instance_transform(i, data.transforms[i] if shown else hidden)
+			count += 0 if shown else 1
+		_hidden_counts[layer_name] = count
+
+
+## How many instances of a layer are hidden because their tile is unexplored (for tests).
+func hidden_count(layer_name: StringName) -> int:
+	return _hidden_counts.get(layer_name, 0)
 
 
 ## Darkens every instance on a tile that is not in `visible` (ADR 0007: explored but out of
