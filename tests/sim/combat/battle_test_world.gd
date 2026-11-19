@@ -33,3 +33,17 @@ static func with_battle(seed_value: int, attacker_types: Array, defender_types: 
 	army(result, OTHER, Vector2i(1, 0), defender_types)
 	AttackArmyCommand.create(ME, attacker.id, Vector2i(1, 0)).apply(result)
 	return result
+
+
+## Gives a player every technology that opens a troop (and what those require), so tests
+## about training can order any troop. Nothing else changes: armies keep their size.
+static func unlock_all_troops(in_state: GameState, player_id: int) -> void:
+	var research: PlayerResearch = in_state.research_of(player_id)
+	for tech: TechType in in_state.rules.techs.techs:
+		if tech.unlocks_unit_ids.is_empty():
+			continue
+		for required: StringName in tech.requires:
+			if not research.has(required):
+				research.researched.append(required)
+		if not research.has(tech.id):
+			research.researched.append(tech.id)

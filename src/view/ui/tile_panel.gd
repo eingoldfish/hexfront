@@ -59,7 +59,8 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	var stockpile: Stockpile = state.stockpile_of(player_id)
 	for type: BuildingType in buildable(state, player_id, hex):
 		_add_offer(
-			offer_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
+			offer_text(type, state.rules.resources, Research.building_yield(state, player_id, type)),
+			is_own_turn and stockpile.can_pay(type.cost),
 			func() -> void: build_chosen.emit(_hex, type.id)
 		)
 	var city: City = state.city_at(hex)
@@ -229,7 +230,12 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 		return "\n".join(lines)
 	var building: BuildingType = state.building_at(hex)
 	if building != null:
-		var effect: String = _amounts_text(building.yield_per_turn, state.rules.resources, "+")
+		# What it yields depends on what its owner has researched.
+		var land_city: City = state.find_city(Territory.city_by_hex(state).get(hex, -1))
+		var yields: Dictionary[StringName, int] = building.yield_per_turn
+		if land_city != null and not land_city.is_neutral():
+			yields = Research.building_yield(state, land_city.owner_id, building)
+		var effect: String = _amounts_text(yields, state.rules.resources, "+")
 		return building.display_name if effect == "" else "%s · %s je Runde" % [building.display_name, effect]
 	# Something was done here this turn and the tile is the player's: say why nothing is offered.
 	if state.worked_tiles.has(hex) and state.current_player().id == player_id:
@@ -239,13 +245,15 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 	return ""
 
 
-## E.g. "Feld · 2 Holz → +2 Nahrung".
-static func offer_text(type: BuildingType, resources: ResourceCatalog) -> String:
+## E.g. "Feld · 2 Holz → +2 Nahrung". `yields` is what the building brings its builder per
+## turn; without it, what the building's data says.
+static func offer_text(type: BuildingType, resources: ResourceCatalog, yields: Dictionary[StringName, int] = {}) -> String:
 	var parts: PackedStringArray = [type.display_name]
 	var cost: String = _amounts_text(type.cost, resources, "")
 	if cost != "":
 		parts.append(cost)
-	var gain: String = _amounts_text(type.yield_per_turn if not type.is_action else type.one_time_yield, resources, "+")
+	var per_turn: Dictionary[StringName, int] = yields if not yields.is_empty() else type.yield_per_turn
+	var gain: String = _amounts_text(per_turn if not type.is_action else type.one_time_yield, resources, "+")
 	var text: String = " · ".join(parts)
 	return text if gain == "" else "%s → %s" % [text, gain]
 
@@ -253,6 +261,11 @@ static func offer_text(type: BuildingType, resources: ResourceCatalog) -> String
 ## E.g. "4 Gold, 2 Nahrung", in the order of the resource catalog.
 static func amounts_text(amounts: Dictionary[StringName, int], resources: ResourceCatalog) -> String:
 	return _amounts_text(amounts, resources, "")
+
+
+## E.g. "+1 Nahrung".
+static func amounts_text_signed(amounts: Dictionary[StringName, int], resources: ResourceCatalog) -> String:
+	return _amounts_text(amounts, resources, "+")
 
 
 static func _amounts_text(amounts: Dictionary[StringName, int], resources: ResourceCatalog, sign_text: String) -> String:

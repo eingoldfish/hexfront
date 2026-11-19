@@ -1,7 +1,7 @@
 class_name ExplorerBot
 extends RefCounted
-## Placeholder bot: explores the map with its armies, attacks what it can beat and keeps its
-## cities training troops.
+## Placeholder bot: explores the map with its armies, attacks what it can beat, keeps its
+## cities training troops and researches whatever it can pay.
 ##
 ## An army attacks a foreign army it sees, or a foreign city, that it can reach this turn if
 ## it has at least as many figures as the defenders (ADR 0012); among several it picks the
@@ -34,9 +34,13 @@ func next_command(state: GameState) -> Command:
 	if state.turn != _turn:
 		_turn = state.turn
 		_finished.clear()
+	# Troops first: what is left over goes into research.
 	var order: Command = _training_order(state)
 	if order != null:
 		return order
+	var study: Command = _research_order(state)
+	if study != null:
+		return study
 	for army: Army in state.armies_of(player_id):
 		if _finished.has(army.id):
 			continue
@@ -48,6 +52,18 @@ func next_command(state: GameState) -> Command:
 		if target != army.hex:
 			return MoveArmyCommand.create(player_id, army.id, target)
 	return EndTurnCommand.create(player_id)
+
+
+## The first technology the bot can start and pay, if it researches nothing. Placeholder
+## until the bot of Phase 3 (ADR 0024) weighs what it needs.
+func _research_order(state: GameState) -> Command:
+	if state.research_of(player_id).is_researching():
+		return null
+	for tech: TechType in Research.available(state, player_id):
+		var command: StartResearchCommand = StartResearchCommand.create(player_id, tech.id)
+		if command.validate(state):
+			return command
+	return null
 
 
 ## An order for the first idle city that can afford a troop: the first trainable kind the

@@ -45,6 +45,7 @@ var _battle_screen: BattleScreen
 @onready var _tile_panel: TilePanel = %TilePanel
 @onready var _improvement_dialog: ImprovementDialog = %ImprovementDialog
 @onready var _army_dialog: ArmyDialog = %ArmyDialog
+@onready var _tech_dialog: TechDialog = %TechDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
@@ -73,6 +74,9 @@ func _ready() -> void:
 	_hud.refill_pressed.connect(func() -> void:
 		session.submit(RefillArmyCommand.create(human_player_id, _interaction.selected_army_id())))
 	_army_dialog.move_chosen.connect(_interaction.set_subset)
+	_resource_bar.research_pressed.connect(func() -> void: _tech_dialog.show_for(session.state, human_player_id))
+	_tech_dialog.research_chosen.connect(func(tech_id: StringName) -> void:
+		session.submit(StartResearchCommand.create(human_player_id, tech_id)))
 	_army_dialog.disband_chosen.connect(func(army_id: int, unit_indices: Array[int]) -> void:
 		session.submit(DisbandUnitsCommand.create(human_player_id, army_id, unit_indices)))
 	_interaction.selection_changed.connect(_on_selection_changed)
@@ -188,6 +192,7 @@ func _set_world_shown(shown: bool) -> void:
 	if not shown:
 		_improvement_dialog.close()
 		_army_dialog.close()
+		_tech_dialog.close()
 	_camera.current = shown
 	_input.set_process_unhandled_input(shown)
 
@@ -283,6 +288,8 @@ func _refresh_view() -> void:
 	_interaction.refresh()
 	_hud.show_state(session.state, human_player_id)
 	_resource_bar.show_state(session.state, human_player_id)
+	if _tech_dialog.is_open():
+		_tech_dialog.refresh(session.state, human_player_id)
 	# What can be built on the shown tile may have changed: something was built, paid or taken.
 	if _tile_panel.is_shown():
 		_on_tile_tapped(_tile_panel.shown_hex())

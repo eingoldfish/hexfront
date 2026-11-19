@@ -274,6 +274,7 @@ func _offer_texts() -> Array[String]:
 
 
 func test_an_idle_city_offers_every_troop_it_can_train() -> void:
+	BattleTestWorld.unlock_all_troops(_state, ME)
 	_state.stockpile_of(ME).add({&"food": 50, &"iron": 50} as Dictionary[StringName, int])
 	_panel.show_tile(_state, ME, HOME)
 	var texts: Array[String] = _offer_texts()

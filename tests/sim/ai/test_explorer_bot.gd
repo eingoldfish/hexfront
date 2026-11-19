@@ -218,3 +218,22 @@ func test_bots_raise_troops_on_a_real_map() -> void:
 	assert_eq(_play(session, 8), 0)
 	var trained: bool = session.get_history().any(func(command: Command) -> bool: return command is TrainUnitCommand)
 	assert_true(trained)
+
+
+func test_bot_researches_with_what_training_leaves() -> void:
+	var state: GameState = _open_map_state()
+	var city: City = state.add_city(Vector2i(-6, 0), BOT, true)
+	city.training_unit_id = &"infantry"
+	city.training_turns_left = 1
+	state.stockpile_of(BOT).add({&"gold": 50} as Dictionary[StringName, int])
+	var command: Command = ExplorerBot.new(BOT).next_command(state)
+	assert_true(command is StartResearchCommand)
+	assert_true(command.validate(state))
+	command.apply(state)
+	assert_false(ExplorerBot.new(BOT).next_command(state) is StartResearchCommand, "one technology at a time")
+
+
+func test_bot_without_gold_researches_nothing() -> void:
+	var state: GameState = _open_map_state()
+	state.add_city(Vector2i(-6, 0), BOT, true)
+	assert_false(ExplorerBot.new(BOT).next_command(state) is StartResearchCommand)

@@ -52,7 +52,7 @@ static func plan(state: GameState, army: Army, indices: Array[int], target: Vect
 		return ArmyMovement.plan(state, part, target)
 	if host.owner_id != army.owner_id or host.is_militia:
 		return null
-	if host.units.size() + indices.size() > state.rules.army.max_units_per_army:
+	if host.units.size() + indices.size() > Research.max_units_per_army(state, army.owner_id):
 		return null
 	return ArmyMovement.plan_onto(state, part, target)
 

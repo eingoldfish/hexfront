@@ -28,6 +28,8 @@ var buildings: Dictionary[Vector2i, StringName] = {}
 var worked_tiles: Dictionary[Vector2i, bool] = {}
 ## Stockpile per player id. Use stockpile_of().
 var stockpiles: Dictionary[int, Stockpile] = {}
+## Research per player id (ADR 0021). Use research_of().
+var research: Dictionary[int, PlayerResearch] = {}
 ## The battle waiting for its result, or null. While set, only BattleResolvedCommand is
 ## legal (ADR 0012).
 var pending_battle: PendingBattle
@@ -142,6 +144,13 @@ func building_at(hex: Vector2i) -> BuildingType:
 	return rules.buildings.find(buildings[hex]) if buildings.has(hex) else null
 
 
+## The research of a player; none done if they have none yet.
+func research_of(player_id: int) -> PlayerResearch:
+	if not research.has(player_id):
+		research[player_id] = PlayerResearch.new()
+	return research[player_id]
+
+
 ## The stockpile of a player; an empty one if they have none yet.
 func stockpile_of(player_id: int) -> Stockpile:
 	if not stockpiles.has(player_id):
@@ -172,6 +181,7 @@ func to_dict() -> Dictionary:
 		"buildings": _buildings_to_array(),
 		"worked_tiles": _worked_tiles_to_array(),
 		"stockpiles": _stockpiles_to_dict(),
+		"research": _research_to_dict(),
 		"pending_battle": pending_battle.to_dict() if pending_battle != null else null,
 		"next_battle_number": next_battle_number,
 		"explored": _explored_to_dict(),
@@ -193,6 +203,13 @@ func _worked_tiles_to_array() -> Array:
 	for hex: Vector2i in map.all_hexes():
 		if worked_tiles.has(hex):
 			result.append([hex.x, hex.y])
+	return result
+
+
+func _research_to_dict() -> Dictionary:
+	var result: Dictionary = {}
+	for player: PlayerState in players:
+		result[str(player.id)] = research_of(player.id).to_dict()
 	return result
 
 
@@ -231,6 +248,7 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 	return (
 		_armies_are_valid(data, checked) and _cities_are_valid(data, checked)
 		and _buildings_are_valid(data, checked) and _stockpiles_are_valid(data, checked)
+		and _research_is_valid(data, checked)
 		and _explored_is_valid(data) and _battle_is_valid(data)
 	)
 
@@ -272,6 +290,21 @@ static func _worked_tiles_are_valid(data: Dictionary, map_radius: int) -> bool:
 		if seen.has(hex) or HexMath.distance(HexMap.ORIGIN, hex) > map_radius:
 			return false
 		seen[hex] = true
+	return true
+
+
+## One research record per player, of known technologies.
+static func _research_is_valid(data: Dictionary, checked: GameRules) -> bool:
+	if not DictCheck.has_type(data, "research", TYPE_DICTIONARY):
+		return false
+	var entries: Dictionary = data["research"]
+	var player_dicts: Array = data["players"]
+	if entries.size() != player_dicts.size():
+		return false
+	for player_data: Dictionary in player_dicts:
+		var key: String = str(int(player_data["id"]))
+		if not DictCheck.has_type(entries, key, TYPE_DICTIONARY) or not PlayerResearch.is_valid_dict(entries[key], checked.techs):
+			return false
 	return true
 
 
@@ -385,7 +418,8 @@ static func _armies_are_valid(data: Dictionary, checked: GameRules) -> bool:
 	if not DictCheck.has_int(data, "next_army_id", 1, DictCheck.MAX_SAFE_JSON_INT):
 		return false
 	var catalog: UnitCatalog = checked.units
-	var max_units: int = checked.army.max_units_per_army
+	# The most any player can ever reach; whether this army's owner may is not checked here.
+	var max_units: int = checked.army.max_units_per_army + checked.techs.total_army_size_bonus()
 	var player_ids: Dictionary[int, bool] = {}
 	for player_data: Dictionary in data["players"]:
 		player_ids[int(player_data["id"])] = true
@@ -472,6 +506,9 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 		state.buildings[Vector2i(int(position[0]), int(position[1]))] = StringName(String(building_data["id"]))
 	for position: Array in data["worked_tiles"]:
 		state.worked_tiles[Vector2i(int(position[0]), int(position[1]))] = true
+	var research_dicts: Dictionary = data["research"]
+	for key: String in research_dicts:
+		state.research[key.to_int()] = PlayerResearch.from_dict(research_dicts[key])
 	var stockpile_dicts: Dictionary = data["stockpiles"]
 	for key: String in stockpile_dicts:
 		state.stockpiles[key.to_int()] = Stockpile.from_dict(stockpile_dicts[key])

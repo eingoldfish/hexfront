@@ -101,6 +101,7 @@ src/
     map/           # Kartengenerierung
     city/          # Städte, Gebiet
     economy/       # Rohstoffe, Bauten, Vorrat
+    tech/          # Entwicklungsbaum, Forschung
     ai/            # Bot-Logik, nutzt nur Commands
   view/
     world/         # Weltkarte

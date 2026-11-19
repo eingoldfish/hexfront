@@ -840,6 +840,25 @@
         0
       ]
     ],
+    "research": {
+      "1": {
+        "researched": [
+          "horsemanship"
+        ],
+        "current_id": "mining",
+        "turns_left": 2
+      },
+      "2": {
+        "researched": [],
+        "current_id": "",
+        "turns_left": 0
+      },
+      "3": {
+        "researched": [],
+        "current_id": "",
+        "turns_left": 0
+      }
+    },
     "stockpiles": {
       "1": {
         "gold": 12,
