@@ -393,6 +393,28 @@ func test_bot_builds_what_it_earns_least_of() -> void:
 	assert_eq(state.buildings.size(), 1)
 
 
+func test_bot_builds_a_smithy_beside_its_mines() -> void:
+	var state: GameState = _home_state()
+	var mine: Vector2i = Vector2i(-5, 0)
+	state.map.set_relief(mine, &"hills")
+	state.buildings[mine] = &"mine"
+	state.research_of(BOT).researched.append(&"smithing")
+	var smithy: BuildingType = state.rules.buildings.find(&"smithy")
+	state.stockpile_of(BOT).add(smithy.cost)
+	var orders: Array[Command] = _orders_of_turn(state)
+	var built: Array[Command] = orders.filter(func(c: Command) -> bool: return c is BuildOnTileCommand and (c as BuildOnTileCommand).building_id == &"smithy")
+	assert_eq(built.size(), 1)
+	assert_eq(HexMath.distance((built[0] as BuildOnTileCommand).hex, mine), 1, "beside the mine, where it helps")
+
+
+func test_bot_builds_no_helper_where_it_helps_nothing() -> void:
+	var state: GameState = _home_state()
+	state.research_of(BOT).researched.append(&"milling")
+	state.stockpile_of(BOT).add(state.rules.buildings.find(&"windmill").cost)
+	var orders: Array[Command] = _orders_of_turn(state)
+	assert_false(orders.any(func(c: Command) -> bool: return c is BuildOnTileCommand and (c as BuildOnTileCommand).building_id == &"windmill"))
+
+
 func test_bot_upgrades_buildings_it_has_researched_more_for() -> void:
 	# Enough for everything, whatever the bot's bent spends on first.
 	var state: GameState = _home_state({&"wood": 100, &"gold": 100} as Dictionary[StringName, int])

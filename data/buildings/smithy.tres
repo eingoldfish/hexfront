@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"smithy"
+display_name = "Schmiede"
+cost = Dictionary[StringName, int]({&"wood": 5, &"iron": 2})
+population = 1
+boosts_building_id = &"mine"
+boost_yield_percent = 50
+population_per_boosted = 1
+forest = 2
+allowed_relief_ids = Array[StringName]([&"flat", &"hills"])
+max_per_city = 1
+required_tech_id = &"smithing"
+visual_key = &"smithy"

@@ -60,7 +60,7 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	var stockpile: Stockpile = state.stockpile_of(player_id)
 	for type: BuildingType in buildable(state, player_id, hex):
 		_add_offer(
-			offer_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
+			offer_text(type, state.rules.resources, state.rules.buildings), is_own_turn and stockpile.can_pay(type.cost),
 			func() -> void: build_chosen.emit(_hex, type.id)
 		)
 	if UpgradeBuildingCommand.can_upgrade(state, player_id, hex):
@@ -238,9 +238,17 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 	if building != null:
 		# What it yields depends on the level it was built up to.
 		var level: int = state.building_level(hex)
-		var effect: String = _amounts_text(Research.building_yield_at_level(state.rules, building, level), state.rules.resources, "+")
+		var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
+		var effect: String = _amounts_text(Economy.building_yield(state, hex, owners), state.rules.resources, "+")
 		var name: String = building.display_name if level <= 1 else "%s · Stufe %d" % [building.display_name, level]
-		return name if effect == "" else "%s · %s je Runde" % [name, effect]
+		var parts: PackedStringArray = [name]
+		if effect != "":
+			var boost: int = Economy.boost_percent(state, hex, owners)
+			parts.append("%s je Runde" % effect if boost == 0 else "%s je Runde (+%d %%)" % [effect, boost])
+		if building.boosts_building_id != &"":
+			parts.append("%d Einwohner" % Economy.building_population(state, hex, owners))
+			parts.append(boost_text(building, state.rules.buildings))
+		return " · ".join(parts)
 	# Something was done here this turn and the tile is the player's: say why nothing is offered.
 	if state.worked_tiles.has(hex) and state.current_player().id == player_id:
 		var land_of: City = state.find_city(Territory.city_by_hex(state).get(hex, -1))
@@ -249,13 +257,21 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 	return ""
 
 
-## E.g. "Feld · 2 Holz → +2 Nahrung".
-static func offer_text(type: BuildingType, resources: ResourceCatalog) -> String:
+## E.g. "Mine daneben +50 %", what a building does for the ones it helps. Empty if none.
+static func boost_text(type: BuildingType, buildings: BuildingCatalog) -> String:
+	var helped: BuildingType = buildings.find(type.boosts_building_id) if buildings != null else null
+	return "" if helped == null else "%s daneben +%d %%" % [helped.display_name, type.boost_yield_percent]
+
+
+## E.g. "Feld · 2 Holz → +2 Nahrung" or "Schmiede · 5 Holz, 2 Eisen → Mine daneben +50 %".
+static func offer_text(type: BuildingType, resources: ResourceCatalog, buildings: BuildingCatalog = null) -> String:
 	var parts: PackedStringArray = [type.display_name]
 	var cost: String = _amounts_text(type.cost, resources, "")
 	if cost != "":
 		parts.append(cost)
 	var gain: String = _amounts_text(type.yield_per_turn if not type.is_action else type.one_time_yield, resources, "+")
+	if gain == "":
+		gain = boost_text(type, buildings)
 	var text: String = " · ".join(parts)
 	return text if gain == "" else "%s → %s" % [text, gain]
 

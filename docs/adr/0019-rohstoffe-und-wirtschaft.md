@@ -120,3 +120,22 @@ Durch die Entscheidung kommt dazu:
 - Bauten sind Daten in `data/` (Kosten, Ertrag, erlaubtes Gelände, Wirkung auf die Population). Neue Commands: Bau errichten, roden, aufforsten.
 - Der Ertrag kommt aus den Bauten, nicht automatisch aus dem Gelände. Der zweite Punkt oben („Erträge je Gelände“) gilt entsprechend für Bauten.
 - Unterhalt wird als Wert der Truppenart vorgesehen, der in Phase 3 null ist.
+
+## Nachtrag 2026-11-19: Felder, Schmiede und Windmühle
+
+Von Philipp beim Polieren nach Phase 3 entschieden:
+
+- **Felder:** In der Ebene sind Felder auch auf Hügeln möglich. In der Wüste sind Felder erlaubt, wenn ein Fluss am Feld liegt. Wald schließt ein Feld weiter aus.
+- **Schmiede:** Minen auf Nachbarfeldern bringen 50 % mehr Ertrag. Sie bringt 1 Einwohner und 1 weiteren je Mine daneben. Nur eine je Stadt. Braucht die Technologie Schmiedekunst (nach Bergbau).
+- **Windmühle:** Felder auf Nachbarfeldern bringen 50 % mehr Ertrag. Sie bringt 1 Einwohner je Feld daneben. Nur eine je Stadt. Braucht die Technologie Mühlenbau (nach Fruchtwechsel).
+
+Von Claude als Startwerte ergänzt, kein Balancing:
+
+- Kosten: Schmiede 5 Holz und 2 Eisen, Windmühle 5 Holz. Schmiedekunst 14 Gold und 2 Runden, Mühlenbau 12 Gold und 2 Runden.
+- Beide stehen auf flachem Land oder Hügeln ohne Wald, in jedem Klima.
+- Die 50 % werden abgerundet: aus 2 werden 3, aus 3 werden 4.
+- Mehrere Helfer neben einem Bau addieren sich nicht.
+- Ein Helfer wirkt nur auf Bauten in Gebieten desselben Spielers, auch in einer anderen eigenen Stadt.
+- Der Bot baut einen Helfer nur dort, wo er mindestens einem Bau hilft.
+
+Die Regeln sind Daten: Jeder Bau kann einen anderen Bau als Nachbarn fördern (`boosts_building_id`, `boost_yield_percent`, `population_per_boosted`, `max_per_city`).

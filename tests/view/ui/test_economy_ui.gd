@@ -52,6 +52,9 @@ func test_an_offer_names_price_and_gain() -> void:
 	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"farm"), resources), "Feld · 2 Holz → +2 Nahrung")
 	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"clearing"), resources), "Roden · 1 Gold → +6 Holz")
 	assert_eq(TilePanel.offer_text(_state.rules.buildings.find(&"planting"), resources), "Aufforsten · 3 Gold")
+	var buildings: BuildingCatalog = _state.rules.buildings
+	assert_eq(TilePanel.offer_text(buildings.find(&"smithy"), resources, buildings), "Schmiede · 5 Holz, 2 Eisen → Mine daneben +50 %")
+	assert_eq(TilePanel.offer_text(buildings.find(&"windmill"), resources, buildings), "Windmühle · 5 Holz → Feld daneben +50 %")
 
 
 func test_offers_the_player_cannot_pay_are_disabled() -> void:
