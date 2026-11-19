@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://src/view/ui/tile_panel.gd" id="20_tile_panel"]
 [ext_resource type="Script" path="res://src/view/ui/improvement_dialog.gd" id="21_improvement_dialog"]
 [ext_resource type="Script" path="res://src/view/ui/game_menu.gd" id="22_game_menu"]
+[ext_resource type="Script" path="res://src/view/ui/camera_debug_panel.gd" id="25_camera_panel"]
 [ext_resource type="Script" path="res://src/view/ui/tech_dialog.gd" id="23_tech_dialog"]
 [ext_resource type="Script" path="res://src/view/ui/match_end_dialog.gd" id="24_match_end"]
 
@@ -125,6 +126,16 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("23_tech_dialog")
+
+[node name="CameraDebugPanel" type="Control" parent="Ui"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("25_camera_panel")
 
 [node name="GameMenu" type="Control" parent="Ui"]
 unique_name_in_owner = true

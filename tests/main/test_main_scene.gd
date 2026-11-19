@@ -569,3 +569,30 @@ func test_tapping_water_in_the_own_territory_offers_and_builds_a_fishery() -> vo
 	assert_eq(session.state.buildings.get(water, &""), &"fishery")
 	assert_eq((main.get_node("%Buildings") as BuildingsView).shown(&"fishery"), [water] as Array[Vector2i], "and drawn on the water")
 
+
+func test_the_debug_sliders_tilt_and_turn_the_map_view_only() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var camera: WorldCamera = main.get_node("%WorldCamera")
+	var panel: CameraDebugPanel = main.get_node("%CameraDebugPanel")
+	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.CAMERA_TEXT)
+	var saved: Dictionary = session.state.to_dict()
+	var start_pitch: float = camera.pitch_degrees
+	assert_false(panel.visible)
+	toggle.button_pressed = true
+	assert_true(panel.visible)
+	assert_eq(panel.pitch_slider().value, start_pitch, "the sliders start at the camera's angles")
+	panel.pitch_slider().value = 30.0
+	panel.yaw_slider().value = 45.0
+	assert_eq(camera.pitch_degrees, 30.0)
+	assert_eq(camera.yaw_degrees, 45.0)
+	assert_almost_eq(camera.rotation_degrees.y, 45.0, 0.01)
+	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
+	panel.reset_angles()
+	assert_eq(camera.pitch_degrees, start_pitch)
+	assert_eq(camera.yaw_degrees, 0.0)
+	toggle.button_pressed = false
+	assert_false(panel.visible)
+
