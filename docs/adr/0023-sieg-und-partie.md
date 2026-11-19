@@ -117,3 +117,21 @@ So ist es umgesetzt:
 Der Modus steht im Spielstand. Bis es das Hauptmenü gibt (zweiter Teil von Schritt 8), startet jede Partie im klassischen Modus.
 
 Weiter offen: ob man im klassischen Modus auch die Hauptstädte von Bündnispartnern halten muss. Das wird mit der Diplomatie in Phase 4 entschieden; bis dahin gibt es keine Bündnisse.
+
+## Nachtrag 2026-11-19: Hauptmenü und Spielstände (Schritt 8, zweiter Teil)
+
+So ist es umgesetzt:
+
+| Thema | Regel |
+| --- | --- |
+| Start | Das Spiel beginnt im Hauptmenü: „Fortsetzen“, „Gespeicherte Partien“, „Neue Partie“. |
+| Neue Partie | Kartengröße (Klein, Mittel, Groß), Zahl der Bots (so viele, wie die Kartengröße nach ADR 0005 zulässt), Spielmodus, Schwierigkeit, Seed. Ein leeres Seed-Feld heißt Zufall. Als Seed gilt nur eine Zahl. |
+| Speichern | Jede Partie hat ihren eigenen Spielstand. Er wird geschrieben, wenn der Zug des Menschen beginnt, wenn die Partie endet, beim Wechsel ins Menü und wenn die App in den Hintergrund geht. Es gibt keinen Knopf „Speichern“. |
+| Fortsetzen | Öffnet die zuletzt gespeicherte Partie, die noch nicht beendet ist. |
+| Liste | Zeigt alle Partien, neueste zuerst, mit Runde, Kartengröße, Zahl der Bots, Modus, Schwierigkeit und Zeit. Jede lässt sich laden oder löschen. Beendete Partien stehen mit „gewonnen“ oder „verloren“ darin. |
+| Grenze | Es bleiben die 20 neuesten Partien. Ältere werden gelöscht, wenn eine neue beginnt. |
+| Zurück | Im Spiel führt „Menü“ oben rechts ins Hauptmenü, ebenso der Knopf am Ende einer Partie. |
+
+Die Schwierigkeit wird gewählt und gespeichert, wirkt aber erst mit dem Bot für Phase 3 (ADR 0024). Womit sich die Stufen unterscheiden, ist dort noch zu entscheiden.
+
+Zum Spielstand-Format (ADR 0003): Es bleibt Version 1. Seit Phase 3 sind Städte, Bauten, Vorräte, Forschung, Modus, Schwierigkeit und Sieger dazugekommen. Das ist vor dem ersten Release erlaubt; alte Spielstände aus früheren Test-Builds lassen sich nicht mehr laden und erscheinen in der Liste als „nicht lesbar“.

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_1du3k")
 id = &"large"
-display_name = "Large"
+display_name = "Groß"
 radius = 29
 min_players = 5
 max_players = 8

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_2pite")
 id = &"small"
-display_name = "Small"
+display_name = "Klein"
 radius = 14
 min_players = 2
 max_players = 3

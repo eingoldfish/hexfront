@@ -5,6 +5,7 @@ extends Control
 ## Built from the resource catalog, so a new resource shows up without new code.
 
 signal research_pressed
+signal menu_pressed
 
 var _label: Label
 var _research_button: Button
@@ -35,7 +36,19 @@ func _ready() -> void:
 	_research_button.custom_minimum_size = Vector2(0, 72)
 	_research_button.add_theme_font_size_override(&"font_size", 22)
 	_research_button.pressed.connect(func() -> void: research_pressed.emit())
-	column.add_child(_research_button)
+	_research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 8)
+	column.add_child(row)
+	row.add_child(_research_button)
+	var menu: Button = Button.new()
+	menu.name = "MenuButton"
+	menu.text = "Menü"
+	menu.custom_minimum_size = Vector2(120, 72)
+	menu.add_theme_font_size_override(&"font_size", 22)
+	menu.pressed.connect(func() -> void: menu_pressed.emit())
+	row.add_child(menu)
 
 
 func show_state(state: GameState, player_id: int) -> void:

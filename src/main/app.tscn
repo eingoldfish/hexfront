@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/main/app.gd" id="1_app"]
+[ext_resource type="PackedScene" path="res://src/main/main.tscn" id="2_game"]
+[ext_resource type="Resource" path="res://data/map_sizes/small.tres" id="3_small"]
+[ext_resource type="Resource" path="res://data/map_sizes/medium.tres" id="4_medium"]
+[ext_resource type="Resource" path="res://data/map_sizes/large.tres" id="5_large"]
+[ext_resource type="Script" path="res://src/view/ui/main_menu.gd" id="6_menu"]
+[ext_resource type="Script" path="res://src/sim/map/map_size_preset.gd" id="7_size"]
+
+[node name="App" type="Node"]
+script = ExtResource("1_app")
+game_scene = ExtResource("2_game")
+map_sizes = Array[ExtResource("7_size")]([ExtResource("3_small"), ExtResource("4_medium"), ExtResource("5_large")])
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="MainMenu" type="Control" parent="MenuLayer"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6_menu")

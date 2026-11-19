@@ -1,7 +1,7 @@
 class_name MatchEndDialog
 extends Control
 ## Shown when the match is over (ADR 0023): victory if the local player won, defeat if they
-## are out or somebody else won. One button starts a new match.
+## are out or somebody else won. One button leads back to the main menu.
 ##
 ## Emits a signal instead of doing anything itself; main decides what a new match means.
 
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_text)
 	var again: Button = Button.new()
-	again.text = "Neue Partie"
+	again.text = "Zum Hauptmenü"
 	again.custom_minimum_size = Vector2(420, 80)
 	again.add_theme_font_size_override(&"font_size", 26)
 	again.pressed.connect(func() -> void: new_match_pressed.emit())
