@@ -103,3 +103,19 @@ Philipp hat die Fragen zu Phase 3 beantwortet und alle übrigen Vorschläge ange
 - **Zwei Spielmodi,** mehrere gespeicherte Partien und Schwierigkeitsstufen (ADR 0023).
 
 Die ganze Spielmechanik steht in `docs/spielmechanik.pdf`.
+
+## 2026-11-19: Phase 3 umgesetzt
+
+Alle neun Schritte von Phase 3 sind umgesetzt: Städte, Einnahme und Miliz, Rohstoffe und Bauten, Stadtausbau, Produktion und Armeen, Entwicklungsbaum, Hafen und Schiff, Sieg mit Hauptmenü und Spielständen, Bot und Schwierigkeitsstufen. Die Abnahme auf dem Handy steht aus.
+
+Während der Umsetzung hat Philipp weitere Regeln entschieden. Sie stehen als Nachträge in den ADRs 0018, 0021, 0022, 0023 und 0024:
+
+- mehr Land und mehr Städte auf der Karte, größere Zugweite
+- je Feld nur eine Sache pro Zug
+- Stadtausbau: erst ausbauen, dann die Verbesserung wählen; Ausbau ohne Ende; Stadtmauer als Verbesserung; die ersten zwei Ausbauten ohne Eisen
+- höhere Sichtweite auf Gebirge
+- Hafen als Bau auf einem Küstenfeld; wer ein Seegefecht verliert, geht mit dem Schiff unter
+- Bauten werden einzeln ausgebaut, die Technologie erlaubt nur die Stufe
+- Schwierigkeitsstufen ändern Einkommen und Vorsicht der Bots
+
+Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
