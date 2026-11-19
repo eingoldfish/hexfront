@@ -182,8 +182,10 @@ func test_the_last_player_standing_wins_in_both_modes() -> void:
 func test_a_new_game_is_classic_unless_told_otherwise() -> void:
 	var players: Array[PlayerState] = [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)]
 	assert_eq(GameState.new_game(5, players, 8).game_mode, GameMode.CLASSIC)
-	var dominance: GameState = GameState.new_game(5, players, 8, null, GameMode.DOMINANCE)
+	var dominance: GameState = GameState.new_game(5, players, 8, null, GameMode.DOMINANCE, Difficulty.HARD)
 	assert_eq(dominance.game_mode, GameMode.DOMINANCE)
+	assert_eq(dominance.difficulty, Difficulty.HARD)
+	assert_eq(GameState.new_game(5, players, 8).difficulty, Difficulty.NORMAL)
 	for city: City in dominance.cities:
 		assert_eq(city.capital_of, city.owner_id if city.is_capital else City.NO_OWNER)
 	assert_false(dominance.is_over)
@@ -208,6 +210,8 @@ func test_saves_with_an_impossible_match_are_rejected() -> void:
 	_state.add_city(Vector2i(0, 4), B, false)
 	for change: Callable in [
 		func(d: Dictionary) -> void: d["game_mode"] = "chess",
+		func(d: Dictionary) -> void: d["difficulty"] = "impossible",
+		func(d: Dictionary) -> void: d.erase("difficulty"),
 		func(d: Dictionary) -> void: d.erase("is_over"),
 		func(d: Dictionary) -> void: d["winner_id"] = 99,
 		func(d: Dictionary) -> void: d["winner_id"] = A,

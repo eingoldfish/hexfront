@@ -1,7 +1,10 @@
 extends Node
-## Entry point: starts a new match, shows its world map and runs the turn loop.
-## Main menu, map size choice and loading saves follow in Phase 3; until then every start is a
-## fresh match with one human and placeholder bots.
+## A match on screen: its world map, its dialogs and the turn loop. The app (src/main/app.gd)
+## hands it the match to play through `session_to_play`. Started on its own, as tests do, it
+## plays a fresh match with one human and two bots.
+
+## The player wants to leave the match for the main menu.
+signal menu_requested
 
 ## The one place where the active looks are chosen (ADR 0006).
 @export var terrain_visuals: TerrainVisualSet
@@ -15,6 +18,8 @@ extends Node
 const BOT_FRAME_BUDGET_USEC: int = 4000
 
 var session: GameSession
+## Set before the scene enters the tree: the match to play instead of a fresh one.
+var session_to_play: GameSession
 var human_player_id: int = 0
 var _bot_runner: BotRunner
 var _slice_deadline_usec: int = 0
@@ -52,7 +57,7 @@ var _battle_screen: BattleScreen
 
 
 func _ready() -> void:
-	session = GameSession.start(_new_seed(), _placeholder_players(), map_size.radius)
+	session = session_to_play if session_to_play != null else GameSession.start(_new_seed(), _placeholder_players(), map_size.radius)
 	human_player_id = _first_human(session.state)
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
@@ -96,8 +101,8 @@ func _ready() -> void:
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
 	_battle_dialog.closed.connect(_on_battle_dialog_closed)
-	# Until there is a main menu, a new match is a fresh start of this scene.
-	_match_end_dialog.new_match_pressed.connect(func() -> void: get_tree().reload_current_scene())
+	_match_end_dialog.new_match_pressed.connect(_leave_match)
+	_resource_bar.menu_pressed.connect(_leave_match)
 	_hud.show_state(session.state, human_player_id)
 	_resource_bar.show_state(session.state, human_player_id)
 	_connect_overlay()
@@ -201,6 +206,15 @@ func _set_world_shown(shown: bool) -> void:
 		_tech_dialog.close()
 	_camera.current = shown
 	_input.set_process_unhandled_input(shown)
+
+
+## Back to the main menu. Without an app around it (tests, the scene run on its own) there is
+## no menu to go to, and a fresh match starts instead.
+func _leave_match() -> void:
+	if menu_requested.get_connections().is_empty():
+		get_tree().reload_current_scene()
+	else:
+		menu_requested.emit()
 
 
 func _on_battle_dialog_closed() -> void:

@@ -88,3 +88,24 @@ func delete(save_name: String) -> Error:
 	if not exists(save_name):
 		return ERR_FILE_NOT_FOUND
 	return DirAccess.remove_absolute(path_for(save_name))
+
+
+## What the menu shows about every save, newest first. Saves that cannot be read are listed
+## too, so the player can delete them.
+func summaries() -> Array[SaveSummary]:
+	var result: Array[SaveSummary] = []
+	for save_name: String in list_saves():
+		result.append(SaveSummary.of_session(save_name, load_save(save_name)))
+	result.sort_custom(func(a: SaveSummary, b: SaveSummary) -> bool:
+		return a.saved_at_unix > b.saved_at_unix if a.saved_at_unix != b.saved_at_unix else a.save_name > b.save_name)
+	return result
+
+
+## Deletes the oldest saves until at most `keep` are left. Returns how many were deleted.
+func prune(keep: int) -> int:
+	var all: Array[SaveSummary] = summaries()
+	var deleted: int = 0
+	for i: int in range(maxi(keep, 0), all.size()):
+		if delete(all[i].save_name) == OK:
+			deleted += 1
+	return deleted

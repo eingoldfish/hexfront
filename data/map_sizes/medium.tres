@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_y2ofw")
 id = &"medium"
-display_name = "Medium"
+display_name = "Mittel"
 radius = 21
 min_players = 3
 max_players = 5

@@ -7,6 +7,7 @@
     "turn": 4,
     "current_player_index": 1,
     "game_mode": "classic",
+    "difficulty": "normal",
     "is_over": false,
     "winner_id": -1,
     "players": [

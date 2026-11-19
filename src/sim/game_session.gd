@@ -20,9 +20,10 @@ var _history: Array[Command] = []
 
 ## `rules` null means the game's own data under data/.
 static func start(
-	seed_value: int, players: Array[PlayerState], map_radius: int, rules: GameRules = null
+	seed_value: int, players: Array[PlayerState], map_radius: int, rules: GameRules = null,
+	mode: StringName = GameMode.CLASSIC, difficulty: StringName = Difficulty.NORMAL
 ) -> GameSession:
-	return from_state(GameState.new_game(seed_value, players, map_radius, rules))
+	return from_state(GameState.new_game(seed_value, players, map_radius, rules, mode, difficulty))
 
 
 ## Continues from an existing state, e.g. a loaded save. History starts empty from here.

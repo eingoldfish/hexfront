@@ -12,6 +12,8 @@ var turn: int = FIRST_TURN
 var current_player_index: int = 0
 ## How the match is won: one of the GameMode ids (ADR 0023).
 var game_mode: StringName = GameMode.CLASSIC
+## How strong the bots play: one of the Difficulty ids.
+var difficulty: StringName = Difficulty.NORMAL
 ## The match is decided or the last human is out. Nothing can be ordered any more.
 var is_over: bool = false
 ## Who won, or Victory.NO_WINNER.
@@ -53,10 +55,11 @@ func _init(match_rules: GameRules = null) -> void:
 ## gives the same world. Every player starts with a capital and one army standing in it.
 static func new_game(
 	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null,
-	mode: StringName = GameMode.CLASSIC
+	mode: StringName = GameMode.CLASSIC, bot_difficulty: StringName = Difficulty.NORMAL
 ) -> GameState:
 	var state: GameState = GameState.new(match_rules)
 	state.game_mode = mode
+	state.difficulty = bot_difficulty
 	state.players = match_players.duplicate()
 	state.rng = GameRng.new(seed_value)
 	var settings: MapGenSettings = state.rules.map_gen
@@ -180,6 +183,7 @@ func to_dict() -> Dictionary:
 		"turn": turn,
 		"current_player_index": current_player_index,
 		"game_mode": String(game_mode),
+		"difficulty": String(difficulty),
 		"is_over": is_over,
 		"winner_id": winner_id,
 		"players": player_dicts,
@@ -372,6 +376,8 @@ static func _cities_are_valid(data: Dictionary, checked: GameRules) -> bool:
 static func _match_is_valid(data: Dictionary) -> bool:
 	if not DictCheck.has_type(data, "game_mode", TYPE_STRING) or not GameMode.is_known(StringName(String(data["game_mode"]))):
 		return false
+	if not DictCheck.has_type(data, "difficulty", TYPE_STRING) or not Difficulty.is_known(StringName(String(data["difficulty"]))):
+		return false
 	if not DictCheck.has_type(data, "is_over", TYPE_BOOL):
 		return false
 	if not DictCheck.has_int(data, "winner_id", Victory.NO_WINNER, DictCheck.MAX_SAFE_JSON_INT):
@@ -532,6 +538,7 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	state.turn = int(data["turn"])
 	state.current_player_index = int(data["current_player_index"])
 	state.game_mode = StringName(String(data["game_mode"]))
+	state.difficulty = StringName(String(data["difficulty"]))
 	state.is_over = bool(data["is_over"])
 	state.winner_id = int(data["winner_id"])
 	var player_dicts: Array = data["players"]

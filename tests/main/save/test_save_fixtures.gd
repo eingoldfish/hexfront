@@ -55,6 +55,7 @@ func test_v1_content_is_restored_exactly() -> void:
 	assert_true(state.city_at(Vector2i(0, -2)).is_neutral())
 	assert_eq(state.next_city_id, 5)
 	assert_eq(state.game_mode, GameMode.CLASSIC)
+	assert_eq(state.difficulty, Difficulty.NORMAL)
 	assert_false(state.is_over)
 	assert_eq(state.winner_id, Victory.NO_WINNER)
 	assert_eq(state.city_at(Vector2i(2, 0)).capital_of, 1)
