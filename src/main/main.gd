@@ -30,6 +30,8 @@ var _roads_stale: bool = false
 var _forest_stale: bool = false
 ## Debug view: clouds off and all armies shown. Changes what is drawn, never the game.
 var _map_revealed: bool = false
+## Debug aid: the human's stockpile is filled up again whenever it has dropped.
+var _unlimited_resources: bool = false
 ## The bot army whose walk the player is watching; the bots wait until it has arrived, so
 ## their armies move one after another instead of all at once.
 var _watched_walk_army_id: int = WorldInteraction.NO_ARMY
@@ -111,6 +113,7 @@ func _ready() -> void:
 	_game_menu.main_menu_pressed.connect(_leave_match)
 	_game_menu.reveal_map_toggled.connect(_on_reveal_map_toggled)
 	_game_menu.free_move_toggled.connect(_interaction.set_free_move)
+	_game_menu.unlimited_resources_toggled.connect(_on_unlimited_resources_toggled)
 	_hud.show_state(session.state, human_player_id)
 	_resource_bar.show_state(session.state, human_player_id)
 	_refresh_bars()
@@ -335,6 +338,7 @@ func _refresh_view() -> void:
 	if _tile_panel.is_shown():
 		_on_tile_tapped(_tile_panel.shown_hex())
 	_refresh_bars()
+	_keep_stockpile_filled()
 
 
 ## Decides what the bottom bar shows: the tile or city the player asked about, the selected
@@ -365,6 +369,21 @@ func _refresh_fog() -> void:
 	_armies.apply_visibility(session.state, human_player_id, visible, _map_revealed)
 	_cities.sync(session.state, human_player_id, _map_revealed)
 	_buildings.sync(session.state, human_player_id, _map_revealed)
+
+
+func _on_unlimited_resources_toggled(enabled: bool) -> void:
+	_unlimited_resources = enabled
+	_keep_stockpile_filled()
+
+
+## While "unlimited resources" is on: fills the human's stockpile again once it has dropped.
+## It waits for the human's turn, like every order of the human.
+func _keep_stockpile_filled() -> void:
+	if not _unlimited_resources or not DebugFillStockpileCommand.is_needed(session.state, human_player_id):
+		return
+	var fill: DebugFillStockpileCommand = DebugFillStockpileCommand.create(human_player_id)
+	if fill.validate(session.state):
+		session.submit(fill)
 
 
 func _on_reveal_map_toggled(revealed: bool) -> void:

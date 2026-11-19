@@ -503,3 +503,28 @@ func test_the_tile_road_command_survives_the_codec() -> void:
 	assert_null(CommandCodec.from_dict({"type": "build_tile_road", "player_id": ME}), "a road without a tile")
 	assert_push_error("malformed build_tile_road command")
 
+
+# --- Debug: unlimited resources ---
+
+
+func test_debug_fill_tops_up_every_resource_and_never_takes_any() -> void:
+	var full: int = _state.rules.economy.debug_fill_amount
+	assert_gt(full, 100)
+	_state.stockpile_of(ME).add({&"gold": full + 50} as Dictionary[StringName, int])
+	assert_true(DebugFillStockpileCommand.is_needed(_state, ME))
+	var command: DebugFillStockpileCommand = DebugFillStockpileCommand.create(ME)
+	assert_true(command.validate(_state))
+	command.apply(_state)
+	for type: ResourceType in _state.rules.resources.resource_types:
+		assert_gte(_state.stockpile_of(ME).amount(type.id), full, String(type.id))
+	assert_eq(_state.stockpile_of(ME).amount(&"gold"), 20 + full + 50, "more than full stays")
+	assert_false(DebugFillStockpileCommand.is_needed(_state, ME))
+	assert_eq(_state.stockpile_of(OTHER).amount(&"gold"), 0, "nobody else gets anything")
+
+
+func test_debug_fill_waits_for_the_own_turn_and_survives_the_codec() -> void:
+	assert_false(DebugFillStockpileCommand.create(OTHER).validate(_state))
+	var copy: Command = CommandCodec.from_dict(DebugFillStockpileCommand.create(ME).to_dict())
+	assert_true(copy is DebugFillStockpileCommand)
+	assert_eq(copy.player_id, ME)
+

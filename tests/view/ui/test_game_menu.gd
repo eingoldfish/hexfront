@@ -46,6 +46,7 @@ func test_debug_page_switches_every_debug_aid() -> void:
 		GameMenu.STATUS_TEXT: "status_toggled",
 		GameMenu.REVEAL_TEXT: "reveal_map_toggled",
 		GameMenu.FREE_MOVE_TEXT: "free_move_toggled",
+		GameMenu.RESOURCES_TEXT: "unlimited_resources_toggled",
 	}
 	for text: String in signals:
 		var toggle: Button = _menu.debug_toggle(text)
