@@ -125,3 +125,4 @@ Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
 - Gebirge und Hochgebirge gibt es nur noch in wenigen, schmalen Gebirgsketten (2 bis 4 auf einer mittleren Karte, höchstens 3 Felder breit). Nachtrag in ADR 0005.
 - Felder sind auch auf Hügeln der Ebene und in der Wüste an einem Fluss möglich. Neue Bauten Schmiede und Windmühle fördern Minen und Felder daneben. Nachtrag in ADR 0019.
 - Wege baut man im Gebiet einer eigenen Stadt auch ohne Armee, auf flachem Land und Hügeln, neben Bauten und Wald. Nachtrag in ADR 0019.
+- Bauten lassen sich für 1 Gold abreißen, das Feld ist ab der nächsten Runde wieder frei. Nachtrag in ADR 0019.

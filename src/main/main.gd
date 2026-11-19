@@ -92,6 +92,8 @@ func _ready() -> void:
 	_tile_panel.build_chosen.connect(_on_build_chosen)
 	_tile_panel.road_chosen.connect(func(hex: Vector2i) -> void:
 		session.submit(BuildTileRoadCommand.create(human_player_id, hex)))
+	_tile_panel.demolish_chosen.connect(func(hex: Vector2i) -> void:
+		session.submit(DemolishBuildingCommand.create(human_player_id, hex)))
 	_tile_panel.closed.connect(_on_tile_panel_closed)
 	_tile_panel.upgrade_chosen.connect(_on_upgrade_chosen)
 	_tile_panel.improvement_wanted.connect(_on_improvement_wanted)
