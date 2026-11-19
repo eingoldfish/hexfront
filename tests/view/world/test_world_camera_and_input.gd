@@ -167,3 +167,11 @@ func test_taps_hit_the_right_hex_in_a_turned_view() -> void:
 	var point: Vector2 = _camera.unproject_position(_layout.to_world(hex))
 	assert_eq(_input.hex_at(point), hex)
 
+
+func test_the_game_looks_at_the_map_at_forty_degrees() -> void:
+	var camera: WorldCamera = WorldCamera.new()
+	add_child_autofree(camera)
+	assert_eq(camera.pitch_degrees, 40.0, "Philipp, 2026-11-19")
+	assert_eq(camera.yaw_degrees, 0.0)
+	assert_almost_eq(camera.rotation_degrees.x, -40.0, 0.01)
+
