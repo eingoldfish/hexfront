@@ -42,7 +42,9 @@ enum Forest { ANY, REQUIRED, FORBIDDEN }
 
 @export_group("Where")
 @export var forest: Forest = Forest.ANY
-## Climates of the tile it may stand on; empty means any land. Never water.
+## It stands on a tile of water instead of on land (a fishery).
+@export var on_water: bool = false
+## Climates of the tile it may stand on; empty means any land, or any water if `on_water`.
 @export var allowed_climate_ids: Array[StringName] = []
 ## Reliefs of the tile it may stand on; empty means any.
 @export var allowed_relief_ids: Array[StringName] = []
@@ -66,7 +68,7 @@ enum Forest { ANY, REQUIRED, FORBIDDEN }
 ## price are the command's business.
 func fits_terrain(map: HexMap, hex: Vector2i) -> bool:
 	var climate: TerrainClimate = map.get_climate(hex)
-	if climate.is_water:
+	if climate.is_water != on_water:
 		return false
 	if not allowed_climate_ids.is_empty() and not allowed_climate_ids.has(climate.id):
 		return false

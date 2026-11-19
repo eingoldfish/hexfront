@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/buildings/sawmill.tres" id="b_sawmill"]
 [ext_resource type="Resource" path="res://data/buildings/mine.tres" id="b_mine"]
 [ext_resource type="Resource" path="res://data/buildings/harbor.tres" id="b_harbor"]
+[ext_resource type="Resource" path="res://data/buildings/fishery.tres" id="b_fishery"]
 [ext_resource type="Resource" path="res://data/buildings/smithy.tres" id="b_smithy"]
 [ext_resource type="Resource" path="res://data/buildings/windmill.tres" id="b_windmill"]
 [ext_resource type="Resource" path="res://data/buildings/clearing.tres" id="b_clearing"]
@@ -13,4 +14,4 @@
 
 [resource]
 script = ExtResource("1_s")
-building_types = Array[ExtResource("2_t")]([ExtResource("b_farm"), ExtResource("b_sawmill"), ExtResource("b_mine"), ExtResource("b_harbor"), ExtResource("b_smithy"), ExtResource("b_windmill"), ExtResource("b_clearing"), ExtResource("b_planting")])
+building_types = Array[ExtResource("2_t")]([ExtResource("b_farm"), ExtResource("b_sawmill"), ExtResource("b_mine"), ExtResource("b_harbor"), ExtResource("b_fishery"), ExtResource("b_smithy"), ExtResource("b_windmill"), ExtResource("b_clearing"), ExtResource("b_planting")])

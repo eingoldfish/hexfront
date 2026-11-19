@@ -413,3 +413,13 @@ func test_a_tile_with_a_building_still_offers_a_road() -> void:
 	_panel.show_tile(_state, ME, FIELD)
 	assert_eq(_offer_texts(), ["Weg · 1 Holz"] as Array[String])
 
+
+func test_water_in_the_territory_offers_a_fishery() -> void:
+	var water: Vector2i = Vector2i(-1, 0)
+	_state.map.set_climate(water, &"shallow_water")
+	_panel.show_tile(_state, ME, water)
+	assert_true(_panel.is_shown())
+	assert_eq(_offer_texts(), ["Fischerei · 3 Holz → +2 Nahrung"] as Array[String])
+	BuildOnTileCommand.create(ME, water, &"fishery").apply(_state)
+	assert_eq(TilePanel.describe(_state, ME, water), "Fischerei · +2 Nahrung je Runde")
+

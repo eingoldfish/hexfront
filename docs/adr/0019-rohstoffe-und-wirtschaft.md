@@ -145,3 +145,9 @@ Die Regeln sind Daten: Jeder Bau kann einen anderen Bau als Nachbarn fördern (`
 Von Philipp entschieden: Im Gebiet einer eigenen Stadt baut man Wege ohne Armee. Das geht auf flachem Land und Hügeln, auch wenn dort schon ein Bau, ein Wald oder ein Feld ist, und auch auf dem Stadtfeld. Umgekehrt kann man auf einem Feld mit Weg weiter bauen und aufforsten.
 
 Von Claude ergänzt: Der Weg kostet dasselbe wie der Weg einer Armee (1 Holz, am Fluss 3 Holz, mit Brückenbau ohne Aufpreis). Er zählt als die eine Sache, die man je Zug auf einem Feld tun kann. Der Wegebau durch Armeen bleibt, er ist der einzige Weg zu Wegen außerhalb der Gebiete. Der Bot baut noch keine Wege aus der Stadt.
+
+## Nachtrag 2026-11-19: Fischerei
+
+Von Philipp entschieden: Auf Wasserfeldern im Gebiet einer eigenen Stadt baut man eine Fischerei.
+
+Von Claude als Startwerte ergänzt: Sie kostet 3 Holz, bringt 2 Nahrung je Runde und einen Einwohner, braucht keine Technologie und steht auf flachem wie auf tiefem Wasser. Sie ist das einzige, was auf Wasser gebaut wird. Schiffe fahren über das Feld wie über jedes andere. Die Windmühle fördert sie nicht. Der Bot baut sie wie jeden anderen Bau mit Ertrag.
