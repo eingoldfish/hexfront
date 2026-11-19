@@ -528,3 +528,82 @@ func test_debug_fill_waits_for_the_own_turn_and_survives_the_codec() -> void:
 	assert_true(copy is DebugFillStockpileCommand)
 	assert_eq(copy.player_id, ME)
 
+
+# --- Tearing down buildings (Philipp, 2026-11-19) ---
+
+
+func _demolish(hex: Vector2i, player_id: int = ME) -> DemolishBuildingCommand:
+	return DemolishBuildingCommand.create(player_id, hex)
+
+
+func test_tearing_down_removes_the_building_and_costs_gold() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	_next_round()
+	var gold: int = _state.stockpile_of(ME).amount(&"gold")
+	var people: int = Economy.population(_state, _city)
+	var command: DemolishBuildingCommand = _demolish(FIELD)
+	assert_true(command.validate(_state))
+	var events: Array[GameEvent] = command.apply(_state)
+	assert_false(_state.buildings.has(FIELD))
+	assert_eq(_state.stockpile_of(ME).amount(&"gold"), gold - _state.rules.economy.demolish_cost[&"gold"])
+	assert_eq(_state.rules.economy.demolish_cost, {&"gold": 1} as Dictionary[StringName, int])
+	assert_eq(Economy.population(_state, _city), people - 1, "its inhabitant leaves")
+	assert_false(Economy.income(_state, ME).has(&"food"), "and its yield stops")
+	assert_true(events[0] is BuildingDemolishedEvent)
+	assert_eq((events[0] as BuildingDemolishedEvent).building_id, &"farm")
+
+
+func test_the_tile_is_free_again_from_the_next_turn_on() -> void:
+	_state.buildings[FIELD] = &"farm"
+	_demolish(FIELD).apply(_state)
+	assert_false(_build(FIELD, &"farm").validate(_state), "not in the same turn")
+	assert_false(BuildTileRoadCommand.create(ME, FIELD).validate(_state), "nothing else either")
+	_next_round()
+	assert_true(_build(FIELD, &"farm").validate(_state))
+
+
+func test_every_kind_of_building_can_be_torn_down() -> void:
+	for type: BuildingType in _state.rules.buildings.building_types:
+		if type.is_action:
+			continue
+		_state.buildings[FIELD] = type.id
+		assert_true(_demolish(FIELD).validate(_state), String(type.id))
+
+
+func test_tearing_down_needs_a_building_on_own_land_the_own_turn_and_gold() -> void:
+	assert_false(_demolish(FIELD).validate(_state), "nothing stands there")
+	assert_false(_demolish(HOME).validate(_state), "a city is no building")
+	_state.buildings[FIELD] = &"farm"
+	assert_false(_demolish(FIELD, OTHER).validate(_state), "not theirs, not their turn")
+	_state.add_city(Vector2i(4, 0), OTHER, true)
+	_state.buildings[Vector2i(4, -1)] = &"farm"
+	assert_false(_demolish(Vector2i(4, -1)).validate(_state), "a foreign building")
+	_state.stockpiles.erase(ME)
+	assert_false(_demolish(FIELD).validate(_state), "no gold")
+
+
+func test_a_building_built_this_turn_stands_until_the_next() -> void:
+	_build(FIELD, &"farm").apply(_state)
+	assert_false(_demolish(FIELD).validate(_state), "one thing per tile and turn")
+
+
+func test_tearing_down_takes_the_level_and_leaves_forest_and_road() -> void:
+	_state.map.set_forest(FIELD, true)
+	_state.map.set_road(FIELD, true)
+	_state.buildings[FIELD] = &"sawmill"
+	_state.building_levels[FIELD] = 2
+	_demolish(FIELD).apply(_state)
+	assert_true(_state.map.has_forest(FIELD))
+	assert_true(_state.map.has_road(FIELD))
+	_next_round()
+	_build(FIELD, &"sawmill").apply(_state)
+	assert_eq(_state.building_level(FIELD), 1, "a new building starts at level 1")
+
+
+func test_the_demolish_command_survives_the_codec() -> void:
+	var copy: Command = CommandCodec.from_dict(_demolish(FIELD).to_dict())
+	assert_true(copy is DemolishBuildingCommand)
+	assert_eq((copy as DemolishBuildingCommand).hex, FIELD)
+	assert_null(CommandCodec.from_dict({"type": "demolish_building", "player_id": ME}))
+	assert_push_error("malformed demolish_building command")
+

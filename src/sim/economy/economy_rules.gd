@@ -17,6 +17,10 @@ const DEFAULT_PATH: String = "res://data/rules/economy_rules.tres"
 ## Resource id -> amount every player starts with.
 @export var starting_stockpile: Dictionary[StringName, int] = {}
 
+@export_group("Buildings")
+## Resource id -> amount for tearing down a building (DemolishBuildingCommand).
+@export var demolish_cost: Dictionary[StringName, int] = {}
+
 @export_group("Debug")
 ## How much of every resource the playtest switch "unlimited resources" keeps in the
 ## stockpile (DebugFillStockpileCommand).
