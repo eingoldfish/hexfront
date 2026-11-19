@@ -127,3 +127,4 @@ Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
 - Wege baut man im Gebiet einer eigenen Stadt auch ohne Armee, auf flachem Land und Hügeln, neben Bauten und Wald. Nachtrag in ADR 0019.
 - Bauten lassen sich für 1 Gold abreißen, das Feld ist ab der nächsten Runde wieder frei. Nachtrag in ADR 0019.
 - Neuer Bau Fischerei auf Wasserfeldern im Stadtgebiet. Nachtrag in ADR 0019.
+- Um die Karte liegen 2, 3 oder 4 Ringe offenes, befahrbares Meer; das Land franst zum Rand hin aus und trägt dort keine Städte; hinter der Karte geht das Tiefsee-Blau ohne Kante weiter. Nachtrag in ADR 0005.

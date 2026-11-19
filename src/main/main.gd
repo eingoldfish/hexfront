@@ -60,7 +60,7 @@ var _battle_screen: BattleScreen
 
 
 func _ready() -> void:
-	session = session_to_play if session_to_play != null else GameSession.start(_new_seed(), _placeholder_players(), map_size.radius)
+	session = session_to_play if session_to_play != null else GameSession.start(_new_seed(), _placeholder_players(), map_size.map_radius())
 	human_player_id = _first_human(session.state)
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map

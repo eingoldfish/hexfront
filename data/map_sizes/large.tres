@@ -7,5 +7,6 @@ script = ExtResource("1_1du3k")
 id = &"large"
 display_name = "Groß"
 radius = 29
+sea_rings = 4
 min_players = 5
 max_players = 8

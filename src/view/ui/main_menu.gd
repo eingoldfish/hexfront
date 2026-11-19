@@ -147,7 +147,8 @@ static func summary_text(summary: SaveSummary, sizes: Array[MapSizePreset]) -> S
 		return "%s · nicht lesbar" % summary.save_name
 	var size_name: String = "Radius %d" % summary.map_radius
 	for size: MapSizePreset in sizes:
-		if size.radius == summary.map_radius:
+		# Saves from before the open sea around the land hold the land radius alone.
+		if size.map_radius() == summary.map_radius or size.radius == summary.map_radius:
 			size_name = size.display_name
 	var parts: PackedStringArray = [
 		"Runde %d" % summary.turn,

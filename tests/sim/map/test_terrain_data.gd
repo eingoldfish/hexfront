@@ -78,10 +78,19 @@ func test_defaults_point_to_existing_entries() -> void:
 	assert_gt(_catalog.river_crossing_extra_cost, 0)
 
 
+## ADR 0005 with its addendum of 2026-11-19: the land radius as before (14, 21, 29), and
+## around it 2, 3 and 4 rings of open sea.
 func test_map_sizes_match_adr_0005() -> void:
-	var expected: Dictionary[StringName, int] = {&"small": 631, &"medium": 1387, &"large": 2611}
-	for id: StringName in expected:
+	var land_radius: Dictionary[StringName, int] = {&"small": 14, &"medium": 21, &"large": 29}
+	var sea_rings: Dictionary[StringName, int] = {&"small": 2, &"medium": 3, &"large": 4}
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	for id: StringName in land_radius:
 		var preset: MapSizePreset = load(MAP_SIZE_DIR.path_join("%s.tres" % id))
 		assert_not_null(preset, "missing map size %s" % id)
-		assert_eq(preset.tile_count(), expected[id], String(id))
+		assert_eq(preset.radius, land_radius[id], String(id))
+		assert_eq(preset.sea_rings, sea_rings[id], String(id))
+		assert_eq(preset.map_radius(), land_radius[id] + sea_rings[id], String(id))
+		assert_eq(preset.tile_count(), 3 * preset.map_radius() * (preset.map_radius() + 1) + 1, String(id))
+		# The generator must make exactly these rings of sea out of a map of that radius.
+		assert_eq(MapGenerator.ocean_border_rings(preset.map_radius(), settings), preset.sea_rings, String(id))
 		assert_true(preset.min_players >= 2 and preset.min_players <= preset.max_players, String(id))

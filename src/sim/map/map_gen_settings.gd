@@ -11,8 +11,17 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var tiles_per_plate: int = 0
 ## Target share of land among the tiles inside the ocean border.
 @export var land_percent: int = 0
-## Outer rings that are always deep ocean, so the world ends at sea.
+## Outer rings that are always water, so the world ends at open sea that ships can sail
+## around on: at least this many …
 @export var ocean_border_rings: int = 0
+## … and on bigger maps this share of the radius, in thousandths (rounded down).
+@export var ocean_border_per_mille_of_radius: int = 0
+## How the land frays out towards that sea, so the coast does not follow the map's hexagon:
+## chance in percent for land to stay land, for the land ring next to the ocean border, the
+## ring inside that, and so on. No cities stand in these rings.
+@export var coast_fade_percents: Array[int] = []
+## The land edge only frays out on maps that keep at least this radius of full land inside.
+@export var coast_fade_min_inner_radius: int = 0
 @export var coastline_passes: int = 0
 @export var coastline_flip_percent: int = 0
 

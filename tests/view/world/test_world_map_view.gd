@@ -96,3 +96,40 @@ func test_road_layers_follow_the_map() -> void:
 	assert_eq(_instances(WorldMapView.LAYER_ROADS), 5, "(0,1) links to (0,0), (1,0) and (0,2)")
 	for t: Transform3D in _view.layer_data(WorldMapView.LAYER_ROADS).transforms:
 		assert_gt(t.basis.determinant(), 0.0, "mirrored road piece would be culled")
+
+
+# --- The open sea around the map (Philipp, 2026-11-19) ---
+
+
+func test_the_sea_goes_on_beyond_the_map_without_an_edge() -> void:
+	var sea: MeshInstance3D = _view.get_node(String(WorldMapView.LAYER_OPEN_SEA))
+	assert_not_null(sea)
+	var edge_climate: TerrainClimate = _map.get_climate(Vector2i(_map.radius, 0))
+	assert_true(edge_climate.is_water, "test setup: the map ends in water")
+	# It starts under the outermost tiles and reaches far beyond every view.
+	var box: AABB = sea.mesh.get_aabb()
+	assert_gt(box.size.x, _view.world_radius(_map) * 20.0)
+	var water_top: float = _visuals.tile_offset(edge_climate)
+	assert_lt(sea.position.y, water_top, "under the tops of the water tiles, so they hide its inner rim")
+	assert_gt(sea.position.y, water_top - 0.05, "but so little that their sides do not show")
+	assert_gt(sea.position.y, WorldMapView.BASE_DROP, "above the dark plate under the map")
+
+
+func test_the_open_sea_wears_the_colour_of_deep_water_out_of_sight() -> void:
+	var visuals: ProceduralTerrainVisualSet = _visuals
+	var edge_climate: TerrainClimate = _map.get_climate(Vector2i(_map.radius, 0))
+	var mesh: ArrayMesh = visuals.open_sea_mesh(10.0, edge_climate.id)
+	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var expected: Color = visuals.tile_color(edge_climate.id) * Color(1.0 - visuals.dimming, 1.0 - visuals.dimming, 1.0 - visuals.dimming, 1.0)
+	assert_gt(colors.size(), 0)
+	# Regression: wound the wrong way round, the sea faced down and was not drawn at all.
+	var prism_top: Vector3 = (LowPolyMeshes.hex_prism(1.0, 0.2, Color.WHITE).surface_get_arrays(0)[Mesh.ARRAY_NORMAL] as PackedVector3Array)[0]
+	assert_gt(prism_top.y, 0.9, "test setup: the first face of a prism is its top")
+	for normal: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL] as PackedVector3Array:
+		assert_almost_eq(normal.y, prism_top.y, 0.01, "the sea faces the same way as the top of a tile")
+	# Mesh colours are stored in 8 bits per channel, hence the tolerance.
+	for color: Color in colors:
+		assert_almost_eq(color.r, expected.r, 0.01)
+		assert_almost_eq(color.g, expected.g, 0.01)
+		assert_almost_eq(color.b, expected.b, 0.01)
+

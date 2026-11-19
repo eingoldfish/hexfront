@@ -33,6 +33,8 @@ extends TerrainVisualSet
 @export var road_width: float = 0.16
 ## How far below the tile tops the base plane lies.
 @export var base_depth: float = 0.2
+## The open sea around the map reaches this many times the map's radius: beyond every view.
+@export var open_sea_reach: float = 40.0
 
 @export_group("Fog of war")
 ## Top of the cloud layer above the tile tops. Low, so clouds hide little of the explored
@@ -130,6 +132,14 @@ func out_of_sight_dimming() -> float:
 
 func base_mesh(world_radius: float) -> Mesh:
 	var mesh: ArrayMesh = LowPolyMeshes.hex_prism(world_radius, base_depth, base_color)
+	mesh.surface_set_material(0, material())
+	return mesh
+
+
+func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh:
+	# Nobody sees out there, so it wears the shade of water that is out of sight.
+	var color: Color = tile_color(climate_id) * Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, color)
 	mesh.surface_set_material(0, material())
 	return mesh
 

@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "4a7e0311021989934e456ee2c5ca7568d403636933f6d6d413ca622b01011ddf"
+const PINNED_HASH: String = "4367b0a85b993b877ff41695f110baf7a0520a7b3d0ac9420e7e69b3814c3e6b"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -71,7 +71,7 @@ func test_land_share_leaves_room_for_land_and_sea() -> void:
 func test_world_ends_in_deep_ocean() -> void:
 	for m: int in _maps.size():
 		var map: HexMap = _maps[m]
-		for ring: int in range(map.radius - _settings.ocean_border_rings + 1, map.radius + 1):
+		for ring: int in range(map.radius - MapGenerator.ocean_border_rings(map.radius, _settings) + 1, map.radius + 1):
 			for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, ring):
 				assert_true(map.get_climate(hex).is_water, "%s: land at border %s" % [_label(m), hex])
 
@@ -254,3 +254,64 @@ func test_chain_settings_are_usable() -> void:
 	assert_between(_settings.mountain_chain_max_bend, 1, 2, "a wider bend lets a chain curl back onto itself")
 	assert_gte(_settings.high_mountain_max_run, 1)
 	assert_gte(_settings.high_mountain_min_gap, 1)
+
+
+# --- Open sea around the land and a frayed land edge (Philipp, 2026-11-19) ---
+
+
+func _land_in_ring(map: HexMap, ring: int) -> int:
+	return HexMath.ring(HexMap.ORIGIN, ring).filter(func(h: Vector2i) -> bool: return _is_land(map, h)).size()
+
+
+func test_bigger_maps_get_more_rings_of_open_sea() -> void:
+	assert_eq(MapGenerator.ocean_border_rings(16, _settings), 2, "small")
+	assert_eq(MapGenerator.ocean_border_rings(24, _settings), 3, "medium")
+	assert_eq(MapGenerator.ocean_border_rings(33, _settings), 4, "large")
+	assert_eq(MapGenerator.ocean_border_rings(3, _settings), _settings.ocean_border_rings, "never fewer than the minimum")
+
+
+func test_the_open_sea_can_be_sailed_all_the_way_round() -> void:
+	for radius: int in [16, 24, 33]:
+		var map: HexMap = _generate(5, radius)
+		for ring: int in range(radius - MapGenerator.ocean_border_rings(radius, _settings) + 1, radius + 1):
+			assert_eq(_land_in_ring(map, ring), 0, "radius %d ring %d" % [radius, ring])
+
+
+## Land may reach the last ring before the open sea, but thinned out: no continent ends in a
+## straight line along the map's hexagon.
+func test_the_land_frays_out_towards_the_open_sea() -> void:
+	var reached: int = 0
+	for seed_value: int in 8:
+		var map: HexMap = _generate(900 + seed_value, 24)
+		var last: int = 24 - MapGenerator.ocean_border_rings(24, _settings)
+		var outer: int = _land_in_ring(map, last)
+		var inner: int = _land_in_ring(map, last - 3)
+		reached += 1 if outer > 0 else 0
+		# The ring is longer than the one three tiles further in, and still holds less land.
+		assert_lt(outer * 100 / (6 * last), maxi(inner * 100 / (6 * (last - 3)), 1), "seed %d: the edge is as full as the inland" % (900 + seed_value))
+		# No side of the hexagon is a closed wall of land.
+		var longest: int = 0
+		var run: int = 0
+		for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, last):
+			run = run + 1 if _is_land(map, hex) else 0
+			longest = maxi(longest, run)
+		assert_lt(longest, 8, "seed %d: a straight coast of %d tiles along the edge" % [900 + seed_value, longest])
+	assert_gt(reached, 4, "land should usually reach the edge of the land area")
+
+
+func test_tiny_maps_keep_their_land_whole() -> void:
+	assert_eq(MapGenerator.coast_fade_rings(6, _settings), 0, "too small to spare rings for a frayed edge")
+	assert_eq(MapGenerator.coast_fade_rings(24, _settings), _settings.coast_fade_percents.size())
+	assert_eq(MapGenerator.settled_radius(24, _settings), 24 - 3 - 2)
+
+
+func test_no_city_stands_on_the_frayed_edge() -> void:
+	for seed_value: int in 6:
+		var state: GameState = GameState.new_game(950 + seed_value, [
+			PlayerState.create(1, "A", false), PlayerState.create(2, "B", true), PlayerState.create(3, "C", true),
+		] as Array[PlayerState], 24)
+		var settled: int = MapGenerator.settled_radius(24, _settings)
+		assert_gt(state.cities.size(), 10, "seed %d" % (950 + seed_value))
+		for city: City in state.cities:
+			assert_lte(HexMath.distance(HexMap.ORIGIN, city.hex), settled, "seed %d: a city at %s" % [950 + seed_value, city.hex])
+

@@ -130,7 +130,7 @@ func test_a_new_match_uses_what_was_chosen_and_is_saved_at_once() -> void:
 	assert_false(_menu.visible)
 	var state: GameState = _session().state
 	assert_eq(state.rng.get_seed(), 4711)
-	assert_eq(state.map.radius, _app.map_sizes[0].radius)
+	assert_eq(state.map.radius, _app.map_sizes[0].map_radius(), "the land radius and the open sea around it")
 	assert_eq(state.players.size(), 2)
 	assert_eq(state.game_mode, GameMode.DOMINANCE)
 	assert_eq(state.difficulty, Difficulty.EASY)
