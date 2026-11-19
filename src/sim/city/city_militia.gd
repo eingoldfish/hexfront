@@ -23,6 +23,14 @@ static func figure_count(city: City, rules: GameRules) -> int:
 	return total
 
 
+## The militia as an army that is not part of the match: for weighing an attack on the city
+## without touching the state.
+static func as_army(city: City, rules: GameRules) -> Army:
+	var army: Army = Army.create(0, city.owner_id, city.hex, unit_type_ids(city, rules.city), rules.units)
+	army.is_militia = true
+	return army
+
+
 ## Calls the militia up as an army on the city's tile. Commands call this.
 static func call_up(state: GameState, city: City) -> Army:
 	var army: Army = state.add_army(city.owner_id, city.hex, unit_type_ids(city, state.rules.city))

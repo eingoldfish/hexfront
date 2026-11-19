@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BotRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/ai/bot_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://src/sim/ai/bot_difficulty_level.gd" id="2_level"]
+[ext_resource type="Script" path="res://src/sim/ai/bot_profile.gd" id="3_profile"]
+
+[sub_resource type="Resource" id="level_easy"]
+script = ExtResource("2_level")
+id = &"easy"
+income_percent = 75
+attack_win_percent = 90
+
+[sub_resource type="Resource" id="level_normal"]
+script = ExtResource("2_level")
+id = &"normal"
+income_percent = 100
+attack_win_percent = 60
+
+[sub_resource type="Resource" id="level_hard"]
+script = ExtResource("2_level")
+id = &"hard"
+income_percent = 125
+attack_win_percent = 45
+
+[sub_resource type="Resource" id="profile_conqueror"]
+script = ExtResource("3_profile")
+id = &"conqueror"
+spend_order = Array[StringName]([&"train", &"research", &"build", &"upgrade_building", &"upgrade_city"])
+attack_win_percent_offset = -10
+improvement_order = Array[StringName]([&"barracks", &"wall", &"market"])
+
+[sub_resource type="Resource" id="profile_builder"]
+script = ExtResource("3_profile")
+id = &"builder"
+spend_order = Array[StringName]([&"build", &"upgrade_building", &"upgrade_city", &"train", &"research"])
+attack_win_percent_offset = 5
+improvement_order = Array[StringName]([&"market", &"workshop", &"granary"])
+
+[sub_resource type="Resource" id="profile_scholar"]
+script = ExtResource("3_profile")
+id = &"scholar"
+spend_order = Array[StringName]([&"research", &"build", &"train", &"upgrade_building", &"upgrade_city"])
+attack_win_percent_offset = 0
+improvement_order = Array[StringName]([&"market", &"watchtower", &"workshop"])
+
+[resource]
+script = ExtResource("1_rules")
+difficulty_levels = Array[ExtResource("2_level")]([SubResource("level_easy"), SubResource("level_normal"), SubResource("level_hard")])
+profiles = Array[ExtResource("3_profile")]([SubResource("profile_conqueror"), SubResource("profile_builder"), SubResource("profile_scholar")])
+trial_battles = 6
+troops_per_city = 4

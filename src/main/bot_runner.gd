@@ -15,7 +15,7 @@ extends RefCounted
 const MAX_COMMANDS_PER_ROUND: int = 1000
 
 var _session: GameSession
-var _bots: Dictionary[int, ExplorerBot] = {}
+var _bots: Dictionary[int, StrategyBot] = {}
 var _max_commands: int = MAX_COMMANDS_PER_ROUND
 var _commands_since_human: int = 0
 var _stuck: bool = false
@@ -26,7 +26,7 @@ func _init(session: GameSession, max_commands_per_round: int = MAX_COMMANDS_PER_
 	_max_commands = max_commands_per_round
 	for player: PlayerState in session.state.players:
 		if player.is_bot:
-			_bots[player.id] = ExplorerBot.new(player.id)
+			_bots[player.id] = StrategyBot.new(player.id)
 
 
 ## True while a bot is next and can still act.
@@ -42,7 +42,7 @@ func has_work() -> bool:
 func run_slice(out_of_time: Callable) -> int:
 	var submitted: int = 0
 	while has_work():
-		var bot: ExplorerBot = _bots[_session.state.current_player().id]
+		var bot: StrategyBot = _bots[_session.state.current_player().id]
 		var command: Command = _next_command(bot)
 		if command == null or _commands_since_human >= _max_commands:
 			push_error("BotRunner: bot %d does not finish its turn; bots stopped." % bot.player_id)
@@ -59,7 +59,7 @@ func run_slice(out_of_time: Callable) -> int:
 
 
 ## The result of an open battle among bots, otherwise the bot's next order.
-func _next_command(bot: ExplorerBot) -> Command:
+func _next_command(bot: StrategyBot) -> Command:
 	if _session.state.pending_battle != null:
 		return AutoResolve.resolve(_session.state)
 	return bot.next_command(_session.state)
