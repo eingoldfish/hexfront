@@ -106,7 +106,7 @@ Von Philipp entschieden:
 - Um das Land liegen zusätzliche Ringe offenes Meer, die Schiffe befahren können: 2 auf der kleinen, 3 auf der mittleren, 4 auf der großen Karte. Das Land reicht wie bisher bis Radius 14, 21 und 29, die ganze Karte hat Radius 16, 24 und 33 (817, 1801 und 3367 Felder).
 - Land darf bis an diesen Radius reichen. Die bisherigen zwei Ringe Tiefsee am Rand entfallen; dort franst das Land aus, damit die Küste nicht dem Sechseck folgt. Auf diesem Rand stehen keine Städte, auch keine Hauptstädte.
 - Die neuen Ringe sind normale Felder und liegen unter Wolken, bis man sie erkundet.
-- Die Wolkendecke endet nicht am Kartenrand: Bis zu drei Ringe Wolken liegen dahinter und werden nach außen dünner, damit die Kante nicht hart ist. Eine solche Wolke verschwindet, sobald alle Kartenfelder in ihrer Nähe erkundet sind.
+- Die Wolkendecke endet nicht am Kartenrand: Sie reicht in weichen Ausbuchtungen und Buchten über das offene Meer hinaus, je nach Richtung 1 bis 7 Ringe weit, mit unregelmäßigem Rand und einzelnen losen Wolken davor. Die Form ist je Partie eine andere. Eine Wolke außerhalb gehört zum nächstgelegenen Stück Kartenrand und verschwindet, sobald die Felder dort erkundet sind.
 
 Von Claude ergänzt:
 

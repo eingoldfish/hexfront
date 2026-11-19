@@ -186,19 +186,55 @@ func _fog() -> FogView:
 	return fog
 
 
-func test_clouds_reach_beyond_the_map_and_thin_out() -> void:
+func _ring_of(hex: Vector2i) -> int:
+	return HexMath.distance(HexMap.ORIGIN, hex) - RADIUS
+
+
+func test_clouds_reach_far_beyond_the_map_and_thin_out() -> void:
 	var fog: FogView = _fog()
-	var per_ring: Array[int] = [0, 0, 0]
+	var per_ring: Dictionary[int, int] = {}
 	for hex: Vector2i in fog.fringe():
 		assert_false(_state.map.contains(hex), "a fringe cloud lies outside the map")
-		var ring: int = HexMath.distance(HexMap.ORIGIN, hex) - RADIUS
-		assert_between(ring, 1, FogView.FRINGE_PERCENTS.size(), "at %s" % hex)
-		per_ring[ring - 1] += 1
-	# Each ring further out is longer and still holds fewer clouds.
-	assert_gt(per_ring[0], per_ring[1])
-	assert_gt(per_ring[1], per_ring[2])
-	assert_gt(per_ring[2], 0)
-	assert_lt(per_ring[0], 6 * (RADIUS + 1), "even the first ring has gaps: no second straight edge")
+		assert_between(_ring_of(hex), 1, FogView.FRINGE_RINGS, "at %s" % hex)
+		per_ring[_ring_of(hex)] = per_ring.get(_ring_of(hex), 0) + 1
+	# The cover is closed right at the map and gets thinner the further out: the share of
+	# places with a cloud drops ring by ring, taken two rings at a time.
+	var share: Array[int] = []
+	for ring: int in [1, 3, 5, 7]:
+		var clouds: int = per_ring.get(ring, 0) + per_ring.get(ring + 1, 0)
+		share.append(clouds * 100 / (6 * (RADIUS + ring) + 6 * (RADIUS + ring + 1)))
+	assert_gt(share[0], 80, "nearly closed next to the map")
+	assert_gt(share[0], share[1])
+	assert_gt(share[1], share[2])
+	assert_gt(share[2], share[3])
+	assert_gt(per_ring.get(5, 0), 0, "it reaches well beyond three rings")
+
+
+## Natural means bulges and bays, not a sprinkle: nearly every cloud out there touches the
+## cover, and the cover reaches out further in some directions than in others.
+func test_the_fringe_is_made_of_bulges_not_of_speckles() -> void:
+	var fog: FogView = _fog()
+	var fringe: Array[Vector2i] = fog.fringe()
+	var lookup: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in fringe:
+		lookup[hex] = true
+	var touching: int = 0
+	for hex: Vector2i in fringe:
+		if HexMath.neighbors(hex).any(func(n: Vector2i) -> bool: return lookup.has(n) or _state.map.contains(n)):
+			touching += 1
+	assert_gt(touching * 100, fringe.size() * 85, "most clouds are part of the cover")
+	assert_lt(touching, fringe.size(), "and a few loose puffs drift beyond it")
+	var seed_value: int = _state.rng.get_seed() if _state.rng != null else 0
+	var reaches: Array[float] = []
+	# Measured around a map of the medium size: the waves are made for real maps.
+	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, 25):
+		reaches.append(FogView.fringe_reach(hex, seed_value))
+	assert_gt(reaches.max() - reaches.min(), 2.5, "deep in places, shallow in others")
+	# Smooth: neighbouring directions differ little, so the rim has no steps.
+	for i: int in reaches.size():
+		assert_lt(absf(reaches[i] - reaches[(i + 1) % reaches.size()]), 1.0, "a step in the rim at %d" % i)
+	for reach: float in reaches:
+		assert_between(reach, FogView.FRINGE_MIN_REACH, FogView.FRINGE_MAX_REACH)
 
 
 func test_fringe_clouds_go_when_the_edge_near_them_is_explored() -> void:
@@ -211,12 +247,21 @@ func test_fringe_clouds_go_when_the_edge_near_them_is_explored() -> void:
 	var after: Array[Vector2i] = fog.fringe()
 	assert_lt(after.size(), before.size())
 	for hex: Vector2i in before:
-		var ring: int = HexMath.distance(HexMap.ORIGIN, hex) - RADIUS
-		var near_unexplored: bool = HexMath.within(hex, ring + 1).any(
+		var near_unexplored: bool = FogView.anchor_tiles(hex, RADIUS).any(
 			func(n: Vector2i) -> bool: return _state.map.contains(n) and not FogOfWar.is_explored(_state, ME, n)
 		)
 		assert_eq(after.has(hex), near_unexplored, "cloud at %s" % hex)
-	assert_false(after.has(Vector2i(RADIUS + 1, 0)), "the cloud right beside the uncovered corner is gone")
+	for ring: int in range(1, FogView.FRINGE_RINGS + 1):
+		assert_false(after.has(Vector2i(RADIUS + ring, 0)), "straight out from the uncovered corner, %d rings" % ring)
+
+
+func test_a_cloud_beyond_the_edge_belongs_to_the_nearest_stretch_of_edge() -> void:
+	for hex: Vector2i in [Vector2i(RADIUS + 4, 0), Vector2i(0, RADIUS + 6), Vector2i(-RADIUS - 3, 5), Vector2i(4, -RADIUS - 5)]:
+		var anchors: Array[Vector2i] = FogView.anchor_tiles(hex, RADIUS)
+		var on_map: Array[Vector2i] = anchors.filter(func(n: Vector2i) -> bool: return _state.map.contains(n))
+		assert_gt(on_map.size(), 5, "tiles of the map near %s" % hex)
+		for near: Vector2i in on_map:
+			assert_lte(HexMath.distance(near, hex), _ring_of(hex) + 2 * FogView.FRINGE_ANCHOR_RADIUS + 1, "%s is far from %s" % [near, hex])
 
 
 func test_a_fully_explored_map_has_no_clouds_left_at_all() -> void:
@@ -227,7 +272,12 @@ func test_a_fully_explored_map_has_no_clouds_left_at_all() -> void:
 	assert_eq(fog.multimesh.instance_count, 0)
 
 
-func test_the_fringe_is_the_same_every_time() -> void:
+func test_the_fringe_is_the_same_every_time_and_differs_between_matches() -> void:
 	assert_eq(_fog().fringe(), _fog().fringe())
-	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS + 9, 0), 9), "nothing beyond the last ring")
-
+	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS + FogView.FRINGE_RINGS + 1, 0), RADIUS, 0), "nothing beyond the last ring")
+	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS, 0), RADIUS, 0), "nothing on the map itself")
+	var differing: int = 0
+	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, RADIUS + 4):
+		if FogView.has_fringe_cloud(hex, RADIUS, 1) != FogView.has_fringe_cloud(hex, RADIUS, 2):
+			differing += 1
+	assert_gt(differing, 0, "another seed, another shape")
