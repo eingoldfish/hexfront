@@ -42,27 +42,3 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_constants/line_spacing = 0
 text = "FPS"
-
-[node name="Buttons" type="HBoxContainer" parent="Margin/Rows"]
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="RevealMapButton" type="Button" parent="Margin/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-theme_override_font_sizes/font_size = 16
-text = "Karte aufdecken"
-
-[node name="FreeMoveButton" type="Button" parent="Margin/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-theme_override_font_sizes/font_size = 16
-text = "Frei bewegen"

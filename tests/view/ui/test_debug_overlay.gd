@@ -14,9 +14,11 @@ func _session() -> GameSession:
 	] as Array[PlayerState], MAP_RADIUS)
 
 
+## The overlay with its status display switched on, as the game menu's debug page does.
 func _overlay() -> DebugOverlay:
 	var overlay: DebugOverlay = OVERLAY_SCENE.instantiate()
 	add_child_autofree(overlay)
+	overlay.set_status_shown(true)
 	return overlay
 
 
@@ -99,28 +101,19 @@ func test_overlay_does_not_block_touch_input() -> void:
 	assert_eq((overlay.get_node("%InfoLabel") as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE)
 
 
-func test_reveal_map_button_reports_its_state() -> void:
-	var overlay: DebugOverlay = _overlay()
-	var button: Button = overlay.get_node("%RevealMapButton")
-	watch_signals(overlay)
-	assert_false(overlay.is_map_revealed())
-	assert_gte(button.custom_minimum_size.y, 80.0, "big enough for a thumb")
-	button.button_pressed = true
-	assert_signal_emitted_with_parameters(overlay, "reveal_map_toggled", [true])
-	assert_true(overlay.is_map_revealed())
-	button.button_pressed = false
-	assert_signal_emitted_with_parameters(overlay, "reveal_map_toggled", [false])
+func test_status_display_starts_hidden_and_is_switched_on_and_off() -> void:
+	var overlay: DebugOverlay = OVERLAY_SCENE.instantiate()
+	add_child_autofree(overlay)
+	assert_false(overlay.visible, "the screen starts tidy; the game menu switches it on")
+	overlay.set_status_shown(true)
+	assert_true(overlay.visible)
+	assert_string_contains(_label_text(overlay), "FPS ")
+	overlay.set_status_shown(false)
+	assert_false(overlay.visible)
 
 
-func test_free_move_button_reports_its_state() -> void:
-	var overlay: DebugOverlay = _overlay()
-	var button: Button = overlay.get_node("%FreeMoveButton")
-	watch_signals(overlay)
-	assert_gte(button.custom_minimum_size.y, 80.0, "big enough for a thumb")
-	button.button_pressed = true
-	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [true])
-	button.button_pressed = false
-	assert_signal_emitted_with_parameters(overlay, "free_move_toggled", [false])
+func test_the_overlay_has_no_buttons_of_its_own() -> void:
+	assert_eq(_overlay().find_children("", "Button", true, false).size(), 0, "the debug switches live in the game menu")
 
 
 func test_hex_line_tells_about_cities() -> void:

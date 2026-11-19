@@ -329,3 +329,66 @@ func test_a_repeating_and_a_waiting_city_are_told_apart() -> void:
 	city.training_turns_left = 0
 	city.repeat_training = false
 	assert_eq(TilePanel.training_text(city, _state.rules.units), "Bildet aus: Infanterie · fertig, wartet auf Platz in der Stadt")
+
+
+# --- The bar at the bottom centre and the city's two menus ---
+
+
+func test_a_tile_shows_its_offers_as_buttons_of_the_bar() -> void:
+	_panel.show_tile(_state, ME, Vector2i(1, 0))
+	assert_true(_panel.is_shown())
+	assert_has(_panel.bar_texts(), "Feld\n2 Holz → +2 Nahrung", "name above, the rest below")
+	assert_eq(_panel.bar_texts()[-1], "Schließen")
+	assert_eq(_panel.open_group(), TilePanel.GROUP_BAR, "a tile needs no menu")
+	watch_signals(_panel)
+	(_panel.find_children("", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text == "Schließen" and (b as Button).is_visible_in_tree())[0] as Button).pressed.emit()
+	assert_signal_emitted(_panel, "closed")
+
+
+func test_a_city_shows_two_buttons_that_open_menus_in_the_middle() -> void:
+	_state.stockpile_of(ME).add({&"food": 50} as Dictionary[StringName, int])
+	_panel.show_tile(_state, ME, HOME)
+	assert_string_contains(_panel.title(), "Stufe 1")
+	assert_string_contains(_panel.title(), "Bevölkerung")
+	assert_eq(_panel.bar_texts(), ["Ausbauen", "Ausbilden", "Schließen"] as Array[String])
+	_panel.open_menu(TilePanel.GROUP_TRAIN)
+	assert_eq(_panel.open_group(), TilePanel.GROUP_TRAIN)
+	assert_has(_panel.menu_texts(), "Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde")
+	assert_false(_panel.menu_texts().any(func(text: String) -> bool: return text.begins_with("Ausbauen")))
+	_panel.open_menu(TilePanel.GROUP_UPGRADE)
+	assert_eq(_panel.menu_texts().size(), 1)
+	assert_true(_panel.menu_texts()[0].begins_with("Ausbauen · "))
+
+
+func test_taking_an_entry_closes_the_menu() -> void:
+	_state.stockpile_of(ME).add({&"food": 50} as Dictionary[StringName, int])
+	_panel.show_tile(_state, ME, HOME)
+	_panel.open_menu(TilePanel.GROUP_TRAIN)
+	watch_signals(_panel)
+	_panel.press_offer(_offer_texts().find("Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde"))
+	assert_signal_emitted(_panel, "train_chosen")
+	assert_eq(_panel.open_group(), TilePanel.GROUP_BAR)
+
+
+func test_an_open_menu_survives_a_refresh_of_the_same_city() -> void:
+	_panel.show_tile(_state, ME, HOME)
+	_panel.open_menu(TilePanel.GROUP_TRAIN)
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.open_group(), TilePanel.GROUP_TRAIN)
+	_panel.show_tile(_state, ME, Vector2i(1, 0))
+	assert_eq(_panel.open_group(), TilePanel.GROUP_BAR, "another tile closes it")
+
+
+func test_the_resource_bar_has_the_menu_symbol_beside_the_resources() -> void:
+	var bar: ResourceBar = ResourceBar.new()
+	add_child_autofree(bar)
+	bar.show_state(_state, ME)
+	assert_string_contains(bar.text(), "Gold")
+	var button: Button = bar.menu_button()
+	assert_eq(button.get_node("Center/Lines").get_child_count(), 3, "three lines, one above the other")
+	assert_gte(button.custom_minimum_size.y, 80.0)
+	assert_eq(button.get_parent().get_child(0).get_child(0), bar.find_children("", "Label", true, false)[0], "the resources are left of the button, in the same row")
+	watch_signals(bar)
+	button.pressed.emit()
+	assert_signal_emitted(bar, "menu_pressed")
+

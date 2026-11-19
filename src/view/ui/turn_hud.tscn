@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/view/ui/turn_hud.gd" id="1_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 16.0
+content_margin_left = 10.0
 content_margin_top = 10.0
 content_margin_right = 10.0
 content_margin_bottom = 10.0
@@ -25,59 +25,92 @@ script = ExtResource("1_hud")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
 [node name="Panel" type="PanelContainer" parent="Margin"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Row" type="HBoxContainer" parent="Margin/Panel"]
+[node name="Column" type="VBoxContainer" parent="Margin/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
-[node name="TurnLabel" type="Label" parent="Margin/Panel/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Runde 1"
-vertical_alignment = 1
-
-[node name="ArmyButton" type="Button" parent="Margin/Panel/Row"]
+[node name="ArmyTitle" type="Label" parent="Margin/Panel/Column"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(150, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 20
 text = "Armee"
+horizontal_alignment = 1
 
-[node name="RefillButton" type="Button" parent="Margin/Panel/Row"]
+[node name="Units" type="HBoxContainer" parent="Margin/Panel/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Row" type="HBoxContainer" parent="Margin/Panel/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ResearchButton" type="Button" parent="Margin/Panel/Column/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 80)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Forschung wählen"
+
+[node name="RefillButton" type="Button" parent="Margin/Panel/Column/Row"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(200, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
 text = "Auffüllen"
 
-[node name="BuildRoadButton" type="Button" parent="Margin/Panel/Row"]
+[node name="BuildRoadButton" type="Button" parent="Margin/Panel/Column/Row"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(200, 80)
+custom_minimum_size = Vector2(180, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
 text = "Weg bauen"
 
-[node name="EndTurnButton" type="Button" parent="Margin/Panel/Row"]
+[node name="DisbandButton" type="Button" parent="Margin/Panel/Column/Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(180, 80)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Auflösen"
+
+[node name="CloseButton" type="Button" parent="Margin/Panel/Column/Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(160, 80)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Schließen"
+
+[node name="EndTurnButton" type="Button" parent="Margin/Panel/Column/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
 text = "Zug beenden"

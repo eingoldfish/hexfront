@@ -1,14 +1,18 @@
 class_name ResourceBar
 extends Control
-## Top-right bar: what the player owns of every resource and what the next turn brings, and
-## below it the button to the tech tree, which also says what is being researched.
+## Top-right row: what the player owns of every resource and what the next turn brings, and
+## right of it, at the same height, the menu button with its three lines.
 ## Built from the resource catalog, so a new resource shows up without new code.
 
-signal research_pressed
 signal menu_pressed
 
+## Touch targets are at least about 48 dp high.
+const BUTTON_SIZE: float = 80.0
+const LINE_COUNT: int = 3
+const LINE_SIZE: Vector2 = Vector2(36, 5)
+
 var _label: Label
-var _research_button: Button
+var _menu: Button
 
 
 func _ready() -> void:
@@ -21,43 +25,24 @@ func _ready() -> void:
 	margin.add_theme_constant_override(&"margin_right", 16)
 	margin.add_theme_constant_override(&"margin_top", 16)
 	add_child(margin)
-	var panel: PanelContainer = PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel())
-	margin.add_child(panel)
-	_label = Label.new()
-	_label.add_theme_font_size_override(&"font_size", 22)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override(&"separation", 8)
-	panel.add_child(column)
-	column.add_child(_label)
-	_research_button = Button.new()
-	_research_button.custom_minimum_size = Vector2(0, 72)
-	_research_button.add_theme_font_size_override(&"font_size", 22)
-	_research_button.pressed.connect(func() -> void: research_pressed.emit())
-	_research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 8)
-	column.add_child(row)
-	row.add_child(_research_button)
-	var menu: Button = Button.new()
-	menu.name = "MenuButton"
-	menu.text = "Menü"
-	menu.custom_minimum_size = Vector2(120, 72)
-	menu.add_theme_font_size_override(&"font_size", 22)
-	menu.pressed.connect(func() -> void: menu_pressed.emit())
-	row.add_child(menu)
+	margin.add_child(row)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override(&"panel", UiStyle.panel())
+	row.add_child(panel)
+	_label = Label.new()
+	_label.add_theme_font_size_override(&"font_size", 22)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(_label)
+	_menu = _menu_button()
+	row.add_child(_menu)
 
 
 func show_state(state: GameState, player_id: int) -> void:
 	_label.text = build_text(state, player_id)
-	_research_button.text = research_text(state, player_id)
-
-
-func research_button_text() -> String:
-	return _research_button.text
 
 
 ## E.g. "Forschung: Reiterei · noch 1 Runde", or "Forschung wählen" when nothing is running.
@@ -82,3 +67,33 @@ static func build_text(state: GameState, player_id: int) -> String:
 	for type: ResourceType in state.rules.resources.resource_types:
 		parts.append("%s %d (+%d)" % [type.display_name, stockpile.amount(type.id), income.get(type.id, 0)])
 	return " · ".join(parts)
+
+
+## The menu symbol: three horizontal lines, one above the other. Drawn from rectangles, so
+## it does not depend on a glyph the font may lack.
+func _menu_button() -> Button:
+	var button: Button = Button.new()
+	button.name = "MenuButton"
+	button.custom_minimum_size = Vector2(BUTTON_SIZE, BUTTON_SIZE)
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func() -> void: menu_pressed.emit())
+	var center: CenterContainer = CenterContainer.new()
+	center.name = "Center"
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(center)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.name = "Lines"
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override(&"separation", 8)
+	center.add_child(lines)
+	for i: int in LINE_COUNT:
+		var line: ColorRect = ColorRect.new()
+		line.custom_minimum_size = LINE_SIZE
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(line)
+	return button
+
+
+func menu_button() -> Button:
+	return _menu
