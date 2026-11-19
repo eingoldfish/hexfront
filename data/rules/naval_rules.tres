@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_s")
 harbor_building_id = &"harbor"
-ship_movement_points = 6
+ship_movement_points = 8
 water_move_cost = 1
 water_access = Dictionary[StringName, StringName]({
 &"deep_ocean": &"deep_sea",

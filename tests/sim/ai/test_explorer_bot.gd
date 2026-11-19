@@ -24,7 +24,8 @@ func _play(session: GameSession, rounds: int) -> int:
 		bots[player.id] = ExplorerBot.new(player.id)
 	var rejected: int = 0
 	var guard: int = 0
-	while session.state.turn <= rounds and guard < 10000:
+	# A match can be decided before the rounds are up; then nobody orders anything any more.
+	while session.state.turn <= rounds and not session.state.is_over and guard < 10000:
 		guard += 1
 		# Battles among bots are computed at once, as the bot runner does it in the game.
 		var command: Command
@@ -237,3 +238,9 @@ func test_bot_without_gold_researches_nothing() -> void:
 	var state: GameState = _open_map_state()
 	state.add_city(Vector2i(-6, 0), BOT, true)
 	assert_false(ExplorerBot.new(BOT).next_command(state) is StartResearchCommand)
+
+
+func test_bot_orders_nothing_once_the_match_is_over() -> void:
+	var state: GameState = _open_map_state()
+	state.is_over = true
+	assert_null(ExplorerBot.new(BOT).next_command(state))

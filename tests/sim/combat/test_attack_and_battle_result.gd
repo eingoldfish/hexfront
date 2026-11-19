@@ -78,6 +78,7 @@ func test_only_visible_foreign_armies_in_reach_can_be_attacked() -> void:
 func test_defender_on_a_tile_too_expensive_to_enter_is_out_of_reach() -> void:
 	var mine: Army = _army(ME, Vector2i.ZERO)
 	_state.map.set_relief(Vector2i(2, 0), &"hills")
+	_state.map.set_forest(Vector2i(2, 0), true)
 	_army(OTHER, Vector2i(2, 0))
 	assert_true(FogOfWar.visible_hexes(_state, ME).has(Vector2i(2, 0)), "test setup: seen but too far")
 	assert_null(ArmyMovement.plan_attack(_state, mine, Vector2i(2, 0)))
