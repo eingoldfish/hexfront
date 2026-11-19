@@ -58,6 +58,8 @@ static func can_stand(state: GameState, builder_id: int, tile: Vector2i, type: B
 	var city: City = state.find_city(Territory.city_by_hex(state).get(tile, -1))
 	if city == null or city.owner_id != builder_id:
 		return false
+	if type.required_tech_id != &"" and not state.research_of(builder_id).has(type.required_tech_id):
+		return false
 	return type.fits_terrain(state.map, tile)
 
 

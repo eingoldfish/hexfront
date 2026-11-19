@@ -31,9 +31,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	if state.current_player_index >= state.players.size():
 		state.current_player_index = 0
 		state.turn += 1
-	var catalog: UnitCatalog = state.rules.units
 	for army: Army in state.armies_of(state.current_player().id):
-		army.movement_left = army.movement_points(catalog)
+		army.movement_left = SeaTravel.turn_movement(state, army)
 	# Tiles worked on this turn are free again for whoever owns them next turn.
 	state.worked_tiles.clear()
 	Economy.collect(state, state.current_player().id)

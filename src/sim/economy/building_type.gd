@@ -32,6 +32,10 @@ enum Forest { ANY, REQUIRED, FORBIDDEN }
 @export var allowed_climate_ids: Array[StringName] = []
 ## Reliefs of the tile it may stand on; empty means any.
 @export var allowed_relief_ids: Array[StringName] = []
+## It must stand at the water: on land with a tile of water next to it.
+@export var needs_coast: bool = false
+## The technology (TechType id) a player needs to build it; empty for none.
+@export var required_tech_id: StringName = &""
 
 @export_group("Look")
 ## What the view draws. The simulation ignores it.
@@ -47,6 +51,8 @@ func fits_terrain(map: HexMap, hex: Vector2i) -> bool:
 	if not allowed_climate_ids.is_empty() and not allowed_climate_ids.has(climate.id):
 		return false
 	if not allowed_relief_ids.is_empty() and not allowed_relief_ids.has(map.get_relief(hex).id):
+		return false
+	if needs_coast and not SeaTravel.is_coast(map, hex):
 		return false
 	match forest:
 		Forest.REQUIRED:

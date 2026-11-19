@@ -43,6 +43,10 @@ func show_choice(state: GameState, human_player_id: int) -> void:
 	_attacker.text = "Angreifer: %s\n%s" % [_player_name(state, attacker.owner_id), army_summary(attacker, state.rules.units)]
 	_defender.text = "Verteidiger: %s\n%s" % [defender_name(state, defender), army_summary(defender, state.rules.units)]
 	_show_page(true)
+	# A battle at sea is always computed (ADR 0022); who loses goes down with the ship.
+	if SeaTravel.is_water(state, battle.hex):
+		_title.text = "Seegefecht: " + _title.text
+		_play_button.visible = false
 
 
 ## Shows how a battle ended, from the human's point of view.

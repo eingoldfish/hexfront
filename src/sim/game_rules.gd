@@ -17,6 +17,7 @@ var resources: ResourceCatalog
 var buildings: BuildingCatalog
 var economy: EconomyRules
 var techs: TechCatalog
+var naval: NavalRules
 var terrain: TerrainCatalog
 var map_gen: MapGenSettings
 var auto_resolve: AutoResolveRules
@@ -34,6 +35,7 @@ static func load_default() -> GameRules:
 	rules.buildings = BuildingCatalog.load_default()
 	rules.economy = EconomyRules.load_default()
 	rules.techs = TechCatalog.load_default()
+	rules.naval = NavalRules.load_default()
 	rules.terrain = TerrainCatalog.load_default()
 	rules.map_gen = MapGenSettings.load_default()
 	rules.auto_resolve = AutoResolveRules.load_default()

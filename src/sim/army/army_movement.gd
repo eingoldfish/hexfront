@@ -8,7 +8,11 @@ extends RefCounted
 ## - Moves are planned with what the army's owner knows and carried out against the truth
 ##   (ADR 0007, addendum): own armies and foreign armies in sight block a tile, a foreign army
 ##   out of sight does not. The army then stops in front of it, see walk().
-## - Moving onto a visible foreign army is an attack, see plan_attack() (ADR 0012).
+## - Water is crossed by ship (ADR 0022, SeaTravel): an army boards on a harbour of its owner
+##   by stepping onto the water next to it, sails over water its owner can sail, and lands
+##   on a free tile of land. Boarding and landing each end its move for the turn.
+## - Moving onto a visible foreign army is an attack, see plan_attack() (ADR 0012). Ships
+##   attack only ships; nothing is attacked between water and land.
 ## - A city of somebody else can only be entered by attacking it (ADR 0018): its garrison or,
 ##   if it is empty, its militia fights. The owner knows of every city on explored land.
 ## - An army with full movement points may always step onto one passable neighbour, even if
@@ -25,10 +29,14 @@ static func step_cost(state: GameState, army: Army) -> Callable:
 	return _step_cost(state, army, false, Vector2i.ZERO)
 
 
-## step_cost() that, for an attack, lets the army step onto the defender's tile.
+## step_cost() that, for an attack, lets the army step onto the defender's tile. An army on
+## land walks over land only, an army at sea sails over water only; changing between the two
+## is not a step of a path but a move of its own (boarding, landing).
 static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex: Vector2i) -> Callable:
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, army.owner_id)
+	var at_sea: bool = SeaTravel.is_at_sea(state, army)
+	var water_cost: int = state.rules.naval.water_move_cost
 	return func(from: Vector2i, to: Vector2i) -> int:
 		if not FogOfWar.is_explored(state, army.owner_id, to):
 			return HexPathfinder.IMPASSABLE
@@ -37,6 +45,8 @@ static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex
 		if other != null and other.id != army.id and not is_attacked:
 			if other.owner_id == army.owner_id or visible.has(to):
 				return HexPathfinder.IMPASSABLE
+		if at_sea:
+			return water_cost if SeaTravel.can_sail(state, army.owner_id, to) else HexPathfinder.IMPASSABLE
 		if not is_attacked and foreign_city_at(state, army.owner_id, to) != null:
 			return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
@@ -52,7 +62,64 @@ static func plan(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 		return null
 	if not FogOfWar.is_explored(state, army.owner_id, target):
 		return null
+	var at_sea: bool = SeaTravel.is_at_sea(state, army)
+	var to_water: bool = SeaTravel.is_water(state, target)
+	if at_sea and not to_water:
+		return _plan_landing(state, army, target)
+	if not at_sea and to_water:
+		return _plan_boarding(state, army, target)
 	return _plan_with(state, army, target, step_cost(state, army))
+
+
+## Boarding the ship: from a harbour of the army's owner onto the water next to it. It takes
+## all the movement the army has left.
+static func _plan_boarding(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	if HexMath.distance(army.hex, target) != 1 or not SeaTravel.has_harbor_of(state, army.owner_id, army.hex):
+		return null
+	if not SeaTravel.can_sail(state, army.owner_id, target) or _known_army_at(state, army, target) != null:
+		return null
+	return MovePlan.create([army.hex, target] as Array[Vector2i], 0)
+
+
+## Landing: over water to a tile next to the target, then onto the land. The land must be
+## free and nobody else's city, because nothing is attacked from the water. Landing takes
+## all the movement left, and needs some left to take.
+static func _plan_landing(state: GameState, army: Army, target: Vector2i) -> MovePlan:
+	if not can_land_on(state, army, target):
+		return null
+	if HexMath.distance(army.hex, target) == 1:
+		return MovePlan.create([army.hex, target] as Array[Vector2i], 0)
+	var cost_of: Callable = step_cost(state, army)
+	var costs: Dictionary[Vector2i, int] = HexPathfinder.reachable(army.hex, army.movement_left - 1, cost_of)
+	var best: Vector2i = army.hex
+	var best_cost: int = -1
+	for neighbour: Vector2i in HexMath.neighbors(target):
+		if costs.has(neighbour) and neighbour != army.hex and (best_cost < 0 or costs[neighbour] < best_cost):
+			best = neighbour
+			best_cost = costs[neighbour]
+	if best_cost < 0:
+		return null
+	var path: Array[Vector2i] = HexPathfinder.find_path(army.hex, best, cost_of)
+	path.append(target)
+	return MovePlan.create(path, 0)
+
+
+## True if the army could stand on this tile of land after leaving its ship, as far as its
+## owner can tell.
+static func can_land_on(state: GameState, army: Army, target: Vector2i) -> bool:
+	if not state.map.can_land_army_stand_on(target, army.can_enter_mountains(state.rules.units)):
+		return false
+	return foreign_city_at(state, army.owner_id, target) == null and _known_army_at(state, army, target) == null
+
+
+## The army on `hex` that the owner of `army` knows of: an own one, or a foreign one in sight.
+static func _known_army_at(state: GameState, army: Army, hex: Vector2i) -> Army:
+	var other: Army = state.army_at(hex)
+	if other == null or other.id == army.id:
+		return null
+	if other.owner_id == army.owner_id or FogOfWar.visible_hexes(state, army.owner_id).has(hex):
+		return other
+	return null
 
 
 ## The city on `hex` if it is not `owner_id`'s (another player's or neutral), else null.
@@ -68,6 +135,9 @@ static func foreign_city_at(state: GameState, owner_id: int, hex: Vector2i) -> C
 ## land can always be attacked; who defends it shows when the attacker arrives.
 static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MovePlan:
 	if army.movement_left <= 0:
+		return null
+	# Ships fight ships, land fights land; nothing is attacked across the shore (ADR 0022).
+	if SeaTravel.is_at_sea(state, army) != SeaTravel.is_water(state, target):
 		return null
 	if foreign_city_at(state, army.owner_id, target) != null:
 		if not FogOfWar.is_explored(state, army.owner_id, target):
@@ -134,9 +204,10 @@ static func walk(state: GameState, army: Army, planned: MovePlan) -> MovePlan:
 		return planned
 	var walked: Array[Vector2i] = planned.path.slice(0, blocked_at)
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
+	var at_sea: bool = SeaTravel.is_at_sea(state, army)
 	var cost: int = 0
 	for i: int in range(1, walked.size()):
-		cost += state.map.land_move_cost(walked[i - 1], walked[i], climbs)
+		cost += state.rules.naval.water_move_cost if at_sea else state.map.land_move_cost(walked[i - 1], walked[i], climbs)
 	return MovePlan.create(walked, army.movement_left - cost, planned.path[blocked_at])
 
 
@@ -156,6 +227,20 @@ static func reachable(state: GameState, army: Army) -> Dictionary[Vector2i, int]
 	for hex: Vector2i in costs:
 		if hex != army.hex and FogOfWar.is_explored(state, army.owner_id, hex):
 			result[hex] = army.movement_left - costs[hex]
+	if SeaTravel.is_at_sea(state, army):
+		# Every tile of land next to water the ship reaches with movement to spare.
+		costs[army.hex] = 0
+		for water: Vector2i in costs:
+			if costs[water] >= army.movement_left:
+				continue
+			for n: Vector2i in HexMath.neighbors(water):
+				if not result.has(n) and FogOfWar.is_explored(state, army.owner_id, n) and can_land_on(state, army, n):
+					result[n] = 0
+		return result
+	if SeaTravel.has_harbor_of(state, army.owner_id, army.hex):
+		for n: Vector2i in HexMath.neighbors(army.hex):
+			if not result.has(n) and _plan_boarding(state, army, n) != null and FogOfWar.is_explored(state, army.owner_id, n):
+				result[n] = 0
 	if army.has_full_movement(state.rules.units):
 		for n: Vector2i in HexMath.neighbors(army.hex):
 			var explored: bool = FogOfWar.is_explored(state, army.owner_id, n)

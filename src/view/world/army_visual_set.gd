@@ -11,6 +11,10 @@ extends Resource
 @abstract func army_mesh() -> Mesh
 
 
+## What stands for an army while it is on water: its ship.
+@abstract func ship_mesh() -> Mesh
+
+
 ## Material for an army of the player at `player_index` (order of GameState.players).
 @abstract func army_material(player_index: int) -> Material
 

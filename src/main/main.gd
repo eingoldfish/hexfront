@@ -168,6 +168,9 @@ func _on_battle_compute_chosen() -> void:
 func _on_battle_play_chosen() -> void:
 	if session.state.pending_battle == null or _battle_screen != null:
 		return
+	# Battles at sea are only computed (ADR 0022); the dialog does not offer to play them.
+	if SeaTravel.is_water(session.state, session.state.pending_battle.hex):
+		return
 	_battle_dialog.hide_for_battle()
 	_set_world_shown(false)
 	_battle_screen = battle_scene.instantiate()

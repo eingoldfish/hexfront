@@ -102,6 +102,7 @@ src/
     city/          # Städte, Gebiet
     economy/       # Rohstoffe, Bauten, Vorrat
     tech/          # Entwicklungsbaum, Forschung
+    sea/           # Hafen, Fahrt über Wasser
     ai/            # Bot-Logik, nutzt nur Commands
   view/
     world/         # Weltkarte

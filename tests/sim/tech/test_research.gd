@@ -42,14 +42,21 @@ func test_the_tree_of_the_game_is_sound() -> void:
 
 
 func test_every_technology_does_something_and_costs_something() -> void:
-	for tech: TechType in GameRules.load_default().techs.techs:
+	var rules: GameRules = GameRules.load_default()
+	for tech: TechType in rules.techs.techs:
 		assert_ne(tech.display_name, "", String(tech.id))
 		assert_false(tech.cost.is_empty(), "%s is free" % tech.id)
+		# Some technologies work through what refers to them: a building, a kind of water.
+		var opens_building: bool = rules.buildings.building_types.any(
+			func(type: BuildingType) -> bool: return type.required_tech_id == tech.id)
+		var opens_water: bool = rules.naval.water_access.values().has(tech.id)
 		assert_true(
 			not tech.unlocks_unit_ids.is_empty() or tech.army_size_bonus > 0
-			or not tech.building_yield_bonus.is_empty() or tech.builds_bridges,
+			or not tech.building_yield_bonus.is_empty() or tech.builds_bridges
+			or opens_building or opens_water,
 			"%s has no effect" % tech.id
 		)
+		assert_ne(TechDialog.effect_text(rules, tech), "", "%s tells the player nothing" % tech.id)
 
 
 func test_early_technologies_are_quick_later_ones_take_longer() -> void:
