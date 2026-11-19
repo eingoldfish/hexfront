@@ -3,28 +3,32 @@ extends MultiMeshInstance3D
 ## Clouds over every tile the viewing player has not explored yet (ADR 0007). One MultiMesh,
 ## rebuilt only when the explored area grew; asking again without news costs nothing.
 ##
-## The cloud cover does not end at the map's edge in a straight line. It reaches out over the
-## open sea in soft bulges and bays of different depth, with a ragged rim and a few loose
-## puffs beyond it. A cloud out there belongs to the stretch of the map's edge nearest to
+## The cloud cover does not end at the map's edge in a straight line, and it does not repeat
+## the map's hexagon either: its rim is a round, wavy line around the map, measured as the
+## crow flies, so it lies close to the corners of the map and further off its sides. It
+## bulges out here and draws back there, with a slightly ragged rim and a few loose puffs
+## beyond it. A cloud out there belongs to the stretch of the map's edge nearest to
 ## it: it stays while tiles there are unexplored and goes once they all are.
 
 ## Per-tile height variation of the cloud tops, so the layer looks puffy instead of flat.
 const PUFF_STEPS: int = 4
 const PUFF_STEP_HEIGHT: float = 0.05
-## How many rings beyond the map the cloud cover reaches: at least, and at most where it
-## bulges out furthest.
-const FRINGE_MIN_REACH: float = 1.0
-const FRINGE_MAX_REACH: float = 7.0
+## How far beyond the corners of the map the cloud cover reaches, in tiles: at least, and at
+## most where it bulges out furthest. Off the sides of the map it is more, because the rim
+## is round and the map is not.
+const FRINGE_MIN_REACH: float = 1.5
+const FRINGE_MAX_REACH: float = 6.5
 ## The bulges: waves around the map as (how many around the whole map, share of the depth).
 ## A few long ones for the big shapes, shorter ones for detail. The shares add up to 1.
 const FRINGE_WAVES: Array[Vector2] = [Vector2(3, 0.4), Vector2(5, 0.25), Vector2(9, 0.2), Vector2(17, 0.15)]
-## The rim is ragged: single places sit up to this many rings inside or outside the bulge.
-const FRINGE_RIM_JITTER: float = 0.9
-## Loose puffs drift up to this many rings beyond the rim, on this share of the places.
-const FRINGE_PUFF_REACH: float = 2.5
-const FRINGE_PUFF_PERCENT: int = 9
-## No cloud lies further out than this, whatever the numbers above say.
-const FRINGE_RINGS: int = 10
+## The rim is slightly ragged: single places sit up to this many tiles inside or outside it.
+const FRINGE_RIM_JITTER: float = 0.5
+## Loose puffs drift up to this many tiles beyond the rim, on this share of the places.
+const FRINGE_PUFF_REACH: float = 2.0
+const FRINGE_PUFF_PERCENT: int = 6
+## A hexagon's sides lie this share of its corner distance closer to its centre than its
+## corners (1 - sqrt(3)/2): how much deeper the round cover is off the map's sides.
+const SIDE_INSET: float = 0.134
 ## A cloud beyond the map goes once the map tiles this close to its nearest edge tile are
 ## all explored.
 const FRINGE_ANCHOR_RADIUS: int = 2
@@ -78,7 +82,7 @@ func _fringe_clouds(state: GameState, player_id: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	var radius: int = state.map.radius
 	var seed_value: int = state.rng.get_seed() if state.rng != null else 0
-	for ring: int in range(1, FRINGE_RINGS + 1):
+	for ring: int in range(1, fringe_ring_limit(radius) + 1):
 		for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, radius + ring):
 			if not has_fringe_cloud(hex, radius, seed_value):
 				continue
@@ -89,22 +93,37 @@ func _fringe_clouds(state: GameState, player_id: int) -> Array[Vector2i]:
 	return result
 
 
+## No cloud lies more rings beyond a map of `radius` than this.
+static func fringe_ring_limit(radius: int) -> int:
+	return ceili(radius * SIDE_INSET + FRINGE_MAX_REACH + FRINGE_PUFF_REACH + FRINGE_RIM_JITTER)
+
+
+## How far `hex` lies from the map's centre as the crow flies, in tiles along the direction
+## of a corner of the map: a corner tile of a map of radius 10 lies 10 away, the middle of
+## a side about 8.7.
+static func crow_distance(hex: Vector2i) -> float:
+	return Vector2(hex.x + hex.y * 0.5, hex.y * 1.5 / HexLayout.SQRT3).length()
+
+
 ## Whether the place `hex` beyond a map of `radius` holds a cloud at all. The shape is fixed
 ## per match from its seed and the coordinates: purely cosmetic, so not from GameRng.
 static func has_fringe_cloud(hex: Vector2i, radius: int, seed_value: int) -> bool:
 	var ring: int = HexMath.distance(HexMap.ORIGIN, hex) - radius
-	if ring < 1 or ring > FRINGE_RINGS:
+	if ring < 1 or ring > fringe_ring_limit(radius):
 		return false
-	var reach: float = fringe_reach(hex, seed_value)
-	# A ragged rim: each place sits a little inside or outside the smooth bulge.
+	# The rim is a round line: how far out it lies depends on the direction alone.
+	var rim: float = radius + fringe_reach(hex, seed_value)
+	var distance: float = crow_distance(hex)
+	# Slightly ragged: each place sits a little inside or outside the smooth line.
 	var jitter: float = (_hash_percent(hex, 73, 151) / 100.0 * 2.0 - 1.0) * FRINGE_RIM_JITTER
-	if ring + jitter <= reach:
+	if distance + jitter <= rim:
 		return true
-	return ring <= reach + FRINGE_PUFF_REACH and _hash_percent(hex, 31, 197) < FRINGE_PUFF_PERCENT
+	return distance <= rim + FRINGE_PUFF_REACH and _hash_percent(hex, 31, 197) < FRINGE_PUFF_PERCENT
 
 
-## How many rings the cloud cover reaches beyond the map in the direction of `hex`: a smooth
-## curve around the map made of a few waves, so it bulges out here and draws back there.
+## How many tiles beyond the corners of the map the cloud cover reaches in the direction of
+## `hex`: a smooth curve around the map made of a few waves, so it bulges out here and draws
+## back there.
 static func fringe_reach(hex: Vector2i, seed_value: int) -> float:
 	# The direction as seen on screen: axial coordinates laid out like the tiles.
 	var angle: float = atan2(hex.y * 1.5, hex.x * HexLayout.SQRT3 + hex.y * HexLayout.SQRT3 * 0.5)

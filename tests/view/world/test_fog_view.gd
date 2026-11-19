@@ -192,10 +192,11 @@ func _ring_of(hex: Vector2i) -> int:
 
 func test_clouds_reach_far_beyond_the_map_and_thin_out() -> void:
 	var fog: FogView = _fog()
+	var limit: int = FogView.fringe_ring_limit(RADIUS)
 	var per_ring: Dictionary[int, int] = {}
 	for hex: Vector2i in fog.fringe():
 		assert_false(_state.map.contains(hex), "a fringe cloud lies outside the map")
-		assert_between(_ring_of(hex), 1, FogView.FRINGE_RINGS, "at %s" % hex)
+		assert_between(_ring_of(hex), 1, limit, "at %s" % hex)
 		per_ring[_ring_of(hex)] = per_ring.get(_ring_of(hex), 0) + 1
 	# The cover is closed right at the map and gets thinner the further out: the share of
 	# places with a cloud drops ring by ring, taken two rings at a time.
@@ -208,6 +209,38 @@ func test_clouds_reach_far_beyond_the_map_and_thin_out() -> void:
 	assert_gt(share[1], share[2])
 	assert_gt(share[2], share[3])
 	assert_gt(per_ring.get(5, 0), 0, "it reaches well beyond three rings")
+
+
+## Philipp, 2026-11-19: the rim repeated the corners of the map's hexagon. It is a round
+## line now: as the crow flies it lies no further out towards the corners of the map than
+## off its sides.
+func test_the_rim_is_round_and_does_not_repeat_the_maps_corners() -> void:
+	var radius: int = 24
+	var towards_corners: float = 0.0
+	var off_sides: float = 0.0
+	var corner_rings: float = 0.0
+	var side_rings: float = 0.0
+	for seed_value: int in 12:
+		for direction: int in HexMath.DIRECTION_COUNT:
+			# Straight out through a corner of the map, and straight out through the middle
+			# of the side next to it.
+			var step: Vector2i = HexMath.DIRECTIONS[direction]
+			var side_step: Vector2i = step + HexMath.DIRECTIONS[(direction + 1) % HexMath.DIRECTION_COUNT]
+			var corner_end: Vector2i = HexMap.ORIGIN
+			for k: int in range(radius + 1, radius + 20):
+				if FogView.fringe_reach(step * k, seed_value) + radius >= FogView.crow_distance(step * k):
+					corner_end = step * k
+			var side_end: Vector2i = HexMap.ORIGIN
+			for k: int in range(radius / 2, radius + 20):
+				if FogView.fringe_reach(side_step * k, seed_value) + radius >= FogView.crow_distance(side_step * k):
+					side_end = side_step * k
+			towards_corners += FogView.crow_distance(corner_end)
+			off_sides += FogView.crow_distance(side_end)
+			corner_rings += HexMath.distance(HexMap.ORIGIN, corner_end) - radius
+			side_rings += HexMath.distance(HexMap.ORIGIN, side_end) - radius
+	var samples: float = 12.0 * HexMath.DIRECTION_COUNT
+	assert_almost_eq(towards_corners / samples, off_sides / samples, 1.0, "on average the rim is as far out off the sides as towards the corners")
+	assert_gt(side_rings / samples, corner_rings / samples + 2.0, "so in tiles it lies deeper off the sides: the corners are rounded off")
 
 
 ## Natural means bulges and bays, not a sprinkle: nearly every cloud out there touches the
@@ -251,7 +284,7 @@ func test_fringe_clouds_go_when_the_edge_near_them_is_explored() -> void:
 			func(n: Vector2i) -> bool: return _state.map.contains(n) and not FogOfWar.is_explored(_state, ME, n)
 		)
 		assert_eq(after.has(hex), near_unexplored, "cloud at %s" % hex)
-	for ring: int in range(1, FogView.FRINGE_RINGS + 1):
+	for ring: int in range(1, FogView.fringe_ring_limit(RADIUS) + 1):
 		assert_false(after.has(Vector2i(RADIUS + ring, 0)), "straight out from the uncovered corner, %d rings" % ring)
 
 
@@ -274,7 +307,7 @@ func test_a_fully_explored_map_has_no_clouds_left_at_all() -> void:
 
 func test_the_fringe_is_the_same_every_time_and_differs_between_matches() -> void:
 	assert_eq(_fog().fringe(), _fog().fringe())
-	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS + FogView.FRINGE_RINGS + 1, 0), RADIUS, 0), "nothing beyond the last ring")
+	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS + FogView.fringe_ring_limit(RADIUS) + 1, 0), RADIUS, 0), "nothing beyond the last ring")
 	assert_false(FogView.has_fringe_cloud(Vector2i(RADIUS, 0), RADIUS, 0), "nothing on the map itself")
 	var differing: int = 0
 	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, RADIUS + 4):
