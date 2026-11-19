@@ -131,7 +131,8 @@ func test_reachable_matches_what_the_command_accepts() -> void:
 ## gets the army there. A road detour is cheaper than the direct step but still too expensive;
 ## the tile was highlighted and the move refused all the same.
 func test_single_step_stays_legal_when_a_detour_would_be_cheaper() -> void:
-	var army: Army = _infantry_at(1, Vector2i.ZERO)
+	# Artillery, the slowest troop: since hills cost less, infantry can afford the detour.
+	var army: Army = _state.add_army(1, Vector2i.ZERO, [&"artillery"] as Array[StringName])
 	var hills: Vector2i = Vector2i(1, 0)
 	_state.map.set_relief(hills, &"hills")
 	_state.map.set_forest(hills, true)
@@ -139,6 +140,9 @@ func test_single_step_stays_legal_when_a_detour_would_be_cheaper() -> void:
 	assert_gt(_state.map.land_move_cost(Vector2i.ZERO, hills, false), army.movement_left, "test setup: more than a full turn")
 	_state.map.set_road(Vector2i.ZERO, true)
 	_state.map.set_road(Vector2i(1, -1), true)
+	var detour: int = _state.map.land_move_cost(Vector2i.ZERO, Vector2i(1, -1), false) + _state.map.land_move_cost(Vector2i(1, -1), hills, false)
+	assert_lt(detour, _state.map.land_move_cost(Vector2i.ZERO, hills, false), "test setup: the detour is cheaper")
+	assert_gt(detour, army.movement_left, "test setup: and still more than a full turn")
 	assert_true(ArmyMovement.reachable(_state, army).has(hills), "highlighted")
 	var command: MoveArmyCommand = MoveArmyCommand.create(1, army.id, hills)
 	assert_true(command.validate(_state), "a highlighted tile is a legal move")
