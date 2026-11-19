@@ -17,14 +17,31 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var coastline_flip_percent: int = 0
 
 @export_group("Mountains")
-## Chance per plate boundary for a high chain (hills, mountains, high mountains),
-## a medium chain (hills, mountains) or hill country. The rest gets no chain.
+## Mountains and high mountains stand only in mountain chains, and a map has few of them:
+## about this many per 1000 land tiles …
+@export var mountain_chains_per_1000_land_tiles: int = 0
+## … give or take this many, but at least one.
+@export var mountain_chain_count_spread: int = 0
+## A chain is a line of this many tiles at least …
+@export var mountain_chain_min_tiles: int = 0
+## … and at most this many percent of the map's radius.
+@export var mountain_chain_max_percent_of_radius: int = 0
+## Chains keep this many tiles apart, so two never grow into one wide massif.
+@export var mountain_chain_separation: int = 0
+## Chance for a chain to turn by one step where it could go straight on.
+@export var mountain_chain_turn_percent: int = 0
+## Share of the chains that are high: a ridge of high mountains with mountains on both
+## sides, three tiles wide. The others are two tiles of mountains wide. The first chain of
+## a map is always high, so every map has high mountains.
 @export var chain_high_percent: int = 0
-@export var chain_medium_percent: int = 0
+## A pass of hills crosses a chain every so many tiles, between these two numbers.
+@export var mountain_pass_spacing_min: int = 0
+@export var mountain_pass_spacing_max: int = 0
+## Chance for a plate boundary to become hill country.
 @export var chain_hills_percent: int = 0
 ## Chance that a high-mountain core tile stays high mountains instead of mountains.
 @export var high_mountain_keep_percent: int = 0
-## Chance that a chain core tile is lowered by one step, forming a pass.
+## Chance that a tile of hill country stays flat, so hill country has gaps.
 @export var pass_percent: int = 0
 @export var scattered_hills_percent: int = 0
 

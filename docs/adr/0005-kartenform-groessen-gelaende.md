@@ -84,3 +84,16 @@ Der Übergang ist immer gestaffelt: Hochgebirge grenzt nicht direkt an flaches L
 - Felder außerhalb des Radius gibt es nicht. Die Kostenfunktion der Pfadsuche liefert dort `IMPASSABLE`.
 - Kampf-Modifikatoren für Gelände folgen mit dem ADR zur Kampfformel in Phase 2.
 - Bewegungskosten werden ganze Zahlen (Regel 4 der CLAUDE.md). Feinere Abstufungen entstehen durch skalierte Werte, z. B. flach = 2 und Weg = 1.
+
+## Nachtrag 2026-11-19: Gebirge nur in Gebirgsketten
+
+Philipp hat beim Polieren nach Phase 3 entschieden: Gebirge und Hochgebirge kommen nur noch in Gebirgsketten vor. Der Abschnitt über hohe, mittlere Ketten und Hügelland entlang der Plattengrenzen gilt so nicht mehr.
+
+- Eine mittlere Karte hat 2 bis 4 Ketten. Die Zahl richtet sich nach dem Land: etwa 4 Ketten je 1000 Landfelder, plus oder minus eine.
+- Eine Kette ist eine gezeichnete Linie mit leichten Biegungen. Sie darf lang sein (bis etwa 80 % des Kartenradius), ist aber höchstens 3 Felder breit, meist 2. Einzelne Ausnahmen an Biegungen sind erlaubt.
+- Eine hohe Kette hat einen Kamm aus Hochgebirge mit Gebirge auf beiden Seiten, eine einfache Kette besteht nur aus Gebirge. Die erste Kette jeder Karte ist hoch.
+- Alle 5 bis 8 Felder liegt ein Pass aus Hügeln.
+- Ketten halten Abstand zueinander, zur Küste und zum Kartenrand.
+- Hügel bleiben wie bisher: als Hügelland an manchen Plattengrenzen, einzeln verstreut und als Fuß der Ketten. Der gestaffelte Übergang gilt weiter.
+
+Alle Werte stehen in `data/map_gen/default_map_gen.tres`.
