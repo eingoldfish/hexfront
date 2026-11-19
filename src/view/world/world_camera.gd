@@ -7,7 +7,7 @@ extends Camera3D
 ## A debug aid can change the pitch and turn the view around the vertical axis
 ## (set_angles) to try out perspectives; panning and zooming follow whatever is set.
 
-@export var pitch_degrees: float = 50.0
+@export var pitch_degrees: float = 40.0
 ## Turn of the view around the vertical axis. 0 in the game; only the debug aid changes it.
 @export var yaw_degrees: float = 0.0
 ## How far back along the view direction the camera sits; only needs to clear the terrain.

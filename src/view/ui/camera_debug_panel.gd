@@ -19,7 +19,7 @@ var _pitch: HSlider
 var _yaw: HSlider
 var _pitch_label: Label
 var _yaw_label: Label
-var _default_pitch: float = 50.0
+var _default_pitch: float = 40.0
 
 
 func _ready() -> void:

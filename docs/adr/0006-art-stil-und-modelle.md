@@ -48,7 +48,7 @@ Die Darstellung kennt keine konkreten Modelle, sondern nur **Visual-Sets** als G
 ### Kartenansicht
 
 - Die Weltkarte wird **schräg von oben** gezeigt, wie bei Polytopia:
-  - feste Blickrichtung, ungefähr 50° geneigt
+  - feste Blickrichtung, 40° geneigt (bis 2026-11-19 ungefähr 50°; von Philipp mit den Debug-Reglern ausprobiert und geändert)
   - kein Drehen der Kamera
 - **Orthografische Projektion:**
   - Felder sind vorn und hinten gleich groß, wie bei Polytopia.
