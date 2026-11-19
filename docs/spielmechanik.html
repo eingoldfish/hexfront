@@ -21,7 +21,7 @@ table.free td:first-child { font-weight: 600; }
 ul { margin: 4pt 0; padding-left: 16pt; }
 li { margin: 2.5pt 0; }
 </style></head><body><h1>Hexfront – Spielmechanik</h1>
-<p><span class="sub">Stand der Entscheidungen am 19.11.2026, nach Phase 3 · Sandhuber Interactive</span></p>
+<p><span class="sub">Stand der Entscheidungen am 19.11.2026, nach Phase 3 und dem Polieren danach · Sandhuber Interactive</span></p>
 <p>Dieses Dokument fasst alle Entscheidungen zur Spielmechanik zusammen, samt aller Änderungen gegenüber dem ursprünglichen Konzept. Architektur und Technik stehen in der <code>CLAUDE.md</code> und in den ADRs unter <code>docs/adr/</code>. Bei Widerspruch gelten die ADRs.</p>
 <p><b>Stand jeder Regel:</b> <span class="tag entschieden">entschieden</span> von Philipp festgelegt oder bestätigt · <span class="tag offen">offen</span> noch zu klären. Alle Zahlen sind Startwerte in den Daten, kein Balancing.</p>
 <h2>1. Das Spiel in Kürze</h2>
@@ -36,14 +36,14 @@ li { margin: 2.5pt 0; }
 <h2>2. Weltkarte</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Form</td><td>Ein großes Sechseck aus Hexfeldern mit festen Grenzen. Gleicher Seed ergibt dieselbe Karte.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Größen</td><td>Klein: 631 Felder, 2 bis 3 Spieler. Mittel: 1.387 Felder, 3 bis 5 Spieler. Groß: 2.611 Felder, 5 bis 8 Spieler.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Größen</td><td>Klein: Land bis Radius 14, mit Meer 817 Felder, 2 bis 3 Spieler. Mittel: Land bis Radius 21, mit Meer 1.801 Felder, 3 bis 5 Spieler. Groß: Land bis Radius 29, mit Meer 3.367 Felder, 5 bis 8 Spieler.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Gelände</td><td>Drei Schichten je Feld: Klima (Grasland, Ebene, Wüste, Tundra, Eis, Flachwasser, Tiefsee), Relief (flach, Hügel, Gebirge, Hochgebirge), Wald ja oder nein.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Land und Meer</td><td>Knapp die Hälfte der Karte ist Land. Die Landmassen hängen stärker zusammen als früher, Inseln und Buchten gibt es weiter.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Kartenrand</td><td>Das Land reicht bis Radius 14, 21 oder 29 (klein, mittel, groß). Darum liegen 2, 3 oder 4 Ringe offenes Meer, das Schiffe befahren können; die ganze Karte hat also Radius 16, 24 oder 33. In den äußersten zwei Landringen franst das Land aus, damit die Küste nicht dem Sechseck folgt. Dort steht keine Stadt. Hinter der Karte geht das Tiefsee-Blau ohne Kante weiter.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Gebirgsketten</td><td>Gebirge und Hochgebirge gibt es nur in Gebirgsketten. Eine mittlere Karte hat 2 bis 4 Ketten (etwa 4 je 1000 Landfelder, also 1 bis 2 auf einer kleinen und 5 bis 7 auf einer großen Karte). Eine Kette darf lang sein, ist aber höchstens 3 Felder breit, meist 2. Sie verläuft krumm und ungleichmäßig: Sie ändert ihre Richtung, ist stellenweise nur ein Feld breit, und der Kamm aus Hochgebirge ist immer wieder unterbrochen. Alle 5 bis 8 Felder liegt ein Pass aus Hügeln. Hügel liegen um die Ketten und wie bisher als Hügelland und einzeln auf der Karte.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Relief und Bewegung</td><td>Hügel sind etwas langsamer (1 Bewegungspunkt mehr). Gebirge betreten nur Truppen mit Gebirgsfähigkeit. Hochgebirge ist unpassierbar.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Flüsse</td><td>Verlaufen an den Kanten zwischen zwei Feldern. Das Überqueren kostet zusätzliche Bewegung.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Fog of War</td><td>Zwei Stufen: Erkundetes Gelände bleibt sichtbar, fremde Armeen sieht man nur in der aktuellen Sichtweite. Die Sichtweite ist ein Wert der Truppenart (heute 2 Felder). Erkundete Städte, Grenzen und Bauten bleiben sichtbar.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Fog of War</td><td>Zwei Stufen: Erkundetes Gelände bleibt sichtbar, fremde Armeen sieht man nur in der aktuellen Sichtweite. Die Sichtweite ist ein Wert der Truppenart (heute 2 Felder). Erkundete Städte, Grenzen und Bauten bleiben sichtbar. Unerkundete Felder liegen unter niedrigen Wolken; Hügel, Gebirge und Wald erscheinen erst mit dem Erkunden.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Sicht von der Höhe</td><td>Eine Armee auf Gebirge sieht ein Feld weiter, auf Hochgebirge zwei. Hügel geben keinen Bonus. Auf Gebirge kommt nur Gebirgsinfanterie, Hochgebirge ist für alle gesperrt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Bewegung</td><td>Bewegungspunkte je Runde. Eine Armee ist so schnell wie ihre langsamste Truppe. Mit vollen Punkten darf sie immer einen Schritt auf ein passierbares Nachbarfeld tun.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Bewegung nach Wissen</td><td>Ein Zug wird mit dem Wissen des Spielers geplant. Trifft die Armee auf eine ungesehene Armee, hält sie davor an und behält ihre restlichen Punkte.</td><td><span class="tag entschieden">entschieden</span></td></tr>
@@ -61,8 +61,8 @@ li { margin: 2.5pt 0; }
 <tr><td>Kleinste Einheit</td><td>Auf der Weltkarte ist das Bataillon die kleinste Einheit. Es lässt sich nicht teilen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Zusammenstellen</td><td>Armeen stellt der Spieler selbst zusammen. Eine Armee kann aus einer einzigen Truppe bestehen oder aus einer beliebigen Mischung.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Zusammenlegen</td><td>Eigene Armeen in Reichweite, die Platz für alle Truppen haben, sind grün markiert. Antippen legt die beiden zusammen. Wer sich anschließt, bringt der Armee keine Bewegung mit.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Aufteilen und Umstellen</td><td>Über „Armee“: Truppen antippen, „Auswahl ziehen“, dann ein beleuchtetes Feld (neue Armee) oder eine grün markierte eigene Armee (die Truppen wechseln dorthin). Nur ganze Truppen. Abgeteilte Truppen ziehen mit ihrer eigenen Bewegung, abzüglich dessen, was ihre Armee in diesem Zug schon verbraucht hat.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Auflösen</td><td>Möglich, ohne Erstattung. Eine Erstattung kann später eine Technologie sein.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Aufteilen und Umstellen</td><td>Eine eigene Armee antippen: Die Leiste unten zeigt ihre Truppen. Truppen antippen, dann ein beleuchtetes Feld (neue Armee) oder eine grün markierte eigene Armee (die Truppen wechseln dorthin). Nur ganze Truppen. Abgeteilte Truppen ziehen mit ihrer eigenen Bewegung, abzüglich dessen, was ihre Armee in diesem Zug schon verbraucht hat. Sie laufen sichtbar zu ihrem Ziel.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Auflösen</td><td>Gewählte Truppen in der Leiste „Auflösen“, mit einmaliger Rückfrage. Ohne Erstattung. Eine Erstattung kann später eine Technologie sein.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Auffüllen</td><td>Eine Armee in einer eigenen Stadt, die sich in diesem Zug noch nicht bewegt hat, bekommt ihre Figuren zurück. Das kostet je Truppe den Anteil ihres Preises, der den fehlenden Figuren entspricht, und den Zug der Armee.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Tempo auf der Karte</td><td>Kavallerie 10, Infanterie und Gebirgsinfanterie 6, Artillerie 4 Bewegungspunkte. Ein Feld Grasland kostet 2, Wald 2 dazu, Hügel 1 dazu, ein Weg 1. Auf offenem Land sind das 5, 3 und 2 Felder je Zug, über Hügel 3, 2 und 1.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 </tbody></table>
@@ -129,7 +129,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Gebiet</td><td>Die Felder im Umkreis von einem Feld, ab Stufe 3 von zwei Feldern, ab Stufe 7 von drei Feldern. Stufe 7 ist der Ausbau, mit dem die Stadt ihre letzte Verbesserung bekommt. Überschneiden sich zwei Gebiete, gehört ein Feld der näheren Stadt, bei Gleichstand der älteren. Grenzen sind farbige Linien.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Bevölkerung</td><td>Eine Stadt hat einen Einwohner. Feld, Sägewerk, Mine, Hafen und Fischerei bringen je einen dazu. Eine Schmiede bringt einen und einen weiteren je Mine daneben, eine Windmühle einen je Feld daneben.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Gold</td><td>Jeder Einwohner zahlt 1 Gold je Runde.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Ausbau</td><td>Ein Knopf „Ausbauen“ am Stadtfeld, sobald die Bevölkerung reicht. Städte lassen sich ohne Ende ausbauen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Ausbau</td><td>Die Stadt antippen: Die Leiste unten zeigt „Ausbauen“ und „Ausbilden“. „Ausbauen“ öffnet ein Menü mit dem nächsten Ausbau, sobald die Bevölkerung reicht. Städte lassen sich ohne Ende ausbauen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Wahl nach dem Ausbau</td><td>Nach dem Ausbau erscheint ein Menü mit allen Verbesserungen, die die Stadt noch bekommen kann. Die Wahl kann warten und bleibt offen. Jede Verbesserung gibt es je Stadt einmal.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Nach allen Verbesserungen</td><td>Hat eine Stadt alle sechs, bringt jeder weitere Ausbau 2 Gold je Runde. Der genaue Verlauf wird später geregelt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Einnahme</td><td>Eine fremde oder neutrale Stadt betritt man nur durch einen Angriff. Wer das Gefecht auf dem Stadtfeld gewinnt, besitzt die Stadt sofort, mit ihren Bauten. Eine Truppe in Ausbildung geht verloren.</td><td><span class="tag entschieden">entschieden</span></td></tr>
@@ -143,6 +143,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Stufe 2 → 3</td><td>6</td><td>10 Holz</td><td>Miliz: 3 Truppen, Gebiet mit zwei Feldern Umkreis</td></tr>
 <tr><td>Stufe 3 → 4</td><td>10</td><td>16 Holz, 14 Eisen</td><td>Miliz: 4 Truppen</td></tr>
 <tr><td>jeder weitere</td><td>10</td><td>je 6 Holz und 6 Eisen mehr als der vorige</td><td>–</td></tr>
+<tr><td>Stufe 6 → 7</td><td>10</td><td>wie jeder weitere</td><td>Gebiet mit drei Feldern Umkreis</td></tr>
 </tbody></table>
 <p><b>Verbesserungen</b>:</p>
 <table class="free"><thead><tr><th>Verbesserung</th><th>Wirkung</th></tr></thead><tbody>
@@ -158,9 +159,9 @@ li { margin: 2.5pt 0; }
 <tr><td>Rohstoffe</td><td>Gold, Nahrung, Holz, Eisen. Später kommen keine neuen dazu.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Vorrat</td><td>Ein gemeinsamer Vorrat je Spieler. Oben rechts steht der Vorrat und in Klammern, was die nächste Runde bringt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Herkunft</td><td>Aus Bauten, die der Spieler im Gebiet seiner Städte errichtet, und aus Verbesserungen der Städte. Gold kommt aus der Bevölkerung.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Bauen</td><td>Ohne Arbeiter-Truppe: ein Feld im eigenen Gebiet antippen und einen Bau wählen. Ein Bau je Feld, keiner auf dem Stadtfeld.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Je Feld und Zug</td><td>Auf einem Feld geht je Zug nur eine Sache: bauen, ausbauen, roden oder aufforsten. Roden und danach Aufforsten braucht zwei Züge.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Bauten ausbauen</td><td>Eine Technologie für Felder, Sägewerke oder Minen wirkt nicht von selbst. Sie erlaubt eine weitere Stufe, und jeder Bau wird einzeln ausgebaut und bezahlt. Die Stufe gehört zum Bau und bleibt, wenn die Stadt den Besitzer wechselt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Bauen</td><td>Ohne Arbeiter-Truppe: ein Feld im eigenen Gebiet antippen und in der Leiste unten einen Bau wählen. Ein Bau je Feld, keiner auf dem Stadtfeld. Auf Wasserfeldern im Gebiet geht nur die Fischerei.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Je Feld und Zug</td><td>Auf einem Feld geht je Zug nur eine Sache: bauen, ausbauen, abreißen, roden, aufforsten oder einen Weg aus der Stadt bauen. Roden und danach Aufforsten braucht zwei Züge.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Bauten ausbauen</td><td>Eine Technologie für Felder, Sägewerke, Minen oder Fischereien wirkt nicht von selbst. Sie erlaubt eine weitere Stufe, und jeder Bau wird einzeln ausgebaut und bezahlt. Die Stufe gehört zum Bau und bleibt, wenn die Stadt den Besitzer wechselt. Auf der Karte zeigt jede Stufe ein weiteres Haus auf dem Feld.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Einkommen</td><td>Kommt, wenn der eigene Zug beginnt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Unterhalt</td><td>Keiner. Später im Balancing können Truppen Nahrung brauchen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Obergrenze für Truppen</td><td>Keine, außer dem, was man bezahlen kann.</td><td><span class="tag entschieden">entschieden</span></td></tr>
@@ -177,10 +178,10 @@ li { margin: 2.5pt 0; }
 <tr><td>Schmiede</td><td>flach oder Hügel ohne Wald, braucht Schmiedekunst, nur eine je Stadt</td><td>5 Holz, 2 Eisen</td><td>Minen auf Nachbarfeldern bringen 50 % mehr Eisen. 1 Einwohner, dazu 1 je Mine daneben.</td><td>–</td></tr>
 <tr><td>Windmühle</td><td>flach oder Hügel ohne Wald, braucht Mühlenbau, nur eine je Stadt</td><td>5 Holz</td><td>Felder auf Nachbarfeldern bringen 50 % mehr Nahrung. 1 Einwohner je Feld daneben.</td><td>–</td></tr>
 <tr><td>Roden</td><td>Wald</td><td>1 Gold</td><td>einmalig 6 Holz, der Wald ist weg</td><td>–</td></tr>
-<tr><td>Aufforsten</td><td>flaches oder hügeliges Land ohne Wald</td><td>3 Gold</td><td>neuer Wald</td><td>–</td></tr>
+<tr><td>Aufforsten</td><td>Grasland, Ebene oder Tundra, flach oder Hügel, ohne Wald</td><td>3 Gold</td><td>neuer Wald</td><td>–</td></tr>
 <tr><td>Abreißen</td><td>jeder Bau im Gebiet einer eigenen Stadt</td><td>1 Gold</td><td>Der Bau ist weg, ohne Erstattung. Wald und Weg bleiben. Das Feld ist ab der nächsten Runde wieder frei.</td><td>–</td></tr>
 </tbody></table>
-<p>Jeder Bau außer Roden und Aufforsten bringt der Stadt einen Einwohner.</p>
+<p>Feld, Sägewerk, Mine, Hafen, Fischerei und Schmiede bringen der Stadt je einen Einwohner. Die Schmiede bringt einen weiteren je Mine daneben, die Windmühle einen je Feld daneben. Roden, Aufforsten und Abreißen lassen keinen Bau stehen.</p>
 <h2>10. Produktion von Truppen</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Auftrag</td><td>Eine Stadt bildet jeweils eine Truppe einer Truppenart aus. Der Preis wird beim Auftrag ganz bezahlt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
@@ -198,11 +199,11 @@ li { margin: 2.5pt 0; }
 <h2>11. Entwicklungsbaum</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Aufbau</td><td>Sechs Zweige: Infanterie, Kavallerie, Artillerie, Seefahrt, Anbau und Städte, Bergbau und Schmiede.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Umfang</td><td>Heute elf Technologien. Geplant sind deutlich mehr als 20, weil Spezialtruppen dazukommen. Der Baum wächst mit neuen Funktionen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Umfang</td><td>Heute dreizehn Technologien. Geplant sind deutlich mehr als 20, weil Spezialtruppen dazukommen. Der Baum wächst mit neuen Funktionen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Forschen</td><td>Eine Technologie zur Zeit, mit Gold bezahlt beim Beginn, fertig nach 1 bis 3 Runden. Kein fünfter Rohstoff.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Preis</td><td>Jede weitere eigene Stadt macht Forschung 25 % teurer. Ein größeres Reich forscht also insgesamt mehr, aber nicht im Verhältnis 1 zu 1.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Spezialisierung</td><td>Die Grundlagen kann jeder erforschen. Am Anfang und in der Mitte der Partie muss man sich spezialisieren. Im Endspiel kann ein großes Reich vielleicht alles erreichen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Bedienung</td><td>Der Knopf unter den Rohstoffen sagt, was gerade erforscht wird, und öffnet den Baum. Was sich nicht starten lässt, ist grau und sagt warum.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Bedienung</td><td>Der Knopf „Forschung“ unten in der Leiste sagt, was gerade erforscht wird, und öffnet den Baum. Was sich nicht starten lässt, ist grau und sagt warum. Passt der Baum nicht auf den Bildschirm, lässt er sich scrollen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 </tbody></table>
 <table class="free"><thead><tr><th>Zweig</th><th>Technologie</th><th>Kostet</th><th>Dauer</th><th>Wirkung</th><th>Setzt voraus</th></tr></thead><tbody>
 <tr><td>Infanterie</td><td>Gebirgsjäger</td><td>8 Gold</td><td>1 Runde</td><td>Gebirgsinfanterie ausbilden</td><td>–</td></tr>
@@ -219,7 +220,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Bergbau und Schmiede</td><td>Brückenbau</td><td>15 Gold</td><td>2 Runden</td><td>Wege am Fluss ohne Aufpreis</td><td>Bergbau</td></tr>
 <tr><td>Bergbau und Schmiede</td><td>Schmiedekunst</td><td>14 Gold</td><td>2 Runden</td><td>Schmiede bauen</td><td>Bergbau</td></tr>
 </tbody></table>
-<p>Entfallen gegenüber dem ersten Vorschlag: Stadtrecht und Manufakturen (Städte wachsen über ihre Bevölkerung, nicht über den Baum) und die Schmiede (ohne eigene Wirkung). Später vorgesehen: Spezialtruppen, Haubitze, große Schiffe, Dampfschiff, Eisenbahn, weitere Stufen für Bauten.</p>
+<p>Entfallen gegenüber dem ersten Vorschlag: Stadtrecht und Manufakturen (Städte wachsen über ihre Bevölkerung, nicht über den Baum). Die Schmiede war zunächst gestrichen und ist seit dem 19.11.2026 ein Bau mit eigener Wirkung. Später vorgesehen: Spezialtruppen, Haubitze, große Schiffe, Dampfschiff, Eisenbahn, weitere Stufen für Bauten.</p>
 <h2>12. Seefahrt</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Hafen</td><td>Ein Bau auf einem Küstenfeld im Gebiet einer eigenen Stadt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
@@ -250,11 +251,11 @@ li { margin: 2.5pt 0; }
 <h2>14. Bots</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
 <tr><td>Grundsatz</td><td>Bots geben dieselben Befehle wie der Spieler und sehen nur, was ihr Spieler sehen darf. Bis zur Diplomatie sind alle miteinander im Krieg.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Wirtschaft</td><td>Der Bot wählt Verbesserungen, baut Städte aus, baut im Gebiet (immer das, wovon er am wenigsten einnimmt), baut Bauten aus, bildet Truppen aus und forscht. Er hält höchstens vier Truppen je eigener Stadt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Wirtschaft</td><td>Der Bot wählt Verbesserungen, baut Städte aus, baut im Gebiet (immer das, wovon er am wenigsten einnimmt, auch Fischereien), baut Bauten aus, bildet Truppen aus und forscht. Schmiede und Windmühle baut er nur dort, wo sie mindestens einem Bau helfen. Er hält höchstens vier Truppen je eigener Stadt. Er baut keine Wege aus der Stadt und reißt nichts ab.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Armeen</td><td>Sie füllen in eigenen Städten auf, schließen sich zu größeren zusammen, greifen an, marschieren auf Städte zu, die sie voraussichtlich einnehmen, und erkunden sonst. Eine Armee bleibt in ihrer Stadt, solange eine fremde Armee in der Nähe zu sehen ist.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Abwägen</td><td>Vor einem Angriff rechnet der Bot das Gefecht sechsmal zur Probe durch und greift nur an, wenn er oft genug gewinnt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Im gespielten Gefecht</td><td>Die Figuren des Bots handeln nur nach ihrem Verhalten. Ein Anführer-Bot kommt später.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Zur See</td><td>Der Bot fährt noch nicht zur See. Er baut Häfen, schifft aber keine Armeen ein.</td><td><span class="tag offen">offen</span></td></tr>
+<tr><td>Zur See</td><td>Der Bot fährt noch nicht zur See. Er baut Häfen, schifft aber keine Armeen ein. Philipp hat das am 19.11.2026 vorerst so belassen.</td><td><span class="tag offen">offen</span></td></tr>
 </tbody></table>
 <table class="free"><thead><tr><th>Schwierigkeit</th><th>Einkommen des Bots</th><th>Greift an, wenn er von 6 Probe-Gefechten gewinnt</th></tr></thead><tbody>
 <tr><td>Leicht</td><td>75 %</td><td>alle 6</td></tr>
@@ -266,7 +267,19 @@ li { margin: 2.5pt 0; }
 <tr><td>Baumeister</td><td>Bauten und Ausbau</td><td>vorsichtiger</td><td>Markt, Werkstatt, Kornspeicher</td></tr>
 <tr><td>Gelehrter</td><td>Forschung, dann Bauten</td><td>wie die Stufe</td><td>Markt, Wachturm, Werkstatt</td></tr>
 </tbody></table>
-<h2>15. Truppenarten</h2>
+<h2>15. Bedienung der Weltkarte</h2>
+<table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
+<tr><td>Oben rechts</td><td>Die Rohstoffe in einer Zeile und rechts daneben das Menü-Symbol (drei Linien).</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Menü</td><td>Zeigt Runde und Spieler am Zug, dazu „Hauptmenü“ und „Schließen“. In Debug-Builds gibt es das Untermenü „Debug“.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Leiste unten</td><td>Eine Leiste unten in der Mitte, die sich mit ihren Knöpfen nach beiden Seiten ausbreitet. Nichts ausgewählt: „Forschung“ und „Zug beenden“. Solange etwas ausgewählt ist, fehlt „Zug beenden“; „Schließen“ hebt die Auswahl auf.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Feld ausgewählt</td><td>Die Leiste zeigt, was auf dem Feld steht, und als Knöpfe, was dort geht: Bauten, Roden, Aufforsten, Ausbau eines Baus, Weg, Abreißen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Stadt ausgewählt</td><td>Die Leiste zeigt Stufe, Bevölkerung und Verbesserungen, dazu „Ausbauen“ und „Ausbilden“. Beide öffnen ein Menü in der Mitte des Bildschirms.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Armee ausgewählt</td><td>Die Leiste zeigt die Truppen als Knöpfe, dazu „Weg bauen“ und „Auffüllen“, wo es geht, und „Auflösen“.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Kamera</td><td>Schräg von oben, 40° geneigt, ohne Drehung. Ein Finger schwenkt, zwei Finger zoomen.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Animationen</td><td>Armeen laufen Feld für Feld. Abgetrennte Truppen laufen zu ihrem Feld, überwechselnde Truppen in die andere Armee. Bot-Armeen in Sicht laufen nacheinander.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Debug-Hilfen</td><td>Nur in Debug-Builds, im Menü unter „Debug“ ein- und auszuschalten: Statusanzeige (FPS, Seed, Runde, Hex mit Klima und Relief, Version), Karte aufdecken, Frei bewegen, Unbegrenzte Rohstoffe (999 von allem), Kamera-Regler für Neigung und Drehung. Sie ändern die Regeln nicht.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+</tbody></table>
+<h2>16. Truppenarten</h2>
 <p><b>Im Spiel vorhanden</b> (Startwerte):</p>
 <table><thead><tr><th>Truppe</th><th>Eigenschaften</th></tr></thead><tbody>
 <tr><td>Infanterie</td><td>8 Figuren. Muskete mit mittlerer Reichweite, lädt lange nach. Stark gegen Berittene. Kann nicht über Gebirge.</td></tr>
@@ -287,7 +300,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Leichte Infanterie (Gebirgsjäger?)</td><td>Etwas teurer als normale Infanterie, können über Berge, begrenzte Späher-Funktion. Sonst wie Infanterie, nur weniger Mann.</td></tr>
 </tbody></table>
 <p>Diese Ideen brauchen Mechaniken, die es noch nicht gibt und die jeweils eine eigene Entscheidung verlangen: Sturmangriff und Sprint, Flanke und Hinterhalt, eine begrenzte Anzahl je Truppenart, ein zweiter Angriff für kurze Entfernung. Spähen (größere Sichtweite) und das Überqueren von Gebirge gibt es schon als Werte der Truppenart.</p>
-<h2>16. Für spätere Phasen vorgesehen</h2>
+<h2>17. Für spätere Phasen vorgesehen</h2>
 <table><thead><tr><th>Wann</th><th>Was</th></tr></thead><tbody>
 <tr><td>Phase 4</td><td>Diplomatie: Bündnis, Krieg, Frieden, Handel, Durchmarschrecht, dazu Bündnisse mit mehreren Partnern. Keine Staatsformen oder Gesetze.</td></tr>
 <tr><td>Phase 4</td><td>Moral der Städte und Aufstände.</td></tr>
@@ -295,13 +308,13 @@ li { margin: 2.5pt 0; }
 <tr><td>Phase 5</td><td>Das Seesystem mit Kriegsschiffen, die gegen andere Schiffe kämpfen. Eisenbahn. Abschluss des Baums und Balancing.</td></tr>
 <tr><td>Danach</td><td>Selbst spielbare Seegefechte. Unterhalt für Truppen. Bots, die zur See fahren. Feineres Verhalten der Bots und ein Anführer-Bot im Gefecht.</td></tr>
 <tr><td>Danach</td><td>Mauern einreißen oder von ihnen herab schießen. Weitere Stufen für Bauten. Erstattung beim Auflösen als Technologie.</td></tr>
-<tr><td>Oberfläche</td><td>Ein eigener Stadt-Dialog statt des Menüs unten links. Ausgebaute Städte und Mauern auf der Weltkarte sichtbar machen.</td></tr>
+<tr><td>Oberfläche</td><td>Ausgebaute Städte und Mauern auf der Weltkarte sichtbar machen. Erreichbare Felder deutlicher markieren.</td></tr>
 <tr><td>Danach</td><td>Vielleicht drei Zivilisationen zur Wahl, mit eigenem Forschungsstand und eigenen Starttruppen.</td></tr>
 <tr><td>Grafik</td><td>Endgültige Modelle, Bodentexturen, animierte Figuren.</td></tr>
 </tbody></table>
-<h2>17. Offene Punkte</h2>
-<ul><li><b>Bots zur See:</b> Der Bot schifft keine Armeen ein. Auf Karten mit getrennten Landmassen bleibt er auf seiner.</li><li><b>Bündnisse und Sieg:</b> Ob man im klassischen Modus auch die Hauptstädte von Partnern halten muss, entscheidet sich mit der Diplomatie in Phase 4.</li><li><b>Gold aus endlosem Stadtausbau:</b> Heute 2 Gold je Runde für jeden Ausbau ohne Verbesserung. Der Verlauf soll später geregelt werden.</li><li><b>Begrenzte Anzahl bei Elite-Truppen:</b> Die Ideenliste sieht sie vor, bisher gibt es keine Obergrenze für Truppen.</li><li><b>Miliz:</b> In der Ideenliste ist sie auch eine ausbildbare leichte Infanterie. Heute ist sie nur die Verteidigung einer leeren Stadt.</li><li><b>Zwei Truppen mit Gebirgsfähigkeit:</b> Jäger und Gebirgsjäger aus der Ideenliste überschneiden sich mit der vorhandenen Gebirgsinfanterie.</li><li><b>Sicht und Zugweite:</b> Infanterie zieht 3 Felder und sieht 2 Felder weit.</li><li><b>Moral und Aufstände:</b> Konzeptpunkte 13 und 15, für Phase 4.</li><li><b>Abnahme von Phase 3</b> auf dem Handy steht aus.</li></ul>
-<h2>18. Änderungen gegenüber dem ursprünglichen Konzept</h2>
+<h2>18. Offene Punkte</h2>
+<ul><li><b>Bots zur See:</b> Der Bot schifft keine Armeen ein. Auf Karten mit getrennten Landmassen bleibt er auf seiner.</li><li><b>Bündnisse und Sieg:</b> Ob man im klassischen Modus auch die Hauptstädte von Partnern halten muss, entscheidet sich mit der Diplomatie in Phase 4.</li><li><b>Gold aus endlosem Stadtausbau:</b> Heute 2 Gold je Runde für jeden Ausbau ohne Verbesserung. Der Verlauf soll später geregelt werden.</li><li><b>Begrenzte Anzahl bei Elite-Truppen:</b> Die Ideenliste sieht sie vor, bisher gibt es keine Obergrenze für Truppen.</li><li><b>Miliz:</b> In der Ideenliste ist sie auch eine ausbildbare leichte Infanterie. Heute ist sie nur die Verteidigung einer leeren Stadt.</li><li><b>Zwei Truppen mit Gebirgsfähigkeit:</b> Jäger und Gebirgsjäger aus der Ideenliste überschneiden sich mit der vorhandenen Gebirgsinfanterie.</li><li><b>Sicht und Zugweite:</b> Infanterie zieht 3 Felder (über Hügel 2) und sieht 2 Felder weit.</li><li><b>Moral und Aufstände:</b> Konzeptpunkte 13 und 15, für Phase 4.</li><li><b>100 Bot-Partien:</b> Die Roadmap verlangt für Phase 3 hundert Bot-Partien ohne Absturz. Der Lauf steht noch aus; bisher gibt es einen Test mit drei Partien.</li><li><b>Abnahme von Phase 3:</b> Philipp hat Phase 3 und das Polieren auf dem Handy abgenommen (19.11.2026). Offen ist nur noch die Animation beim Überwechseln von Truppen.</li><li><b>Wege durch den Bot:</b> Der Bot baut keine Wege aus der Stadt und reißt keine Bauten ab.</li></ul>
+<h2>19. Änderungen gegenüber dem ursprünglichen Konzept</h2>
 <table><thead><tr><th>Datum</th><th>Änderung</th></tr></thead><tbody>
 <tr><td>16.11.2026</td><td>Ursprüngliches Konzept: Zeitspanne vom Ersten Weltkrieg bis in die Zukunft, sechs Epochen, lange Partien.</td></tr>
 <tr><td>17.11.2026</td><td>Ein Zeitalter statt mehrerer Epochen (etwa 1750 bis 1850). Kürzere Partien. Kavallerie statt Maschinengewehr. Schiffe und Gleise kommen dazu. Kanonen brauchen freie Sicht.</td></tr>
@@ -337,4 +350,6 @@ li { margin: 2.5pt 0; }
 <tr><td>19.11.2026</td><td>Die Fischerei lässt sich ausbauen. Jeder Ausbau eines Baus zeigt ein weiteres Haus auf dem Feld.</td></tr>
 <tr><td>19.11.2026</td><td>Mit dem letzten Stufenausbau (Stufe 7) wächst das Gebiet einer Stadt auf drei Felder Umkreis.</td></tr>
 <tr><td>19.11.2026</td><td>Offenes Meer um die Karte (2, 3 oder 4 befahrbare Ringe), ausgefranster Landrand ohne Städte, Tiefsee-Blau ohne Kante hinter der Karte.</td></tr>
+<tr><td>19.11.2026</td><td>Bedienung der Weltkarte aufgeräumt: Menü-Symbol oben rechts mit Debug-Untermenü, eine Leiste unten in der Mitte für Zug, Feld, Stadt und Armee. Standard-Neigung der Kamera 40°. Niedrige Wolken, die über den Kartenrand ausfransen. Abgetrennte und überwechselnde Truppen laufen sichtbar.</td></tr>
+<tr><td>19.11.2026</td><td>Phase 3 und das Polieren sind auf dem Handy abgenommen. Offen sind die 100 Bot-Partien.</td></tr>
 </tbody></table></body></html>

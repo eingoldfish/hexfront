@@ -128,3 +128,4 @@ Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
 - Bauten lassen sich für 1 Gold abreißen, das Feld ist ab der nächsten Runde wieder frei. Nachtrag in ADR 0019.
 - Neuer Bau Fischerei auf Wasserfeldern im Stadtgebiet. Nachtrag in ADR 0019.
 - Um die Karte liegen 2, 3 oder 4 Ringe offenes, befahrbares Meer; das Land franst zum Rand hin aus und trägt dort keine Städte; hinter der Karte geht das Tiefsee-Blau ohne Kante weiter. Nachtrag in ADR 0005.
+- Bedienung der Weltkarte aufgeräumt (Menü-Symbol, Debug-Untermenü, Leiste unten in der Mitte), Standard-Neigung der Kamera 40°, niedrige Wolken. Phase 3 und das Polieren sind auf dem Handy abgenommen; offen sind die 100 Bot-Partien. Stand in `docs/spielmechanik.pdf`, Abschnitt 15 und 18.
