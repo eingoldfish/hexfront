@@ -89,6 +89,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 		var formed: Army = state.add_army(player_id, walk.path.back(), [] as Array[StringName])
 		formed.units = part.units
 		formed.movement_left = walk.movement_left
+		# The new army walked here from the old one's tile; the view plays that walk.
+		events.append(ArmyMovedEvent.create(formed, walk.path))
 	if army.units.is_empty():
 		state.remove_army(army.id)
 	events.push_front(ArmyReorganizedEvent.create(player_id, target if host != null else walk.path.back()))

@@ -49,6 +49,14 @@ func test_troops_sent_to_a_free_tile_become_a_new_army() -> void:
 	assert_eq(_types(formed), [&"cavalry"] as Array[StringName])
 	assert_eq(formed.units[0].figures, 3, "the troop keeps its losses")
 	assert_true(events[0] is ArmyReorganizedEvent)
+	# Regression: the split-off army walked to its tile, but no event told the view so, and
+	# it just appeared there.
+	var walks: Array[GameEvent] = events.filter(func(event: GameEvent) -> bool: return event is ArmyMovedEvent)
+	assert_eq(walks.size(), 1)
+	var walk: ArmyMovedEvent = walks[0]
+	assert_eq(walk.army_id, formed.id, "the new army is the one that walks")
+	assert_eq(walk.route[0], HOME, "it sets out from the old army's tile")
+	assert_eq(walk.route[-1], NEAR)
 
 
 func test_split_off_troops_move_as_far_as_they_alone_can() -> void:
