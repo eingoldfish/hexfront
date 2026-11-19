@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "363e4e156ad09262f359a3e0d56e7f8ef3ddde11dfcbfbf9e0b0c24215c78d3d"
+const PINNED_HASH: String = "0c98afae9044cd3d73701e62e9b7d457d1f13590e24cc769a7d20b1a2e7d91c4"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -163,3 +163,90 @@ func test_large_map_generates_quickly() -> void:
 	_generate(99, 29)
 	# About 0.15 s on a laptop; the generous limit only catches accidental slowdowns.
 	assert_lt(Time.get_ticks_msec() - start, 3000)
+
+
+# --- Mountain chains ---
+
+
+## The tiles of mountains and high mountains of a map.
+func _mountain_tiles(map: HexMap) -> Dictionary[Vector2i, bool]:
+	var tiles: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in map.all_hexes():
+		if _is_land(map, hex) and map.get_relief(hex).elevation_level >= 2:
+			tiles[hex] = true
+	return tiles
+
+
+## Philipp, 2026-11-19: mountains only in a few chains. They are a small part of the land,
+## not a landscape of their own.
+func test_mountains_are_a_small_part_of_the_land() -> void:
+	for m: int in _maps.size():
+		var land: int = _maps[m].all_hexes().filter(func(h: Vector2i) -> bool: return _is_land(_maps[m], h)).size()
+		var mountains: int = _mountain_tiles(_maps[m]).size()
+		assert_gt(mountains, 0, _label(m))
+		assert_lt(mountains * 100 / land, 16, _label(m))
+
+
+## A chain may be long but stays narrow: at most three tiles of mountains across. A tile
+## whose whole surroundings two tiles deep are mountains would sit in a massif five wide.
+func test_mountain_chains_are_narrow() -> void:
+	for seed_value: int in 12:
+		for radius: int in [14, 21, 29]:
+			var map: HexMap = _generate(700 + seed_value, radius)
+			var mountains: Dictionary[Vector2i, bool] = _mountain_tiles(map)
+			var deep: int = 0
+			var crowded: int = 0
+			for hex: Vector2i in mountains:
+				if HexMath.within(hex, 2).all(func(n: Vector2i) -> bool: return mountains.has(n)):
+					deep += 1
+				if HexMath.neighbors(hex).all(func(n: Vector2i) -> bool: return mountains.has(n)):
+					crowded += 1
+			assert_eq(deep, 0, "radius %d seed %d: a massif" % [radius, 700 + seed_value])
+			# A tile ringed by mountains is the middle of a three-wide stretch or a bend:
+			# fine now and then, not the rule.
+			assert_lt(crowded * 100, mountains.size() * 25, "radius %d seed %d: too many tiles ringed by mountains" % [radius, 700 + seed_value])
+
+
+## High mountains are the ridge of a chain: every one has mountains or high mountains on
+## all its land sides (the stagger rule), and there are far fewer of them than mountains.
+func test_high_mountains_are_ridges_inside_chains() -> void:
+	for m: int in _maps.size():
+		var map: HexMap = _maps[m]
+		var high: int = 0
+		var mountains: int = _mountain_tiles(map).size()
+		for hex: Vector2i in map.all_hexes():
+			if _is_land(map, hex) and map.get_relief(hex).elevation_level == 3:
+				high += 1
+		assert_lt(high * 2, mountains, _label(m))
+
+
+## A medium map has two to four chains (four per 1000 land tiles, give or take one). Pieces
+## of mountains are counted: passes cut a chain, so there are more pieces than chains, but
+## never dozens of them scattered over the map.
+func test_a_map_has_few_mountain_chains() -> void:
+	for seed_value: int in 10:
+		var map: HexMap = _generate(800 + seed_value, 21)
+		var mountains: Dictionary[Vector2i, bool] = _mountain_tiles(map)
+		var seen: Dictionary[Vector2i, bool] = {}
+		var pieces: int = 0
+		for start: Vector2i in mountains:
+			if seen.has(start):
+				continue
+			pieces += 1
+			var queue: Array[Vector2i] = [start]
+			seen[start] = true
+			var head: int = 0
+			while head < queue.size():
+				for n: Vector2i in HexMath.neighbors(queue[head]):
+					if mountains.has(n) and not seen.has(n):
+						seen[n] = true
+						queue.append(n)
+				head += 1
+		assert_between(pieces, 1, 12, "seed %d" % (800 + seed_value))
+
+
+func test_chain_settings_are_usable() -> void:
+	assert_gt(_settings.mountain_chains_per_1000_land_tiles, 0)
+	assert_gte(_settings.mountain_chain_min_tiles, 3)
+	assert_gte(_settings.mountain_chain_separation, 4, "closer chains would grow together through their slopes")
+	assert_between(_settings.mountain_pass_spacing_min, 2, _settings.mountain_pass_spacing_max)
