@@ -6,21 +6,27 @@
   "state": {
     "turn": 4,
     "current_player_index": 1,
+    "game_mode": "classic",
+    "is_over": false,
+    "winner_id": -1,
     "players": [
       {
         "id": 1,
         "display_name": "Player",
-        "is_bot": false
+        "is_bot": false,
+        "is_eliminated": false
       },
       {
         "id": 2,
         "display_name": "Bot A",
-        "is_bot": true
+        "is_bot": true,
+        "is_eliminated": false
       },
       {
         "id": 3,
         "display_name": "Bot B",
-        "is_bot": true
+        "is_bot": true,
+        "is_eliminated": false
       }
     ],
     "rng": {
@@ -771,6 +777,7 @@
         ],
         "owner_id": 1,
         "is_capital": true,
+        "capital_of": 1,
         "level": 1,
         "improvements": [],
         "open_choices": 0,
@@ -786,6 +793,7 @@
         ],
         "owner_id": 2,
         "is_capital": true,
+        "capital_of": 2,
         "level": 1,
         "improvements": [],
         "open_choices": 0,
@@ -801,6 +809,7 @@
         ],
         "owner_id": 3,
         "is_capital": true,
+        "capital_of": 3,
         "level": 1,
         "improvements": [],
         "open_choices": 0,
@@ -816,6 +825,7 @@
         ],
         "owner_id": -1,
         "is_capital": false,
+        "capital_of": -1,
         "level": 1,
         "improvements": [],
         "open_choices": 0,

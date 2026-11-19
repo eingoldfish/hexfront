@@ -10,6 +10,12 @@ const FIRST_TURN: int = 1
 
 var turn: int = FIRST_TURN
 var current_player_index: int = 0
+## How the match is won: one of the GameMode ids (ADR 0023).
+var game_mode: StringName = GameMode.CLASSIC
+## The match is decided or the last human is out. Nothing can be ordered any more.
+var is_over: bool = false
+## Who won, or Victory.NO_WINNER.
+var winner_id: int = Victory.NO_WINNER
 var players: Array[PlayerState] = []
 var rng: GameRng = GameRng.new()
 ## The content data this match is played with. Held here so it is loaded once, not on every
@@ -46,9 +52,11 @@ func _init(match_rules: GameRules = null) -> void:
 ## A new match: map, start positions and cities come from the seed, so the same seed always
 ## gives the same world. Every player starts with a capital and one army standing in it.
 static func new_game(
-	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null
+	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null,
+	mode: StringName = GameMode.CLASSIC
 ) -> GameState:
 	var state: GameState = GameState.new(match_rules)
+	state.game_mode = mode
 	state.players = match_players.duplicate()
 	state.rng = GameRng.new(seed_value)
 	var settings: MapGenSettings = state.rules.map_gen
@@ -171,6 +179,9 @@ func to_dict() -> Dictionary:
 	return {
 		"turn": turn,
 		"current_player_index": current_player_index,
+		"game_mode": String(game_mode),
+		"is_over": is_over,
+		"winner_id": winner_id,
 		"players": player_dicts,
 		"rng": rng.to_dict(),
 		"map": map.to_dict(),
@@ -240,6 +251,8 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 			return false
 	var max_index: int = maxi(player_dicts.size() - 1, 0)
 	if not DictCheck.has_int(data, "current_player_index", 0, max_index):
+		return false
+	if not _match_is_valid(data):
 		return false
 	if not DictCheck.has_type(data, "rng", TYPE_DICTIONARY) or not GameRng.is_valid_dict(data["rng"]):
 		return false
@@ -351,6 +364,36 @@ static func _cities_are_valid(data: Dictionary, checked: GameRules) -> bool:
 			return false
 		last_id = city.id
 		tiles[city.hex] = true
+	return true
+
+
+## The mode is known, a winner is one of the players, and a won match is over. Players that
+## are out have no city, and the cities' capital owners are players of the match.
+static func _match_is_valid(data: Dictionary) -> bool:
+	if not DictCheck.has_type(data, "game_mode", TYPE_STRING) or not GameMode.is_known(StringName(String(data["game_mode"]))):
+		return false
+	if not DictCheck.has_type(data, "is_over", TYPE_BOOL):
+		return false
+	if not DictCheck.has_int(data, "winner_id", Victory.NO_WINNER, DictCheck.MAX_SAFE_JSON_INT):
+		return false
+	var player_ids: Dictionary[int, bool] = {}
+	for player_data: Dictionary in data["players"]:
+		player_ids[int(player_data["id"])] = bool(player_data["is_eliminated"])
+	var winner: int = int(data["winner_id"])
+	if winner != Victory.NO_WINNER:
+		# Whoever won is a player, still in, and the match is over.
+		if not player_ids.has(winner) or player_ids[winner] or not bool(data["is_over"]):
+			return false
+	if not DictCheck.has_type(data, "cities", TYPE_ARRAY):
+		return false
+	for city_data: Variant in data["cities"]:
+		if not city_data is Dictionary or not City.is_valid_dict(city_data):
+			return false
+		var city: City = City.from_dict(city_data)
+		if city.capital_of != City.NO_OWNER and (not player_ids.has(city.capital_of) or not city.is_capital):
+			return false
+		if player_ids.get(city.owner_id, false):
+			return false
 	return true
 
 
@@ -488,6 +531,9 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	var state: GameState = GameState.new(match_rules)
 	state.turn = int(data["turn"])
 	state.current_player_index = int(data["current_player_index"])
+	state.game_mode = StringName(String(data["game_mode"]))
+	state.is_over = bool(data["is_over"])
+	state.winner_id = int(data["winner_id"])
 	var player_dicts: Array = data["players"]
 	for player_data: Dictionary in player_dicts:
 		state.players.append(PlayerState.from_dict(player_data))

@@ -47,6 +47,7 @@ var _battle_screen: BattleScreen
 @onready var _army_dialog: ArmyDialog = %ArmyDialog
 @onready var _tech_dialog: TechDialog = %TechDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
+@onready var _match_end_dialog: MatchEndDialog = %MatchEndDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
 
 
@@ -95,6 +96,8 @@ func _ready() -> void:
 	_battle_dialog.play_chosen.connect(_on_battle_play_chosen)
 	_battle_dialog.compute_chosen.connect(_on_battle_compute_chosen)
 	_battle_dialog.closed.connect(_on_battle_dialog_closed)
+	# Until there is a main menu, a new match is a fresh start of this scene.
+	_match_end_dialog.new_match_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	_hud.show_state(session.state, human_player_id)
 	_resource_bar.show_state(session.state, human_player_id)
 	_connect_overlay()
@@ -202,6 +205,14 @@ func _set_world_shown(shown: bool) -> void:
 
 func _on_battle_dialog_closed() -> void:
 	set_process(_bot_runner.has_work())
+	_show_match_end()
+
+
+## Tells the player that the match is over, once nothing else is in front of it: the result
+## of the deciding battle is read first.
+func _show_match_end() -> void:
+	if session.state.is_over and not _battle_dialog.is_open() and _battle_screen == null:
+		_match_end_dialog.show_for(session.state, human_player_id)
 
 
 func _on_command_applied(_command: Command, events: Array[GameEvent]) -> void:
@@ -212,6 +223,7 @@ func _on_command_applied(_command: Command, events: Array[GameEvent]) -> void:
 	else:
 		_refresh_view()
 		set_process(_bot_runner.has_work())
+		_show_match_end()
 
 
 
@@ -260,6 +272,7 @@ func _run_bot_slice() -> void:
 	if _view_stale:
 		_refresh_view()
 	set_process(_bot_runner.has_work())
+	_show_match_end()
 
 
 func _bot_slice_is_over() -> bool:

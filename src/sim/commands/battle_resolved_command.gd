@@ -121,6 +121,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 			# The new owner sees what the city sees.
 			FogOfWar.reveal_visible(state, attacker.owner_id)
 			events.append(CityCapturedEvent.create(city, previous_owner_id))
+			# A city changed hands: somebody may be out, somebody may have won.
+			events.append_array(Victory.update(state))
 	return events
 
 
