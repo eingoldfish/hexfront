@@ -90,6 +90,8 @@ func _ready() -> void:
 	_tile_panel.build_chosen.connect(_on_build_chosen)
 	_tile_panel.upgrade_chosen.connect(_on_upgrade_chosen)
 	_tile_panel.improvement_wanted.connect(_on_improvement_wanted)
+	_tile_panel.building_upgrade_chosen.connect(func(hex: Vector2i) -> void:
+		session.submit(UpgradeBuildingCommand.create(human_player_id, hex)))
 	_tile_panel.train_chosen.connect(func(city_id: int, unit_type_id: StringName) -> void:
 		session.submit(TrainUnitCommand.create(human_player_id, city_id, unit_type_id)))
 	_tile_panel.training_cancelled.connect(func(city_id: int) -> void:

@@ -161,7 +161,7 @@ static func effect_text(rules: GameRules, tech: TechType) -> String:
 		var building: BuildingType = rules.buildings.find(building_id)
 		var bonus: Dictionary[StringName, int] = {}
 		bonus.assign(tech.building_yield_bonus[building_id])
-		parts.append("%s: %s" % [
+		parts.append("%s ausbaubar: %s" % [
 			building.display_name if building != null else String(building_id),
 			TilePanel.amounts_text_signed(bonus, rules.resources),
 		])

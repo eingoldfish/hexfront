@@ -31,6 +31,8 @@ var cities: Array[City] = []
 var next_city_id: int = 1
 ## What stands on a tile: building id per tile (ADR 0019). At most one per tile.
 var buildings: Dictionary[Vector2i, StringName] = {}
+## Levels of the buildings above level 1 (ADR 0021, addendum). Use building_level().
+var building_levels: Dictionary[Vector2i, int] = {}
 ## Tiles something was built or done on in the current player's turn. A tile takes one
 ## building or action per turn: clearing and planting the same tile takes two turns.
 var worked_tiles: Dictionary[Vector2i, bool] = {}
@@ -162,6 +164,13 @@ func research_of(player_id: int) -> PlayerResearch:
 	return research[player_id]
 
 
+## The level of the building on `hex`: 1 unless it was upgraded. 0 if nothing stands there.
+func building_level(hex: Vector2i) -> int:
+	if not buildings.has(hex):
+		return 0
+	return building_levels.get(hex, 1)
+
+
 ## The stockpile of a player; an empty one if they have none yet.
 func stockpile_of(player_id: int) -> Stockpile:
 	if not stockpiles.has(player_id):
@@ -208,7 +217,7 @@ func _buildings_to_array() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for hex: Vector2i in map.all_hexes():
 		if buildings.has(hex):
-			result.append({"hex": [hex.x, hex.y], "id": String(buildings[hex])})
+			result.append({"hex": [hex.x, hex.y], "id": String(buildings[hex]), "level": building_level(hex)})
 	return result
 
 
@@ -288,6 +297,10 @@ static func _buildings_are_valid(data: Dictionary, checked: GameRules) -> bool:
 		var hex: Vector2i = Vector2i(int(position[0]), int(position[1]))
 		var type: BuildingType = checked.buildings.find(StringName(String(building_data["id"])))
 		if type == null or type.is_action or tiles.has(hex) or HexMath.distance(HexMap.ORIGIN, hex) > map_radius:
+			return false
+		# No building is higher than the tree has levels for its kind.
+		var top_level: int = 1 + Research.building_upgrade_techs(checked, type).size()
+		if not DictCheck.has_int(building_data, "level", 1, top_level):
 			return false
 		tiles[hex] = true
 	return _worked_tiles_are_valid(data, map_radius)
@@ -556,7 +569,10 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	state.next_city_id = int(data["next_city_id"])
 	for building_data: Dictionary in data["buildings"]:
 		var position: Array = building_data["hex"]
-		state.buildings[Vector2i(int(position[0]), int(position[1]))] = StringName(String(building_data["id"]))
+		var building_hex: Vector2i = Vector2i(int(position[0]), int(position[1]))
+		state.buildings[building_hex] = StringName(String(building_data["id"]))
+		if int(building_data["level"]) > 1:
+			state.building_levels[building_hex] = int(building_data["level"])
 	for position: Array in data["worked_tiles"]:
 		state.worked_tiles[Vector2i(int(position[0]), int(position[1]))] = true
 	var research_dicts: Dictionary = data["research"]
