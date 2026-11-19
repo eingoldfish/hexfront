@@ -211,36 +211,42 @@ func test_clouds_reach_far_beyond_the_map_and_thin_out() -> void:
 	assert_gt(per_ring.get(5, 0), 0, "it reaches well beyond three rings")
 
 
-## Philipp, 2026-11-19: the rim repeated the corners of the map's hexagon. It is a round
-## line now: as the crow flies it lies no further out towards the corners of the map than
-## off its sides.
-func test_the_rim_is_round_and_does_not_repeat_the_maps_corners() -> void:
+## Philipp, 2026-11-19: the rim should follow the map's hexagon, but without sharp points:
+## straight along the sides, gently rounded at the corners.
+func test_the_rim_follows_the_hexagon_with_rounded_corners() -> void:
 	var radius: int = 24
-	var towards_corners: float = 0.0
-	var off_sides: float = 0.0
-	var corner_rings: float = 0.0
-	var side_rings: float = 0.0
-	for seed_value: int in 12:
-		for direction: int in HexMath.DIRECTION_COUNT:
-			# Straight out through a corner of the map, and straight out through the middle
-			# of the side next to it.
-			var step: Vector2i = HexMath.DIRECTIONS[direction]
-			var side_step: Vector2i = step + HexMath.DIRECTIONS[(direction + 1) % HexMath.DIRECTION_COUNT]
-			var corner_end: Vector2i = HexMap.ORIGIN
-			for k: int in range(radius + 1, radius + 20):
-				if FogView.fringe_reach(step * k, seed_value) + radius >= FogView.crow_distance(step * k):
-					corner_end = step * k
-			var side_end: Vector2i = HexMap.ORIGIN
-			for k: int in range(radius / 2, radius + 20):
-				if FogView.fringe_reach(side_step * k, seed_value) + radius >= FogView.crow_distance(side_step * k):
-					side_end = side_step * k
-			towards_corners += FogView.crow_distance(corner_end)
-			off_sides += FogView.crow_distance(side_end)
-			corner_rings += HexMath.distance(HexMap.ORIGIN, corner_end) - radius
-			side_rings += HexMath.distance(HexMap.ORIGIN, side_end) - radius
-	var samples: float = 12.0 * HexMath.DIRECTION_COUNT
-	assert_almost_eq(towards_corners / samples, off_sides / samples, 1.0, "on average the rim is as far out off the sides as towards the corners")
-	assert_gt(side_rings / samples, corner_rings / samples + 2.0, "so in tiles it lies deeper off the sides: the corners are rounded off")
+	var rounding: float = FogView.FRINGE_CORNER_ROUNDING
+	for direction: int in HexMath.DIRECTION_COUNT:
+		var corner_step: Vector2i = HexMath.DIRECTIONS[direction]
+		var side_step: Vector2i = corner_step + HexMath.DIRECTIONS[(direction + 1) % HexMath.DIRECTION_COUNT]
+		# Straight off the middle of a side: the plain distance to that side, tile by tile.
+		for k: int in range(13, 18):
+			var off_side: float = FogView.beyond_edge(side_step * k, radius)
+			assert_almost_eq(off_side, k * HexLayout.SQRT3 - radius * FogView.APOTHEM, 0.01, "off side %d" % direction)
+		# Along a side the rim runs parallel to it: the same distance all along its middle.
+		var along: Vector2i = HexMath.DIRECTIONS[(direction + 2) % HexMath.DIRECTION_COUNT]
+		var middle: float = FogView.beyond_edge(side_step * 14, radius)
+		for shift: int in [-4, -2, 2, 4]:
+			assert_almost_eq(FogView.beyond_edge(side_step * 14 + along * shift, radius), middle, 0.01, "parallel to side %d" % direction)
+		# Straight out through a corner the same distance is reached sooner than a pointed
+		# corner would allow: the point is cut off and rounded.
+		for k: int in range(radius + 1, radius + 8):
+			var out: float = FogView.beyond_edge(corner_step * k, radius)
+			var pointed: float = (k - radius) * FogView.APOTHEM
+			assert_gt(out, pointed + 0.3, "corner %d is not rounded at %d" % [direction, k])
+			assert_almost_eq(out, k - radius + rounding * (1.0 - FogView.APOTHEM), 0.01, "corner %d" % direction)
+	# Only a little rounder: the rim is no circle. A corner still reaches further from the
+	# centre than the middle of a side does.
+	var corner_tile: Vector2i = Vector2i(radius + 4, 0)
+	var corner_far: float = FogView.crow_point(corner_tile).length()
+	var same_off_side: float = radius * FogView.APOTHEM + FogView.beyond_edge(corner_tile, radius)
+	assert_gt(corner_far, same_off_side + 2.0, "the rim is a hexagon, not a circle")
+
+
+func test_nothing_inside_the_map_counts_as_beyond_its_edge() -> void:
+	for hex: Vector2i in HexMath.within(HexMap.ORIGIN, 24):
+		if HexMath.distance(HexMap.ORIGIN, hex) <= 24 - 2:
+			assert_lt(FogView.beyond_edge(hex, 24), 0.0, "inside at %s" % hex)
 
 
 ## Natural means bulges and bays, not a sprinkle: nearly every cloud out there touches the
