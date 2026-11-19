@@ -16,10 +16,13 @@ const PUFF_STEP_HEIGHT: float = 0.05
 ## How far beyond the map's edge the cloud cover reaches, as the crow flies and in tiles
 ## (see crow_point): at least, and at most where it bulges out furthest.
 const FRINGE_MIN_REACH: float = 1.5
-const FRINGE_MAX_REACH: float = 6.5
+const FRINGE_MAX_REACH: float = 4.5
 ## The corners of the rim are rounded as if the map's corners were cut off by this many
 ## tiles: the bigger, the rounder. 0 would leave only the rounding the reach itself gives.
 const FRINGE_CORNER_ROUNDING: float = 4.0
+## The cover never bulges out at a corner of the map: there it reaches at most this far, and
+## the bulges fade in towards the middle of the sides. A bulge on a corner would be a spike.
+const FRINGE_CORNER_REACH: float = 2.0
 ## The bulges: waves around the map as (how many around the whole map, share of the depth).
 ## A few long ones for the big shapes, shorter ones for detail. The shares add up to 1.
 const FRINGE_WAVES: Array[Vector2] = [Vector2(3, 0.4), Vector2(5, 0.25), Vector2(9, 0.2), Vector2(17, 0.15)]
@@ -152,7 +155,11 @@ static func fringe_reach(hex: Vector2i, seed_value: int) -> float:
 		# Each wave starts somewhere else, and elsewhere in every match.
 		var phase: float = float(posmod(seed_value * (7919 + i * 104729) + i * 977, 6283)) / 1000.0
 		depth += (0.5 + 0.5 * sin(angle * FRINGE_WAVES[i].x + phase)) * FRINGE_WAVES[i].y
-	return lerpf(FRINGE_MIN_REACH, FRINGE_MAX_REACH, depth)
+	var reach: float = lerpf(FRINGE_MIN_REACH, FRINGE_MAX_REACH, depth)
+	# How close the direction is to a corner of the map: 1 straight through a corner, 0
+	# through the middle of a side. Squared twice, so only the corners themselves are held.
+	var corner: float = pow(cos(angle * 3.0), 4.0)
+	return lerpf(reach, minf(reach, FRINGE_CORNER_REACH), corner)
 
 
 ## The map tiles a cloud beyond the edge belongs to: those around the edge tile nearest to it.

@@ -243,6 +243,42 @@ func test_the_rim_follows_the_hexagon_with_rounded_corners() -> void:
 	assert_gt(corner_far, same_off_side + 2.0, "the rim is a hexagon, not a circle")
 
 
+## Philipp, 2026-11-19, seed 1795098310474: a bulge of the cover sat right on the left corner
+## of the map and made a sharp spike. Bulges belong to the sides; at a corner the cover
+## stays close to the map and is never further out than a little to either side of it.
+func test_the_cover_never_bulges_out_at_a_corner() -> void:
+	var seeds: Array[int] = [1795098310474]
+	for seed_value: int in 60:
+		seeds.append(seed_value * 7919 + 13)
+	for seed_value: int in seeds:
+		for direction: int in HexMath.DIRECTION_COUNT:
+			var step: Vector2i = HexMath.DIRECTIONS[direction]
+			var at_corner: float = FogView.fringe_reach(step * 40, seed_value)
+			assert_lte(at_corner, FogView.FRINGE_CORNER_REACH + 0.01, "seed %d corner %d" % [seed_value, direction])
+			# About ten degrees to either side of the corner.
+			for beside: int in [1, 5]:
+				var off: Vector2i = step * 40 + HexMath.DIRECTIONS[(direction + beside) % HexMath.DIRECTION_COUNT] * 9
+				# Never more than half a tile further out than beside it: no spike.
+				assert_lte(at_corner, FogView.fringe_reach(off, seed_value) + 0.51, "seed %d: a spike at corner %d" % [seed_value, direction])
+
+
+func test_the_corner_of_the_reported_seed_has_no_spike() -> void:
+	var radius: int = 24
+	var seed_value: int = 1795098310474
+	# The left corner of the map, as on Philipp's screenshot: how far out the closed cover
+	# reaches straight through the corner.
+	var reach_rings: int = 0
+	for k: int in range(1, FogView.fringe_ring_limit(radius) + 1):
+		if FogView.has_fringe_cloud(Vector2i(-radius - k, 0), radius, seed_value) and reach_rings == k - 1:
+			reach_rings = k
+	assert_lte(reach_rings, 3, "the cover stays close to the corner")
+	# Bulges are still there, off the sides.
+	var deepest: float = 0.0
+	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, radius + 1):
+		deepest = maxf(deepest, FogView.fringe_reach(hex, seed_value))
+	assert_gt(deepest, FogView.FRINGE_CORNER_REACH + 1.0, "deeper off the sides than at the corners")
+
+
 func test_nothing_inside_the_map_counts_as_beyond_its_edge() -> void:
 	for hex: Vector2i in HexMath.within(HexMap.ORIGIN, 24):
 		if HexMath.distance(HexMap.ORIGIN, hex) <= 24 - 2:
@@ -268,7 +304,7 @@ func test_the_fringe_is_made_of_bulges_not_of_speckles() -> void:
 	# Measured around a map of the medium size: the waves are made for real maps.
 	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, 25):
 		reaches.append(FogView.fringe_reach(hex, seed_value))
-	assert_gt(reaches.max() - reaches.min(), 2.5, "deep in places, shallow in others")
+	assert_gt(reaches.max() - reaches.min(), 1.5, "deep in places, shallow in others")
 	# Smooth: neighbouring directions differ little, so the rim has no steps.
 	for i: int in reaches.size():
 		assert_lt(absf(reaches[i] - reaches[(i + 1) % reaches.size()]), 1.0, "a step in the rim at %d" % i)
