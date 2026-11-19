@@ -204,3 +204,9 @@ Gemessen über je sechs Karten, Hauptstädte mitgezählt:
 | klein | 7 | 11 |
 | mittel | 18 | 28 |
 | groß | 34 | 54 |
+
+## Nachtrag 2026-11-19: Gebiet mit drei Feldern Umkreis
+
+Von Philipp entschieden: Mit dem letzten Stufenausbau wächst das Gebiet einer Stadt noch einmal um ein Feld, auf drei Felder Umkreis.
+
+Von Claude ergänzt: Städte lassen sich ohne Ende ausbauen, einen festen letzten Ausbau gibt es also nicht. Als letzter Stufenausbau gilt der, mit dem die Stadt ihre letzte Verbesserung bekommt: bei sechs Verbesserungen ist das Stufe 7. Alle Ausbauten danach bringen wie bisher nur Gold und ändern das Gebiet nicht mehr. Die Sicht der Stadt reicht weiter ein Feld über ihr Gebiet hinaus und wächst deshalb mit. Der Wert steht in `data/rules/city_rules.tres` (`territory_radius_by_level`).
