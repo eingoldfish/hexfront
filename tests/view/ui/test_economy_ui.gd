@@ -41,10 +41,10 @@ func test_resource_bar_lists_every_resource_with_its_income() -> void:
 func test_own_land_offers_what_fits_the_terrain() -> void:
 	_panel.show_tile(_state, ME, FIELD)
 	assert_true(_panel.is_shown())
-	assert_eq(_offer_names(), ["Feld", "Aufforsten"] as Array[String])
+	assert_eq(_offer_names(), ["Feld", "Aufforsten", "Weg"] as Array[String])
 	_state.map.set_forest(FIELD, true)
 	_panel.show_tile(_state, ME, FIELD)
-	assert_eq(_offer_names(), ["Sägewerk", "Roden"] as Array[String])
+	assert_eq(_offer_names(), ["Sägewerk", "Roden", "Weg"] as Array[String], "a road goes through a forest too")
 
 
 func test_an_offer_names_price_and_gain() -> void:
@@ -350,7 +350,7 @@ func test_a_city_shows_two_buttons_that_open_menus_in_the_middle() -> void:
 	_panel.show_tile(_state, ME, HOME)
 	assert_string_contains(_panel.title(), "Stufe 1")
 	assert_string_contains(_panel.title(), "Bevölkerung")
-	assert_eq(_panel.bar_texts(), ["Ausbauen", "Ausbilden", "Schließen"] as Array[String])
+	assert_eq(_panel.bar_texts(), ["Weg\n1 Holz", "Ausbauen", "Ausbilden", "Schließen"] as Array[String])
 	_panel.open_menu(TilePanel.GROUP_TRAIN)
 	assert_eq(_panel.open_group(), TilePanel.GROUP_TRAIN)
 	assert_has(_panel.menu_texts(), "Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde")
@@ -391,4 +391,25 @@ func test_the_resource_bar_has_the_menu_symbol_beside_the_resources() -> void:
 	watch_signals(bar)
 	button.pressed.emit()
 	assert_signal_emitted(bar, "menu_pressed")
+
+
+# --- Roads from the city (Philipp, 2026-11-19) ---
+
+
+func test_a_tile_of_the_territory_offers_a_road_until_it_has_one() -> void:
+	_panel.show_tile(_state, ME, FIELD)
+	assert_has(_offer_texts(), "Weg · 1 Holz")
+	watch_signals(_panel)
+	_panel.press_offer(_offer_texts().find("Weg · 1 Holz"))
+	assert_signal_emitted_with_parameters(_panel, "road_chosen", [FIELD])
+	_state.map.set_road(FIELD, true)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_does_not_have(_offer_texts(), "Weg · 1 Holz")
+	assert_has(_offer_names(), "Feld", "a tile with a road still takes a field")
+
+
+func test_a_tile_with_a_building_still_offers_a_road() -> void:
+	_state.buildings[FIELD] = &"farm"
+	_panel.show_tile(_state, ME, FIELD)
+	assert_eq(_offer_texts(), ["Weg · 1 Holz"] as Array[String])
 

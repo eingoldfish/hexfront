@@ -19,6 +19,8 @@ signal upgrade_chosen(city_id: int)
 signal improvement_wanted(city_id: int)
 signal train_chosen(city_id: int, unit_type_id: StringName)
 signal building_upgrade_chosen(hex: Vector2i)
+## The player wants a road on the shown tile.
+signal road_chosen(hex: Vector2i)
 signal training_cancelled(city_id: int)
 signal repeat_chosen(city_id: int, repeat: bool)
 ## The player closed the bar.
@@ -154,6 +156,10 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 					train_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
 					func() -> void: train_chosen.emit(city.id, type.id), GROUP_TRAIN
 				)
+	# Last, so the offers of the tile's own kind come first.
+	if BuildTileRoadCommand.can_build(state, player_id, hex):
+		var road_price: Dictionary[StringName, int] = Research.road_cost(state, player_id, hex)
+		_add_offer(road_text(road_price, state.rules.resources), is_own_turn and stockpile.can_pay(road_price), func() -> void: road_chosen.emit(_hex))
 	_is_shown = title != "" or not _offers.is_empty()
 	_title.text = title
 	_title.visible = title != ""
@@ -424,6 +430,12 @@ static func offer_text(type: BuildingType, resources: ResourceCatalog, buildings
 		gain = boost_text(type, buildings)
 	var text: String = " · ".join(parts)
 	return text if gain == "" else "%s → %s" % [text, gain]
+
+
+## E.g. "Weg · 1 Holz".
+static func road_text(price: Dictionary[StringName, int], resources: ResourceCatalog) -> String:
+	var cost: String = _amounts_text(price, resources, "")
+	return "Weg" if cost == "" else "Weg · %s" % cost
 
 
 ## E.g. "Feld ausbauen · 3 Holz → +1 Nahrung".

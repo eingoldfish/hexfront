@@ -139,3 +139,9 @@ Von Claude als Startwerte ergänzt, kein Balancing:
 - Der Bot baut einen Helfer nur dort, wo er mindestens einem Bau hilft.
 
 Die Regeln sind Daten: Jeder Bau kann einen anderen Bau als Nachbarn fördern (`boosts_building_id`, `boost_yield_percent`, `population_per_boosted`, `max_per_city`).
+
+## Nachtrag 2026-11-19: Wege aus der Stadt
+
+Von Philipp entschieden: Im Gebiet einer eigenen Stadt baut man Wege ohne Armee. Das geht auf flachem Land und Hügeln, auch wenn dort schon ein Bau, ein Wald oder ein Feld ist, und auch auf dem Stadtfeld. Umgekehrt kann man auf einem Feld mit Weg weiter bauen und aufforsten.
+
+Von Claude ergänzt: Der Weg kostet dasselbe wie der Weg einer Armee (1 Holz, am Fluss 3 Holz, mit Brückenbau ohne Aufpreis). Er zählt als die eine Sache, die man je Zug auf einem Feld tun kann. Der Wegebau durch Armeen bleibt, er ist der einzige Weg zu Wegen außerhalb der Gebiete. Der Bot baut noch keine Wege aus der Stadt.

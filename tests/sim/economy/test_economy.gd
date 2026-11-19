@@ -409,3 +409,97 @@ func test_a_helper_in_foreign_land_helps_nobody() -> void:
 	_state.buildings[beside_mine] = &"smithy"
 	assert_eq(Economy.income(_state, ME)[&"iron"], _type(&"mine").yield_per_turn[&"iron"])
 
+
+# --- Roads from the city, without an army (Philipp, 2026-11-19) ---
+
+
+func _road(hex: Vector2i, player_id: int = ME) -> BuildTileRoadCommand:
+	return BuildTileRoadCommand.create(player_id, hex)
+
+
+func test_a_road_is_built_in_own_territory_without_an_army() -> void:
+	assert_null(_state.army_at(FIELD), "test setup: no army there")
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	var command: BuildTileRoadCommand = _road(FIELD)
+	assert_true(command.validate(_state))
+	var events: Array[GameEvent] = command.apply(_state)
+	assert_true(_state.map.has_road(FIELD))
+	assert_eq(_state.stockpile_of(ME).amount(&"wood"), wood - _state.rules.economy.road_cost[&"wood"])
+	assert_true(events[0] is RoadBuiltEvent)
+	assert_eq((events[0] as RoadBuiltEvent).hex, FIELD)
+	assert_false(_road(FIELD).validate(_state), "no second road on the same tile")
+
+
+func test_a_road_needs_own_territory_the_own_turn_and_the_price() -> void:
+	assert_false(_road(Vector2i(3, 0)).validate(_state), "outside every territory")
+	assert_false(_road(FIELD, OTHER).validate(_state), "not their turn, not their land")
+	_state.add_city(Vector2i(4, 0), OTHER, true)
+	assert_false(_road(Vector2i(4, -1)).validate(_state), "foreign territory")
+	_state.stockpiles.erase(ME)
+	assert_false(_road(FIELD).validate(_state), "nothing to pay with")
+
+
+func test_a_road_at_a_river_costs_more_from_the_city_too() -> void:
+	_state.map.set_river(FIELD, Vector2i(2, 0), true)
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	_road(FIELD).apply(_state)
+	assert_eq(wood - _state.stockpile_of(ME).amount(&"wood"), _state.rules.economy.road_cost_at(_state.map, FIELD)[&"wood"])
+	assert_gt(wood - _state.stockpile_of(ME).amount(&"wood"), _state.rules.economy.road_cost[&"wood"])
+
+
+func test_roads_go_on_flat_land_and_hills_only() -> void:
+	assert_true(_road(FIELD).validate(_state), "flat")
+	_state.map.set_relief(FIELD, &"hills")
+	assert_true(_road(FIELD).validate(_state), "hills")
+	_state.map.set_relief(FIELD, &"mountains")
+	assert_false(_road(FIELD).validate(_state), "mountains")
+	_state.map.set_relief(FIELD, &"high_mountains")
+	assert_false(_road(FIELD).validate(_state), "high mountains")
+
+
+func test_a_road_gets_along_with_forest_buildings_and_the_city() -> void:
+	_state.map.set_forest(FIELD, true)
+	assert_true(_road(FIELD).validate(_state), "through a forest")
+	_road(FIELD).apply(_state)
+	assert_true(_state.map.has_forest(FIELD), "the forest stays")
+	var with_farm: Vector2i = Vector2i(0, 1)
+	_state.buildings[with_farm] = &"farm"
+	assert_true(_road(with_farm).validate(_state), "beside a field on the same tile")
+	_road(with_farm).apply(_state)
+	assert_eq(_state.buildings[with_farm], &"farm", "the field stays")
+	assert_true(_road(HOME).validate(_state), "on the city's own tile")
+
+
+func test_a_tile_with_a_road_still_takes_buildings_and_forest() -> void:
+	_state.map.set_road(FIELD, true)
+	_state.stockpile_of(ME).add({&"iron": 10} as Dictionary[StringName, int])
+	_state.research_of(ME).researched.append(&"smithing")
+	_state.research_of(ME).researched.append(&"milling")
+	for id: StringName in [&"farm", &"smithy", &"windmill", &"planting"]:
+		assert_true(_build(FIELD, id).validate(_state), "%s on a road" % id)
+	_state.map.set_relief(FIELD, &"hills")
+	assert_true(_build(FIELD, &"mine").validate(_state), "a mine on a road")
+	_build(FIELD, &"mine").apply(_state)
+	assert_true(_state.map.has_road(FIELD), "the road stays")
+
+
+func test_a_road_is_the_one_thing_done_on_its_tile_that_turn() -> void:
+	_road(FIELD).apply(_state)
+	assert_false(_build(FIELD, &"farm").validate(_state), "the field waits for the next turn")
+	_next_round()
+	assert_true(_build(FIELD, &"farm").validate(_state))
+	_build(FIELD, &"farm").apply(_state)
+	var other: Vector2i = Vector2i(0, 1)
+	_build(other, &"farm").apply(_state)
+	assert_false(_road(other).validate(_state), "and a road waits after a field")
+
+
+func test_the_tile_road_command_survives_the_codec() -> void:
+	var command: BuildTileRoadCommand = _road(FIELD)
+	var copy: Command = CommandCodec.from_dict(command.to_dict())
+	assert_true(copy is BuildTileRoadCommand)
+	assert_eq((copy as BuildTileRoadCommand).hex, FIELD)
+	assert_eq(copy.player_id, ME)
+	assert_null(CommandCodec.from_dict({"type": "build_tile_road", "player_id": ME}), "a road without a tile")
+	assert_push_error("malformed build_tile_road command")
+

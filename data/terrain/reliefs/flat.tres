@@ -8,3 +8,4 @@ id = &"flat"
 display_name = "Flat"
 elevation_level = 0
 allows_forest = true
+allows_territory_road = true
