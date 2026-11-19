@@ -35,8 +35,10 @@ extends TerrainVisualSet
 @export var base_depth: float = 0.2
 
 @export_group("Fog of war")
-## Top of the cloud layer; above the highest mountain so no peak pokes through.
-@export var cloud_top: float = 1.4
+## Top of the cloud layer above the tile tops. Low, so clouds hide little of the explored
+## tiles behind them when the view is flat. Hills, mountains and forest are not drawn under
+## clouds (WorldMapView.apply_exploration), so nothing pokes through.
+@export var cloud_top: float = 0.3
 ## Clouds are a bit wider than tiles so neighbouring clouds close the gaps between them.
 @export var cloud_scale: float = 1.04
 @export_range(0.0, 1.0) var dimming: float = 0.45

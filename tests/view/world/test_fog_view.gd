@@ -39,10 +39,63 @@ func test_clouds_cover_exactly_the_unexplored_tiles() -> void:
 	assert_eq(fog.multimesh.instance_count, clouded.size())
 
 
-func test_clouds_are_above_the_highest_mountain() -> void:
-	var high_mountain: Mesh = _terrain_visuals.relief_mesh(&"high_mountains")
-	var top: float = high_mountain.get_aabb().end.y
-	assert_gt(_terrain_visuals.cloud_height(), top, "peaks must not poke through the clouds")
+## Philipp, 2026-11-19: with a flat view, high clouds hid explored tiles behind them. The
+## clouds lie low now, and what would poke through them is not drawn until it is explored.
+func test_clouds_lie_low_and_cover_every_tile_top() -> void:
+	assert_gt(_terrain_visuals.cloud_height(), 0.0, "above the tile tops")
+	var hill_top: float = _terrain_visuals.relief_mesh(&"hills").get_aabb().end.y
+	assert_lte(_terrain_visuals.cloud_height(), hill_top, "no higher than a hill")
+
+
+func test_nothing_pokes_through_the_clouds() -> void:
+	var far: Vector2i = Vector2i(-6, 0)
+	var near: Vector2i = Vector2i(0, 1)
+	assert_false(FogOfWar.is_explored(_state, ME, far), "test setup")
+	assert_true(FogOfWar.is_explored(_state, ME, near), "test setup")
+	_state.map.set_relief(far, &"high_mountains")
+	_state.map.set_relief(Vector2i(-6, 1), &"mountains")
+	_state.map.set_forest(Vector2i(-5, 0), true)
+	_state.map.set_relief(near, &"mountains")
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(_state.map, _terrain_visuals)
+	view.apply_exploration(_state, ME)
+	assert_eq(view.hidden_count(&"high_mountains"), 1, "the unexplored peak is not drawn")
+	assert_eq(view.hidden_count(&"mountains"), 1, "the explored mountain is, the unexplored one is not")
+	assert_eq(view.hidden_count(WorldMapView.LAYER_FOREST), 1, "the explored forest is drawn")
+	# Exploring the land brings it up.
+	FogOfWar.reveal_all(_state, ME)
+	view.apply_exploration(_state, ME)
+	for layer_name: StringName in [&"high_mountains", &"mountains", WorldMapView.LAYER_FOREST]:
+		assert_eq(view.hidden_count(layer_name), 0, String(layer_name))
+
+
+func test_the_debug_view_of_the_whole_map_draws_everything() -> void:
+	_state.map.set_relief(Vector2i(-6, 0), &"high_mountains")
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(_state.map, _terrain_visuals)
+	view.apply_exploration(_state, ME)
+	assert_eq(view.hidden_count(&"high_mountains"), 1)
+	view.apply_exploration(_state, ME, true)
+	assert_eq(view.hidden_count(&"high_mountains"), 0)
+	view.apply_exploration(_state, ME)
+	assert_eq(view.hidden_count(&"high_mountains"), 1, "and hides it again when switched off")
+
+
+func test_a_replanted_forest_layer_is_hidden_under_clouds_again() -> void:
+	_state.map.set_forest(Vector2i(-5, 0), true)
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(_state.map, _terrain_visuals)
+	view.apply_exploration(_state, ME)
+	assert_eq(view.hidden_count(WorldMapView.LAYER_FOREST), 1)
+	# The forest layer is rebuilt after clearing or planting; nothing else changed.
+	view.refresh_forest(_state.map, _terrain_visuals)
+	view.apply_exploration(_state, ME)
+	assert_eq(view.hidden_count(WorldMapView.LAYER_FOREST), 1)
+	var data: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_FOREST)
+	assert_eq(data.hexes.size(), 2, "both forests are still in the layer")
 
 
 func test_explored_tiles_out_of_sight_are_dimmed() -> void:

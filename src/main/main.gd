@@ -375,6 +375,7 @@ func _refresh_bars() -> void:
 func _refresh_fog() -> void:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
 	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
+	_world.apply_exploration(session.state, human_player_id, _map_revealed)
 	_fog.show_for(session.state, human_player_id)
 	_fog.visible = not _map_revealed
 	_armies.apply_visibility(session.state, human_player_id, visible, _map_revealed)
