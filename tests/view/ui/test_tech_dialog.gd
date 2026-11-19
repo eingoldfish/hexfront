@@ -22,7 +22,7 @@ func test_every_technology_has_a_button_with_price_time_and_effect() -> void:
 	for tech: TechType in _state.rules.techs.techs:
 		assert_false(_dialog.tech_button(tech.id).is_empty(), String(tech.id))
 	assert_eq(_dialog.tech_button(&"horsemanship")["text"], "Reiterei · 10 Gold · 1 Runde\nKavallerie ausbilden")
-	assert_eq(_dialog.tech_button(&"crop_rotation")["text"], "Fruchtwechsel · 10 Gold · 1 Runde\nFeld: +1 Nahrung")
+	assert_eq(_dialog.tech_button(&"crop_rotation")["text"], "Fruchtwechsel · 10 Gold · 1 Runde\nFeld ausbaubar: +1 Nahrung")
 	assert_string_contains(_dialog.tech_button(&"staff")["text"], "Armeen mit 2 Truppen mehr")
 	assert_string_contains(_dialog.tech_button(&"bridge_building")["text"], "Wege am Fluss ohne Aufpreis")
 
@@ -75,12 +75,43 @@ func test_the_bar_tells_what_is_researched() -> void:
 	assert_signal_emitted(bar, "research_pressed")
 
 
-func test_buildings_show_what_they_yield_with_the_owners_research() -> void:
+func test_an_improvable_building_offers_its_upgrade_and_shows_its_level() -> void:
+	_state.stockpile_of(ME).add({&"wood": 10} as Dictionary[StringName, int])
+	var field: Vector2i = Vector2i(1, 0)
+	_state.buildings[field] = &"farm"
+	var panel: TilePanel = TilePanel.new()
+	add_child_autofree(panel)
+	panel.show_tile(_state, ME, field)
+	assert_eq(panel.offers().size(), 0, "nothing to upgrade to yet")
+	assert_eq(TilePanel.describe(_state, ME, field), "Feld · +2 Nahrung je Runde")
+	_state.research_of(ME).researched.append(&"crop_rotation")
+	panel.show_tile(_state, ME, field)
+	assert_eq(panel.offers().size(), 1)
+	assert_eq(panel.offers()[0]["text"], "Feld ausbauen · 3 Holz → +1 Nahrung")
+	assert_false(panel.offers()[0]["disabled"])
+	watch_signals(panel)
+	panel.press_offer(0)
+	assert_signal_emitted_with_parameters(panel, "building_upgrade_chosen", [field])
+	UpgradeBuildingCommand.create(ME, field).apply(_state)
+	assert_eq(TilePanel.describe(_state, ME, field), "Feld · Stufe 2 · +3 Nahrung je Runde")
+	panel.show_tile(_state, ME, field)
+	assert_eq(panel.offers().size(), 0, "one thing per tile and turn, and no higher level")
+
+
+func test_an_upgrade_the_player_cannot_pay_is_disabled() -> void:
+	_state.stockpiles.erase(ME)
+	_state.buildings[Vector2i(1, 0)] = &"farm"
+	_state.research_of(ME).researched.append(&"crop_rotation")
+	var panel: TilePanel = TilePanel.new()
+	add_child_autofree(panel)
+	panel.show_tile(_state, ME, Vector2i(1, 0))
+	assert_true(panel.offers()[0]["disabled"])
+
+
+func test_a_new_building_is_offered_with_its_basic_yield() -> void:
 	_state.stockpile_of(ME).add({&"wood": 10} as Dictionary[StringName, int])
 	_state.research_of(ME).researched.append(&"crop_rotation")
 	var panel: TilePanel = TilePanel.new()
 	add_child_autofree(panel)
 	panel.show_tile(_state, ME, Vector2i(1, 0))
-	assert_eq(panel.offers()[0]["text"], "Feld · 2 Holz → +3 Nahrung")
-	BuildOnTileCommand.create(ME, Vector2i(1, 0), &"farm").apply(_state)
-	assert_eq(TilePanel.describe(_state, ME, Vector2i(1, 0)), "Feld · +3 Nahrung je Runde")
+	assert_eq(panel.offers()[0]["text"], "Feld · 2 Holz → +2 Nahrung", "a new field starts at level 1")

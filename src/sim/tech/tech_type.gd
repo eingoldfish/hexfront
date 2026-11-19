@@ -21,7 +21,9 @@ extends Resource
 @export var unlocks_unit_ids: Array[StringName] = []
 ## Armies may hold this many troops more.
 @export var army_size_bonus: int = 0
-## Building id -> (resource id -> amount): buildings of that kind yield that much more.
+## Building id -> (resource id -> amount): buildings of that kind can be raised one more
+## level, and a building at that level yields that much more. The technology alone changes
+## no building; each is upgraded on its own (UpgradeBuildingCommand).
 @export var building_yield_bonus: Dictionary[StringName, Dictionary] = {}
 ## Roads on tiles at a river cost no more than other roads.
 @export var builds_bridges: bool = false

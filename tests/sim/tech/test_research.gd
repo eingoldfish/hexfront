@@ -229,17 +229,126 @@ func test_a_big_army_can_fight_a_computed_and_a_played_battle() -> void:
 	assert_true(result.validate(_state))
 
 
-func test_better_farming_raises_the_yield_of_every_field() -> void:
+# --- Building upgrades ---
+
+
+func _upgrade(hex: Vector2i, player_id: int = ME) -> UpgradeBuildingCommand:
+	return UpgradeBuildingCommand.create(player_id, hex)
+
+
+func test_buildings_that_can_be_improved_have_an_upgrade_price() -> void:
+	var rules: GameRules = GameRules.load_default()
+	var improvable: int = 0
+	for building: BuildingType in rules.buildings.building_types:
+		assert_true(rules.resources.is_amount_list(building.upgrade_cost), String(building.id))
+		if not Research.building_upgrade_techs(rules, building).is_empty():
+			improvable += 1
+			assert_false(building.upgrade_cost.is_empty(), "%s upgrades for free" % building.id)
+	assert_gte(improvable, 3)
+
+
+func test_research_alone_changes_no_building() -> void:
 	var farm: BuildingType = _state.rules.buildings.find(&"farm")
 	_state.buildings[Vector2i(1, 0)] = &"farm"
-	_state.buildings[Vector2i(0, 1)] = &"farm"
 	var before: int = Economy.income(_state, ME)[&"food"]
+	assert_eq(Research.max_building_level(_state, ME, farm), 1)
 	_research(&"crop_rotation")
+	assert_eq(Economy.income(_state, ME)[&"food"], before, "the field must be upgraded first")
+	assert_eq(_state.building_level(Vector2i(1, 0)), 1)
+	assert_eq(Research.max_building_level(_state, ME, farm), 2)
+	assert_eq(Research.max_building_level(_state, OTHER, farm), 1)
+
+
+func test_every_building_is_upgraded_on_its_own_and_paid_for() -> void:
+	var farm: BuildingType = _state.rules.buildings.find(&"farm")
+	var first: Vector2i = Vector2i(1, 0)
+	var second: Vector2i = Vector2i(0, 1)
+	_state.buildings[first] = &"farm"
+	_state.buildings[second] = &"farm"
+	_research(&"crop_rotation")
+	var food: int = Economy.income(_state, ME)[&"food"]
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	var command: UpgradeBuildingCommand = _upgrade(first)
+	assert_true(command.validate(_state))
+	var events: Array[GameEvent] = command.apply(_state)
 	var bonus: int = int(_techs.find(&"crop_rotation").building_yield_bonus[&"farm"][&"food"])
-	assert_eq(Economy.income(_state, ME)[&"food"], before + 2 * bonus)
-	assert_eq(Research.building_yield(_state, ME, farm)[&"food"], farm.yield_per_turn[&"food"] + bonus)
-	assert_eq(Research.building_yield(_state, OTHER, farm)[&"food"], farm.yield_per_turn[&"food"])
+	assert_eq(_state.building_level(first), 2)
+	assert_eq(_state.building_level(second), 1, "the other field is untouched")
+	assert_eq(Economy.income(_state, ME)[&"food"], food + bonus)
+	assert_eq(_state.stockpile_of(ME).amount(&"wood"), wood - farm.upgrade_cost[&"wood"])
+	assert_true(events[0] is BuildingUpgradedEvent)
+	assert_eq((events[0] as BuildingUpgradedEvent).new_level, 2)
 	assert_eq(farm.yield_per_turn[&"food"], 2, "the data itself is not changed")
+
+
+func test_what_stops_a_building_upgrade() -> void:
+	var field: Vector2i = Vector2i(1, 0)
+	assert_false(_upgrade(field).validate(_state), "nothing stands there")
+	_state.buildings[field] = &"farm"
+	assert_false(_upgrade(field).validate(_state), "not researched")
+	_research(&"crop_rotation")
+	assert_true(_upgrade(field).validate(_state))
+	assert_false(_upgrade(field, OTHER).validate(_state), "not their land, not their turn")
+	_state.stockpiles.erase(ME)
+	assert_false(_upgrade(field).validate(_state), "cannot pay")
+	_state.stockpile_of(ME).add({&"wood": 50} as Dictionary[StringName, int])
+	_upgrade(field).apply(_state)
+	assert_false(_upgrade(field).validate(_state), "the tree has no further level")
+
+
+func test_an_upgrade_is_the_one_thing_done_on_its_tile_this_turn() -> void:
+	var field: Vector2i = Vector2i(1, 0)
+	_research(&"crop_rotation")
+	_state.stockpile_of(ME).add({&"wood": 50} as Dictionary[StringName, int])
+	BuildOnTileCommand.create(ME, field, &"farm").apply(_state)
+	assert_false(_upgrade(field).validate(_state), "built this turn")
+	_next_round()
+	assert_true(_upgrade(field).validate(_state))
+	_upgrade(field).apply(_state)
+	assert_true(_state.worked_tiles.has(field))
+
+
+func test_a_building_keeps_its_level_when_its_city_is_taken() -> void:
+	var field: Vector2i = Vector2i(1, 0)
+	_state.buildings[field] = &"farm"
+	_research(&"crop_rotation")
+	_upgrade(field).apply(_state)
+	var yields: int = Economy.income(_state, ME)[&"food"]
+	_state.city_at(HOME).owner_id = OTHER
+	assert_eq(Economy.income(_state, OTHER)[&"food"], yields, "what was built into it stays")
+	EndTurnCommand.create(ME).apply(_state)
+	assert_false(_upgrade(field, OTHER).validate(_state), "but the new owner cannot go higher without the research")
+
+
+func test_building_levels_survive_saving() -> void:
+	var field: Vector2i = Vector2i(1, 0)
+	_state.buildings[field] = &"farm"
+	_state.buildings[Vector2i(0, 1)] = &"farm"
+	_research(&"crop_rotation")
+	_upgrade(field).apply(_state)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(_state.to_dict()))
+	assert_true(GameState.is_valid_dict(data))
+	var restored: GameState = GameState.from_dict(data)
+	assert_eq(restored.building_level(field), 2)
+	assert_eq(restored.building_level(Vector2i(0, 1)), 1)
+	assert_eq(restored.building_level(Vector2i(3, 3)), 0, "nothing stands there")
+	for change: Callable in [
+		func(d: Dictionary) -> void: d["buildings"][0]["level"] = 0,
+		func(d: Dictionary) -> void: d["buildings"][0]["level"] = 9,
+		func(d: Dictionary) -> void: d["buildings"][0].erase("level"),
+	]:
+		var broken: Dictionary = JSON.parse_string(JSON.stringify(_state.to_dict()))
+		change.call(broken)
+		assert_false(GameState.is_valid_dict(broken))
+
+
+func test_the_upgrade_command_survives_the_codec() -> void:
+	_state.buildings[Vector2i(1, 0)] = &"farm"
+	_research(&"crop_rotation")
+	var decoded: Command = CommandCodec.from_dict(JSON.parse_string(JSON.stringify(_upgrade(Vector2i(1, 0)).to_dict())))
+	assert_true(decoded is UpgradeBuildingCommand)
+	assert_eq((decoded as UpgradeBuildingCommand).hex, Vector2i(1, 0))
+	assert_true(decoded.validate(_state))
 
 
 func test_bridge_building_takes_the_extra_cost_off_roads_at_rivers() -> void:

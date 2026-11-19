@@ -12,6 +12,7 @@ signal upgrade_chosen(city_id: int)
 ## The player wants to choose the improvement a city is still owed.
 signal improvement_wanted(city_id: int)
 signal train_chosen(city_id: int, unit_type_id: StringName)
+signal building_upgrade_chosen(hex: Vector2i)
 signal training_cancelled(city_id: int)
 signal repeat_chosen(city_id: int, repeat: bool)
 
@@ -59,9 +60,14 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	var stockpile: Stockpile = state.stockpile_of(player_id)
 	for type: BuildingType in buildable(state, player_id, hex):
 		_add_offer(
-			offer_text(type, state.rules.resources, Research.building_yield(state, player_id, type)),
-			is_own_turn and stockpile.can_pay(type.cost),
+			offer_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
 			func() -> void: build_chosen.emit(_hex, type.id)
+		)
+	if UpgradeBuildingCommand.can_upgrade(state, player_id, hex):
+		var standing: BuildingType = state.building_at(hex)
+		_add_offer(
+			building_upgrade_text(state, hex), is_own_turn and stockpile.can_pay(standing.upgrade_cost),
+			func() -> void: building_upgrade_chosen.emit(_hex)
 		)
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id == player_id:
@@ -230,13 +236,11 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 		return "\n".join(lines)
 	var building: BuildingType = state.building_at(hex)
 	if building != null:
-		# What it yields depends on what its owner has researched.
-		var land_city: City = state.find_city(Territory.city_by_hex(state).get(hex, -1))
-		var yields: Dictionary[StringName, int] = building.yield_per_turn
-		if land_city != null and not land_city.is_neutral():
-			yields = Research.building_yield(state, land_city.owner_id, building)
-		var effect: String = _amounts_text(yields, state.rules.resources, "+")
-		return building.display_name if effect == "" else "%s · %s je Runde" % [building.display_name, effect]
+		# What it yields depends on the level it was built up to.
+		var level: int = state.building_level(hex)
+		var effect: String = _amounts_text(Research.building_yield_at_level(state.rules, building, level), state.rules.resources, "+")
+		var name: String = building.display_name if level <= 1 else "%s · Stufe %d" % [building.display_name, level]
+		return name if effect == "" else "%s · %s je Runde" % [name, effect]
 	# Something was done here this turn and the tile is the player's: say why nothing is offered.
 	if state.worked_tiles.has(hex) and state.current_player().id == player_id:
 		var land_of: City = state.find_city(Territory.city_by_hex(state).get(hex, -1))
@@ -245,16 +249,25 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 	return ""
 
 
-## E.g. "Feld · 2 Holz → +2 Nahrung". `yields` is what the building brings its builder per
-## turn; without it, what the building's data says.
-static func offer_text(type: BuildingType, resources: ResourceCatalog, yields: Dictionary[StringName, int] = {}) -> String:
+## E.g. "Feld · 2 Holz → +2 Nahrung".
+static func offer_text(type: BuildingType, resources: ResourceCatalog) -> String:
 	var parts: PackedStringArray = [type.display_name]
 	var cost: String = _amounts_text(type.cost, resources, "")
 	if cost != "":
 		parts.append(cost)
-	var per_turn: Dictionary[StringName, int] = yields if not yields.is_empty() else type.yield_per_turn
-	var gain: String = _amounts_text(per_turn if not type.is_action else type.one_time_yield, resources, "+")
+	var gain: String = _amounts_text(type.yield_per_turn if not type.is_action else type.one_time_yield, resources, "+")
 	var text: String = " · ".join(parts)
+	return text if gain == "" else "%s → %s" % [text, gain]
+
+
+## E.g. "Feld ausbauen · 3 Holz → +1 Nahrung".
+static func building_upgrade_text(state: GameState, hex: Vector2i) -> String:
+	var building: BuildingType = state.building_at(hex)
+	var text: String = "%s ausbauen" % building.display_name
+	var cost: String = _amounts_text(building.upgrade_cost, state.rules.resources, "")
+	if cost != "":
+		text += " · " + cost
+	var gain: String = _amounts_text(Research.next_level_gain(state, hex), state.rules.resources, "+")
 	return text if gain == "" else "%s → %s" % [text, gain]
 
 

@@ -65,16 +65,49 @@ static func max_units_per_army(state: GameState, player_id: int) -> int:
 	return total
 
 
-## What a building of this kind yields per turn in this player's hands.
-static func building_yield(state: GameState, player_id: int, building: BuildingType) -> Dictionary[StringName, int]:
+## The technologies that give a kind of building a further level, in the order of the tree:
+## the first one stands for level 2, the next for level 3.
+static func building_upgrade_techs(rules: GameRules, building: BuildingType) -> Array[TechType]:
+	return rules.techs.techs.filter(func(tech: TechType) -> bool: return tech.building_yield_bonus.has(building.id))
+
+
+## The highest level this player can raise a building of this kind to: one more for every
+## technology of theirs that improves it.
+static func max_building_level(state: GameState, player_id: int, building: BuildingType) -> int:
+	var level: int = 1
+	var research: PlayerResearch = state.research_of(player_id)
+	for tech: TechType in building_upgrade_techs(state.rules, building):
+		if research.has(tech.id):
+			level += 1
+	return level
+
+
+## What a building of this kind yields per turn at a level. The level belongs to the
+## building, whoever owns it: a conquered sawmill keeps what was built into it.
+static func building_yield_at_level(rules: GameRules, building: BuildingType, level: int) -> Dictionary[StringName, int]:
 	var total: Dictionary[StringName, int] = building.yield_per_turn.duplicate()
-	for tech: TechType in _researched(state, player_id):
-		if not tech.building_yield_bonus.has(building.id):
-			continue
-		var bonus: Dictionary = tech.building_yield_bonus[building.id]
+	var techs: Array[TechType] = building_upgrade_techs(rules, building)
+	for i: int in mini(level - 1, techs.size()):
+		var bonus: Dictionary = techs[i].building_yield_bonus[building.id]
 		for resource_id: StringName in bonus:
 			total[resource_id] = total.get(resource_id, 0) + int(bonus[resource_id])
 	return total
+
+
+## What the next level of the building on `hex` adds to its yield, or nothing if the tree
+## has no further level for it.
+static func next_level_gain(state: GameState, hex: Vector2i) -> Dictionary[StringName, int]:
+	var building: BuildingType = state.building_at(hex)
+	var gain: Dictionary[StringName, int] = {}
+	if building == null:
+		return gain
+	var level: int = state.building_level(hex)
+	var now: Dictionary[StringName, int] = building_yield_at_level(state.rules, building, level)
+	var then: Dictionary[StringName, int] = building_yield_at_level(state.rules, building, level + 1)
+	for resource_id: StringName in then:
+		if then[resource_id] > now.get(resource_id, 0):
+			gain[resource_id] = then[resource_id] - now.get(resource_id, 0)
+	return gain
 
 
 ## What a road on `hex` costs this player.
