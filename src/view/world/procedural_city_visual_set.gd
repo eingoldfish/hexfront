@@ -23,6 +23,11 @@ const HOUSE_COUNT: int = 5
 ## Houses stand this far from the tile centre, relative to the hex size.
 const RING: float = 0.66
 const BORDER_LIFT: float = 0.03
+## Where the houses of a building stand, relative to the hex size: the first in front, the
+## others beside and behind it, all in the front half of the tile.
+const HOUSE_SPOTS: Array[Vector3] = [
+	Vector3(0, 0, 0.5), Vector3(-0.36, 0, 0.36), Vector3(0.36, 0, 0.36), Vector3(-0.18, 0, 0.2), Vector3(0.18, 0, 0.2),
+]
 
 ## Key: (1 for a capital, player index).
 var _meshes: Dictionary[Vector2i, Mesh] = {}
@@ -60,20 +65,34 @@ func city_material(_player_index: int) -> Material:
 
 
 ## A field is a few flat strips, everything else a hut whose roof colour tells the kinds
-## apart. They stand in the front half of the tile, so an army in the middle hides little.
-func building_mesh(building_key: StringName) -> Mesh:
-	if not _building_meshes.has(building_key):
-		var mesh: ArrayMesh
-		if field_keys.has(building_key):
-			mesh = LowPolyMeshes.field(hex_size, field_color)
-		else:
-			var roof: Color = building_roof_colors.get(building_key, hut_roof_color)
-			mesh = LowPolyMeshes.town(
-				[Vector3(0, 0, 0.5 * hex_size)] as Array[Vector3], hex_size * house_scale * 1.3, wall_color, roof, false, Vector3.ZERO
-			)
+## apart. Every level above the first adds a house, so an upgraded building shows it. The
+## houses stand in the front half of the tile, so an army in the middle hides little.
+func building_mesh(building_key: StringName, level: int = 1) -> Mesh:
+	var drawn_level: int = clampi(level, 1, max_drawn_building_level())
+	var cache_key: StringName = StringName("%s|%d" % [building_key, drawn_level])
+	if not _building_meshes.has(cache_key):
+		var is_field: bool = field_keys.has(building_key)
+		var roof: Color = building_roof_colors.get(building_key, hut_roof_color)
+		# A field has no house of its own: its first house comes with the first upgrade.
+		var houses: Array[Vector3] = []
+		for i: int in drawn_level - 1 if is_field else drawn_level:
+			houses.append(HOUSE_SPOTS[i] * hex_size)
+		var mesh: ArrayMesh = LowPolyMeshes.building(
+			houses, hex_size * house_scale * 1.3, wall_color, roof, hex_size if is_field else 0.0, field_color
+		)
 		mesh.surface_set_material(0, city_material(NEUTRAL))
-		_building_meshes[building_key] = mesh
-	return _building_meshes[building_key]
+		_building_meshes[cache_key] = mesh
+	return _building_meshes[cache_key]
+
+
+func max_drawn_building_level() -> int:
+	return HOUSE_SPOTS.size()
+
+
+## How many houses the mesh of a building at `level` has (for tests).
+func house_count(building_key: StringName, level: int) -> int:
+	var drawn_level: int = clampi(level, 1, max_drawn_building_level())
+	return drawn_level - 1 if field_keys.has(building_key) else drawn_level
 
 
 func border_mesh() -> Mesh:

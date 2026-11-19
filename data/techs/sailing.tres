@@ -9,3 +9,4 @@ display_name = "Hafen und Segelschiffe"
 branch = &"seafaring"
 cost = Dictionary[StringName, int]({&"gold": 12})
 research_turns = 2
+building_yield_bonus = Dictionary[StringName, Dictionary]({&"fishery": {&"food": 1}})
