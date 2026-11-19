@@ -261,7 +261,8 @@ func test_the_territory_grows_at_the_level_the_rules_say() -> void:
 	_city.level = 3
 	assert_gt(Territory.tiles_of(_state, _city.id).size(), small)
 	_city.level = 30
-	assert_eq(Territory.tiles_of(_state, _city.id).size(), 19, "levels beyond the list keep the last radius")
+	var last: int = _rules.territory_radius_by_level.back()
+	assert_eq(Territory.tiles_of(_state, _city.id).size(), 1 + 3 * last * (last + 1), "levels beyond the list keep the last radius")
 
 
 func test_an_upgrade_explores_the_new_sight() -> void:
@@ -355,3 +356,33 @@ func test_both_commands_survive_the_codec() -> void:
 	assert_true(choice is ChooseImprovementCommand)
 	assert_eq((choice as ChooseImprovementCommand).improvement_id, &"granary")
 	assert_true(choice.validate(_state))
+
+
+# --- A third ring of territory with the last improvement (Philipp, 2026-11-19) ---
+
+
+## The level at which a city has every improvement: one upgrade for each of them.
+func _full_level() -> int:
+	return City.FIRST_LEVEL + _rules.improvements.size()
+
+
+func test_the_last_improvement_widens_the_territory_to_three_tiles() -> void:
+	var widest: int = 0
+	for level: int in range(City.FIRST_LEVEL, _full_level()):
+		widest = maxi(widest, _rules.territory_radius(level))
+	assert_eq(widest, 2, "two tiles at most before the last improvement")
+	assert_eq(_rules.territory_radius(_full_level()), 3)
+	assert_eq(_rules.territory_radius(_full_level() + 5), 3, "and it stays at three: later upgrades only bring gold")
+
+
+func test_a_city_at_the_last_level_owns_and_sees_the_third_ring() -> void:
+	var outer: Vector2i = Vector2i(3, 0)
+	_city.level = _full_level() - 1
+	assert_false(Territory.city_by_hex(_state).has(outer))
+	_city.level = _full_level()
+	assert_eq(Territory.city_by_hex(_state).get(outer, -1), _city.id)
+	assert_eq(Territory.tiles_of(_state, _city.id).size(), 1 + 3 * 3 * 4, "the city's tile and three full rings")
+	assert_eq(_rules.sight_radius(_full_level()), 3 + _rules.sight_beyond_territory, "the city sees one tile beyond, as before")
+	# The new land can be built on like the rest.
+	assert_true(BuildOnTileCommand.create(ME, outer, &"farm").validate(_state))
+
