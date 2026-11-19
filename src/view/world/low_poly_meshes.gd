@@ -114,6 +114,16 @@ static func _add_house(
 		_triangle(st, corners[i], apex, corners[(i + 1) % corners.size()], roof_color)
 
 
+## Placeholder ship: a low hull along local X with a mast and a square sail.
+static func ship(length: float, hull_color: Color, sail_color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	_add_box(st, Vector3(0, length * 0.1, 0), Vector3(length, length * 0.2, length * 0.36), hull_color.darkened(0.25))
+	_add_box(st, Vector3(length * 0.42, length * 0.14, 0), Vector3(length * 0.3, length * 0.12, length * 0.24), hull_color.darkened(0.25))
+	_add_box(st, Vector3(0, length * 0.55, 0), Vector3(length * 0.05, length * 0.7, length * 0.05), hull_color.darkened(0.45))
+	_add_box(st, Vector3(length * 0.04, length * 0.6, 0), Vector3(length * 0.04, length * 0.45, length * 0.5), sail_color)
+	return st.commit()
+
+
 ## Placeholder battle figure on foot: a cone body with a small head. `height` is the whole
 ## figure; it stands on the origin.
 static func pawn(height: float, color: Color) -> ArrayMesh:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy/building_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"harbor"
+display_name = "Hafen"
+cost = Dictionary[StringName, int]({&"wood": 6})
+yield_per_turn = Dictionary[StringName, int]({&"gold": 1})
+population = 1
+needs_coast = true
+required_tech_id = &"sailing"
+allowed_relief_ids = Array[StringName]([&"flat", &"hills"])
+visual_key = &"harbor"

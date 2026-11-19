@@ -106,3 +106,28 @@ Durch die Entscheidung kommt dazu:
 
 - Der erste Punkt oben ändert sich: Eine Armee kommt nur über einen Hafen aufs Wasser, nicht von jedem Küstenfeld.
 - `AttackArmyCommand` lehnt Angriffe zwischen Land und Wasser ab. Das Landen auf einem besetzten Feld ist kein gültiger Zug.
+
+## Nachtrag 2026-11-19: Die zwei offenen Punkte sind entschieden, und so ist es umgesetzt
+
+Philipp hat am 19.11.2026 beide Vorschläge angenommen:
+
+- **Hafen:** ein Bau auf einem Küstenfeld im Gebiet einer eigenen Stadt.
+- **Verlorenes Seegefecht:** Die Armee wird mit ihrem Schiff zerstört.
+
+Umsetzung mit Schritt 7 (Startwerte in `data/rules/naval_rules.tres`, `data/buildings/harbor.tres` und `data/techs/`):
+
+| Thema | Regel |
+| --- | --- |
+| Hafen | Kostet 6 Holz, bringt 1 Gold je Runde und einen Einwohner. Braucht die Technologie „Hafen und Segelschiffe“ und ein Landfeld mit Wasser daneben. |
+| Einschiffen | Die Armee steht auf einem eigenen Hafen und zieht auf das Wasserfeld daneben. Das Schiff ist kostenlos. |
+| Fahren | Ein Schiff hat 6 Bewegungspunkte, ein Wasserfeld kostet 1. Das ist für jede Armee gleich, egal welche Truppen sie hat. |
+| Gewässer | „Hafen und Segelschiffe“ (12 Gold, 2 Runden) öffnet flaches Wasser, „Hochseefahrt“ (25 Gold, 3 Runden) tiefes. |
+| Landen | Auf ein freies Landfeld neben dem Wasser. Das Schiff ist danach weg. |
+| Kosten | Einschiffen und Landen beenden den Zug der Armee. Zum Landen muss sie noch Bewegung übrig haben. |
+| Land und Wasser | Kein Kampf über die Küste, in keine Richtung. Gelandet wird nicht auf einem Feld mit einer Armee und nicht in einer fremden Stadt. |
+| Seegefecht | Schiff greift Schiff an wie an Land. Das Gefecht wird immer berechnet, „Selbst spielen“ wird nicht angeboten. Der Verlierer geht mit dem Schiff unter. |
+| Auf See | Armeen werden auf dem Wasser nicht geteilt oder zusammengelegt, und nur ganze Armeen schiffen sich ein. |
+
+Abweichung von Frage E: Die „verminderte Stärke“ eingeschiffter Armeen ist nicht umgesetzt. Sie träfe beide Seiten gleich und würde am Ergebnis nichts ändern.
+
+Bots fahren noch nicht zur See. Das kommt mit dem Bot für Phase 3 (ADR 0024). Bis dahin kann es Seegefechte nur geben, wenn zwei Menschen spielten; die Regel ist getestet, im Spiel gegen Bots aber noch nicht zu sehen.

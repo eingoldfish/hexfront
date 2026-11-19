@@ -17,6 +17,7 @@ extends ArmyVisualSet
 
 var _army_mesh: Mesh
 var _highlight_mesh: Mesh
+var _ship_mesh: Mesh
 var _materials: Dictionary[int, Material] = {}
 var _highlight_material: StandardMaterial3D
 
@@ -27,6 +28,13 @@ func army_mesh() -> Mesh:
 		var offsets: Array[Vector3] = [Vector3(-0.2 * s, 0, 0.1 * s), Vector3(0.2 * s, 0, 0.1 * s), Vector3(0, 0, -0.2 * s)]
 		_army_mesh = LowPolyMeshes.army_token(0.55 * s, offsets, s * figure_scale, base_color, pawn_color)
 	return _army_mesh
+
+
+## A hull with a mast and a sail, tinted like the army it carries.
+func ship_mesh() -> Mesh:
+	if _ship_mesh == null:
+		_ship_mesh = LowPolyMeshes.ship(hex_size * figure_scale * 0.5, base_color, pawn_color)
+	return _ship_mesh
 
 
 func army_material(player_index: int) -> Material:

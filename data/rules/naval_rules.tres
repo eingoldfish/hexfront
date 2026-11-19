@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NavalRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/sea/naval_rules.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+harbor_building_id = &"harbor"
+ship_movement_points = 6
+water_move_cost = 1
+water_access = Dictionary[StringName, StringName]({
+&"deep_ocean": &"deep_sea",
+&"shallow_water": &"sailing"
+})

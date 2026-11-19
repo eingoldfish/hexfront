@@ -43,6 +43,9 @@ static func detachment(state: GameState, army: Army, indices: Array[int]) -> Arm
 static func plan(state: GameState, army: Army, indices: Array[int], target: Vector2i) -> MovePlan:
 	if army.is_militia or not is_selection(army, indices) or target == army.hex:
 		return null
+	# One army, one ship: nothing is split or merged at sea or across the shore.
+	if SeaTravel.is_at_sea(state, army) or SeaTravel.is_water(state, target):
+		return null
 	var part: Army = detachment(state, army, indices)
 	var host: Army = state.army_at(target)
 	if host == null:
@@ -62,7 +65,12 @@ static func reachable(state: GameState, army: Army, indices: Array[int]) -> Arra
 	var result: Array[Vector2i] = []
 	if army.is_militia or not is_selection(army, indices) or indices.size() == army.units.size():
 		return result
-	result.assign(ArmyMovement.reachable(state, detachment(state, army, indices)).keys())
+	if SeaTravel.is_at_sea(state, army):
+		return result
+	for hex: Vector2i in ArmyMovement.reachable(state, detachment(state, army, indices)):
+		# From a harbour the whole army could board; a part of it cannot.
+		if not SeaTravel.is_water(state, hex):
+			result.append(hex)
 	return result
 
 

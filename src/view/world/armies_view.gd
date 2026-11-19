@@ -37,6 +37,8 @@ func sync(state: GameState, animate: bool = true) -> void:
 			_figures[army.id].position = target
 		elif _figures[army.id].position != target and not _walking.has(army.id):
 			_move(_figures[army.id], target, animate)
+		# On water an army is drawn as its ship.
+		_figures[army.id].mesh = _visuals.ship_mesh() if SeaTravel.is_at_sea(state, army) else _visuals.army_mesh()
 	for army_id: int in _figures.keys():
 		if not alive.has(army_id):
 			_figures[army_id].queue_free()

@@ -167,7 +167,24 @@ static func effect_text(rules: GameRules, tech: TechType) -> String:
 		])
 	if tech.builds_bridges:
 		parts.append("Wege am Fluss ohne Aufpreis")
+	for building: BuildingType in rules.buildings.building_types:
+		if building.required_tech_id == tech.id:
+			parts.append("%s bauen" % building.display_name)
+	for climate_id: StringName in rules.naval.water_access:
+		if rules.naval.water_access[climate_id] == tech.id:
+			parts.append("Schiffe befahren %s" % water_name(climate_id))
 	return ", ".join(parts)
+
+
+## The water kinds of the game in the player's words. The terrain data names them in
+## English for the debug overlay; unknown kinds show their id.
+static func water_name(climate_id: StringName) -> String:
+	match climate_id:
+		&"shallow_water":
+			return "flaches Wasser"
+		&"deep_ocean":
+			return "tiefes Wasser"
+	return String(climate_id)
 
 
 static func _turns_text(turns: int) -> String:
