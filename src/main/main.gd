@@ -276,6 +276,13 @@ func _show_event(event: GameEvent) -> void:
 		# hands in the result, and the other bots wait for that walk like for any other.
 		if _is_bot_army(moved.army_id) and _player_can_watch(moved.route):
 			_watched_walk_army_id = moved.army_id
+	elif event is TroopsJoinedEvent:
+		# Only what the player may see: their own troops, or everything in the debug view.
+		var joined: TroopsJoinedEvent = event
+		if joined.owner_id == human_player_id or _map_revealed:
+			_armies.walk_joining(
+				_player_index(joined.owner_id), joined.route, SeaTravel.is_water(session.state, joined.route[0])
+			)
 	elif event is RoadBuiltEvent:
 		_roads_stale = true
 	elif event is BuildingBuiltEvent:
@@ -416,6 +423,13 @@ func _connect_overlay() -> void:
 		_game_menu.status_toggled.connect(_overlay.set_status_shown)
 		_input.hex_tapped.connect(_overlay.set_hovered_hex)
 		_input.hex_hovered.connect(_overlay.set_hovered_hex)
+
+
+func _player_index(player_id: int) -> int:
+	for i: int in session.state.players.size():
+		if session.state.players[i].id == player_id:
+			return i
+	return 0
 
 
 static func _first_human(state: GameState) -> int:
