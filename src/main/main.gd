@@ -262,6 +262,10 @@ func _show_event(event: GameEvent) -> void:
 	if event is ArmyMovedEvent:
 		# Walks start right away, so each army sets off with its own order.
 		var moved: ArmyMovedEvent = event
+		# Troops that split off are an army of their own from the moment they set out.
+		var walker: Army = session.state.find_army(moved.army_id)
+		if walker != null and _armies.figure(moved.army_id) == null and not moved.route.is_empty():
+			_armies.appear(session.state, walker, moved.route[0])
 		_armies.walk(moved.army_id, moved.route)
 		# Also outside a bot slice: a bot that wins a battle advances when the human's dialog
 		# hands in the result, and the other bots wait for that walk like for any other.

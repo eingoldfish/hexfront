@@ -45,6 +45,15 @@ func sync(state: GameState, animate: bool = true) -> void:
 			_figures.erase(army_id)
 
 
+## Puts the figure of an army that was just formed on `hex`, where its troops set out from,
+## so its first walk can be played. sync() would only create it where the walk ends.
+func appear(state: GameState, army: Army, hex: Vector2i) -> void:
+	if _figures.has(army.id) or army.is_militia:
+		return
+	_figures[army.id] = _create_figure(army, _player_index(state, army.owner_id))
+	_figures[army.id].position = _layout.to_world(hex)
+
+
 ## Lets a figure walk its route tile by tile, from centre to centre (a zigzag on the hex grid
 ## instead of a straight line across tile edges). `route` includes the start tile.
 func walk(army_id: int, route: Array[Vector2i]) -> void:

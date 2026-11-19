@@ -405,8 +405,17 @@ func test_tapping_troops_in_the_bar_and_then_a_tile_splits_the_army() -> void:
 			break
 	assert_true(found, "test setup: a free tile next to the army")
 	var armies_before: int = session.state.armies_of(human_id).size()
+	var armies_view: ArmiesView = main.get_node("%Armies")
+	var start: Vector3 = armies_view.figure(mine.id).position
 	interaction.on_hex_tapped(target)
 	assert_eq(session.state.armies_of(human_id).size(), armies_before + 1, "the troop split off")
+	# Regression: the split-off troops appeared on their tile instead of walking there.
+	var formed: Army = session.state.army_at(target)
+	assert_true(armies_view.is_walking(formed.id), "the new army walks to its tile")
+	assert_eq(armies_view.figure(formed.id).position, start, "and sets out from the old army's tile")
+	assert_false(armies_view.is_walking(mine.id), "the rest stays")
+	await wait_until(func() -> bool: return not armies_view.is_walking(formed.id), 3.0)
+	assert_eq(armies_view.figure(formed.id).position, (main.get_node("%WorldMap") as WorldMapView).layout.to_world(target))
 	assert_eq(mine.units.size(), troops - 1)
 	assert_eq(session.state.army_at(target).units.size(), 1)
 	assert_eq(hud.unit_texts().size(), troops - 1, "the bar shows what is left of the army")
