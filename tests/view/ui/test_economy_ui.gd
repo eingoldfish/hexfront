@@ -411,7 +411,29 @@ func test_a_tile_of_the_territory_offers_a_road_until_it_has_one() -> void:
 func test_a_tile_with_a_building_still_offers_a_road() -> void:
 	_state.buildings[FIELD] = &"farm"
 	_panel.show_tile(_state, ME, FIELD)
-	assert_eq(_offer_texts(), ["Weg · 1 Holz"] as Array[String])
+	assert_eq(_offer_texts(), ["Weg · 1 Holz", "Abreißen · 1 Gold"] as Array[String])
+
+
+# --- Tearing down (Philipp, 2026-11-19) ---
+
+
+func test_a_building_offers_to_be_torn_down() -> void:
+	_state.buildings[FIELD] = &"farm"
+	_panel.show_tile(_state, ME, FIELD)
+	assert_has(_offer_texts(), "Abreißen · 1 Gold")
+	watch_signals(_panel)
+	_panel.press_offer(_offer_texts().find("Abreißen · 1 Gold"))
+	assert_signal_emitted_with_parameters(_panel, "demolish_chosen", [FIELD])
+	_state.stockpiles.erase(ME)
+	_panel.show_tile(_state, ME, FIELD)
+	assert_true(_panel.offers()[_offer_texts().find("Abreißen · 1 Gold")]["disabled"], "no gold")
+
+
+func test_an_empty_tile_and_a_city_offer_no_tearing_down() -> void:
+	_panel.show_tile(_state, ME, FIELD)
+	assert_does_not_have(_offer_texts(), "Abreißen · 1 Gold")
+	_panel.show_tile(_state, ME, HOME)
+	assert_does_not_have(_offer_texts(), "Abreißen · 1 Gold")
 
 
 func test_water_in_the_territory_offers_a_fishery() -> void:

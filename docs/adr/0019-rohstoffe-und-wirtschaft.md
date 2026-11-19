@@ -146,6 +146,12 @@ Von Philipp entschieden: Im Gebiet einer eigenen Stadt baut man Wege ohne Armee.
 
 Von Claude ergänzt: Der Weg kostet dasselbe wie der Weg einer Armee (1 Holz, am Fluss 3 Holz, mit Brückenbau ohne Aufpreis). Er zählt als die eine Sache, die man je Zug auf einem Feld tun kann. Der Wegebau durch Armeen bleibt, er ist der einzige Weg zu Wegen außerhalb der Gebiete. Der Bot baut noch keine Wege aus der Stadt.
 
+## Nachtrag 2026-11-19: Bauten abreißen
+
+Von Philipp entschieden: Jeden Bau im Gebiet einer eigenen Stadt (Feld, Sägewerk, Mine, Hafen, Fischerei, Schmiede, Windmühle) kann man abreißen. Das kostet 1 Gold. Danach wartet man eine Runde, bis man auf dem Feld wieder bauen kann.
+
+Von Claude ergänzt: Es gibt nichts zurück. Die Ausbaustufe des Baus geht verloren, Wald und Weg auf dem Feld bleiben. Abreißen zählt als die eine Sache je Zug auf dem Feld, ein eben errichteter Bau steht also bis zur nächsten Runde. Es gibt keine Rückfrage vor dem Abreißen. Der Bot reißt nichts ab.
+
 ## Nachtrag 2026-11-19: Fischerei
 
 Von Philipp entschieden: Auf Wasserfeldern im Gebiet einer eigenen Stadt baut man eine Fischerei.
