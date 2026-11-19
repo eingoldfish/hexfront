@@ -28,8 +28,17 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var mountain_chain_max_percent_of_radius: int = 0
 ## Chains keep this many tiles apart, so two never grow into one wide massif.
 @export var mountain_chain_separation: int = 0
-## Chance for a chain to turn by one step where it could go straight on.
+## Chance for a chain to sidestep by one direction for a single tile: small wiggles.
 @export var mountain_chain_turn_percent: int = 0
+## Chance per tile that the chain changes its course for good: this makes it crooked.
+@export var mountain_chain_bend_percent: int = 0
+## How far a chain may bend away from the course it started on, in steps of 60 degrees.
+## Two keeps it from curling back onto itself.
+@export var mountain_chain_max_bend: int = 0
+## Plain chains: chance that the second row of mountains is missing at a tile, and chance
+## that it changes to the other side of the line. Both make the chain uneven.
+@export var mountain_chain_gap_percent: int = 0
+@export var mountain_chain_side_switch_percent: int = 0
 ## Share of the chains that are high: a ridge of high mountains with mountains on both
 ## sides, three tiles wide. The others are two tiles of mountains wide. The first chain of
 ## a map is always high, so every map has high mountains.
@@ -41,6 +50,10 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var chain_hills_percent: int = 0
 ## Chance that a high-mountain core tile stays high mountains instead of mountains.
 @export var high_mountain_keep_percent: int = 0
+## At most this many ridge tiles of high mountains in a row; then the ridge dips to mountains.
+@export var high_mountain_max_run: int = 0
+## After a run of ridge tiles, at least this many tiles of the line stay mountains.
+@export var high_mountain_min_gap: int = 0
 ## Chance that a tile of hill country stays flat, so hill country has gaps.
 @export var pass_percent: int = 0
 @export var scattered_hills_percent: int = 0

@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "0c98afae9044cd3d73701e62e9b7d457d1f13590e24cc769a7d20b1a2e7d91c4"
+const PINNED_HASH: String = "4a7e0311021989934e456ee2c5ca7568d403636933f6d6d413ca622b01011ddf"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -250,3 +250,7 @@ func test_chain_settings_are_usable() -> void:
 	assert_gte(_settings.mountain_chain_min_tiles, 3)
 	assert_gte(_settings.mountain_chain_separation, 4, "closer chains would grow together through their slopes")
 	assert_between(_settings.mountain_pass_spacing_min, 2, _settings.mountain_pass_spacing_max)
+	assert_between(_settings.mountain_chain_bend_percent, 1, 100, "without bends chains are straight lines")
+	assert_between(_settings.mountain_chain_max_bend, 1, 2, "a wider bend lets a chain curl back onto itself")
+	assert_gte(_settings.high_mountain_max_run, 1)
+	assert_gte(_settings.high_mountain_min_gap, 1)
