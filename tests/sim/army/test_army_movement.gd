@@ -127,14 +127,16 @@ func test_reachable_matches_what_the_command_accepts() -> void:
 			assert_eq(reach[hex], ArmyMovement.plan(_state, army, hex).movement_left, "points left at %s" % hex)
 
 
-## Regression: hills behind a river cost more than a full turn, so only the single-step rule
+## Regression: wooded hills behind a river cost more than a full turn, so only the single-step rule
 ## gets the army there. A road detour is cheaper than the direct step but still too expensive;
 ## the tile was highlighted and the move refused all the same.
 func test_single_step_stays_legal_when_a_detour_would_be_cheaper() -> void:
 	var army: Army = _infantry_at(1, Vector2i.ZERO)
 	var hills: Vector2i = Vector2i(1, 0)
 	_state.map.set_relief(hills, &"hills")
+	_state.map.set_forest(hills, true)
 	_state.map.set_river(Vector2i.ZERO, hills, true)
+	assert_gt(_state.map.land_move_cost(Vector2i.ZERO, hills, false), army.movement_left, "test setup: more than a full turn")
 	_state.map.set_road(Vector2i.ZERO, true)
 	_state.map.set_road(Vector2i(1, -1), true)
 	assert_true(ArmyMovement.reachable(_state, army).has(hills), "highlighted")

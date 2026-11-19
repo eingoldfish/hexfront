@@ -53,8 +53,8 @@ func test_troops_sent_to_a_free_tile_become_a_new_army() -> void:
 
 func test_split_off_troops_move_as_far_as_they_alone_can() -> void:
 	var army: Army = _army(ME, HOME, [&"artillery", &"cavalry"])
-	# Two tiles of grassland: more than the guns' movement, less than the riders'.
-	var far: Vector2i = Vector2i(2, 0)
+	# Three tiles of grassland: more than the guns' movement, less than the riders'.
+	var far: Vector2i = Vector2i(3, 0)
 	assert_false(MoveArmyCommand.create(ME, army.id, far).validate(_state), "too far for the guns")
 	assert_true(_move(army, [1], far).validate(_state), "not for the riders")
 	assert_false(_move(army, [0], far).validate(_state))
@@ -135,9 +135,9 @@ func test_an_army_takes_no_more_troops_than_the_rules_allow() -> void:
 
 func test_joining_gives_the_host_no_movement() -> void:
 	var mover: Army = _army(ME, HOME, [&"cavalry"])
-	var host: Army = _army(ME, Vector2i(2, 0), [&"infantry"])
+	var host: Army = _army(ME, Vector2i(3, 0), [&"infantry"])
 	var fresh: int = host.movement_left
-	_move(mover, [0], Vector2i(2, 0)).apply(_state)
+	_move(mover, [0], Vector2i(3, 0)).apply(_state)
 	assert_lt(host.movement_left, fresh, "the riders had used movement to get there")
 	var tired: Army = _army(ME, Vector2i(0, 2), [&"cavalry"])
 	var spent: Army = _army(ME, Vector2i(0, 1), [&"infantry"])

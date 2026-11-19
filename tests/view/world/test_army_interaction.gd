@@ -25,7 +25,7 @@ func before_each() -> void:
 	FogOfWar.reveal_all(state, HUMAN)
 	FogOfWar.reveal_all(state, BOT)
 	_mine = state.add_army(HUMAN, Vector2i.ZERO, [&"infantry"] as Array[StringName])
-	_theirs = state.add_army(BOT, Vector2i(-3, 0), [&"infantry"] as Array[StringName])
+	_theirs = state.add_army(BOT, Vector2i(-5, 0), [&"infantry"] as Array[StringName])
 	_session = GameSession.from_state(state)
 	_visuals = load("res://assets/visual_sets/armies_procedural.tres")
 	_highlight = HexHighlight.new()
@@ -371,7 +371,8 @@ func test_a_tap_elsewhere_ends_the_choice_of_troops() -> void:
 
 func test_selecting_another_army_ends_the_choice_of_troops() -> void:
 	_add_units(_mine, [&"cavalry"])
-	var friend: Army = _session.state.add_army(HUMAN, Vector2i(5, -5), [&"infantry"] as Array[StringName])
+	# Too far to join even for the riders, so the tap selects it.
+	var friend: Army = _session.state.add_army(HUMAN, Vector2i(6, -6), [&"infantry"] as Array[StringName])
 	_interaction.on_hex_tapped(_mine.hex)
 	_interaction.set_subset([1] as Array[int])
 	_interaction.on_hex_tapped(friend.hex)

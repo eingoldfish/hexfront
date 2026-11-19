@@ -29,7 +29,7 @@ func _init(bot_player_id: int) -> void:
 ## Every army is marked finished before its order goes out, so an order that achieves nothing
 ## (an unseen army stood in the way) is never retried in a loop.
 func next_command(state: GameState) -> Command:
-	if state.players.is_empty() or state.current_player().id != player_id:
+	if state.players.is_empty() or state.is_over or state.current_player().id != player_id:
 		return null
 	if state.turn != _turn:
 		_turn = state.turn
