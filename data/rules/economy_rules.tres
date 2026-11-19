@@ -8,5 +8,6 @@ base_population = 1
 tax_resource_id = &"gold"
 tax_per_population = 1
 starting_stockpile = Dictionary[StringName, int]({&"gold": 10, &"food": 5, &"wood": 6})
+debug_fill_amount = 999
 road_cost = Dictionary[StringName, int]({&"wood": 1})
 road_river_extra_cost = Dictionary[StringName, int]({&"wood": 2})

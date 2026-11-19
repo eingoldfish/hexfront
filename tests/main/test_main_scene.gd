@@ -500,3 +500,34 @@ func test_winning_the_deciding_battle_ends_the_match_on_screen() -> void:
 	assert_eq(end_dialog.title(), "Sieg")
 	assert_false(hud.is_end_turn_enabled())
 	assert_false(main.is_processing(), "the bots have stopped")
+
+
+func test_unlimited_resources_keep_the_stockpile_full_while_switched_on() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var full: int = session.state.rules.economy.debug_fill_amount
+	var stockpile: Stockpile = session.state.stockpile_of(human_id)
+	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.RESOURCES_TEXT)
+	assert_lt(stockpile.amount(&"wood"), full)
+	toggle.button_pressed = true
+	for type: ResourceType in session.state.rules.resources.resource_types:
+		assert_eq(stockpile.amount(type.id), full, String(type.id))
+	assert_string_contains((main.get_node("%ResourceBar") as ResourceBar).text(), "Holz %d" % full)
+	# Spending something: the stockpile is full again at once.
+	var city: City = session.state.cities_of(human_id)[0]
+	var spent: bool = false
+	for hex: Vector2i in Territory.tiles_of(session.state, city.id):
+		if session.submit(BuildTileRoadCommand.create(human_id, hex)):
+			spent = true
+			break
+	assert_true(spent, "test setup: something to spend wood on")
+	assert_eq(stockpile.amount(&"wood"), full)
+	# Switched off, what is spent stays spent.
+	toggle.button_pressed = false
+	stockpile.pay({&"wood": 5} as Dictionary[StringName, int])
+	session.submit(EndTurnCommand.create(human_id))
+	assert_lt(stockpile.amount(&"wood"), full)
+

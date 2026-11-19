@@ -35,6 +35,8 @@ static func from_dict(data: Dictionary) -> Command:
 				return DebugMoveArmyCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		DebugFillStockpileCommand.TYPE:
+			return DebugFillStockpileCommand.from_dict(data)
 		AttackArmyCommand.TYPE:
 			if AttackArmyCommand.is_valid_payload(data):
 				return AttackArmyCommand.from_dict(data)
