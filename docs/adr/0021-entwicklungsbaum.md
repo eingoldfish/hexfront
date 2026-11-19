@@ -151,3 +151,18 @@ Abweichungen von der Tabelle in der Entscheidung oben, mit Grund:
 - **Brückenbau** nimmt den Aufpreis für Wege an Flüssen weg. „Wege über Flüsse“ wie in der Tabelle gibt es als eigene Regel nicht: Wege liegen auf Feldern, nicht auf Kanten.
 
 Offen und für später festgehalten: Bauten wie Sägewerk und Feld bekommen über den Baum mehrere Stufen, die man einzeln ausbaut (Philipps Idee vom 19.11.2026). Fruchtwechsel und Forstwirtschaft erhöhen vorerst den Ertrag aller Bauten einer Art auf einmal.
+
+## Nachtrag 2026-11-19: Bauten werden einzeln ausgebaut
+
+Entscheidung von Philipp: Eine Technologie für Minen, Sägewerke oder Felder wirkt nicht von selbst. Sie erlaubt eine weitere Stufe, und jeder Bau wird danach einzeln ausgebaut.
+
+| Thema | Regel |
+| --- | --- |
+| Stufen | Jeder Bau beginnt auf Stufe 1. Jede erforschte Technologie für seine Art erlaubt eine Stufe mehr. Heute gibt es je Art eine, also höchstens Stufe 2. |
+| Ausbau | Das Feld im eigenen Gebiet antippen, „… ausbauen“. Der Ausbau wird aus dem Vorrat bezahlt. |
+| Kosten (Startwerte) | Feld 3 Holz, Sägewerk 3 Gold, Mine 3 Holz. |
+| Ertrag | Ein Bau auf Stufe 2 bringt den Bonus der Technologie: Feld +1 Nahrung, Sägewerk +1 Holz, Mine +1 Eisen. |
+| Je Feld und Zug | Der Ausbau zählt als die eine Sache, die auf einem Feld je Zug geht. |
+| Eroberung | Die Stufe gehört zum Bau. Wird die Stadt eingenommen, behält er Stufe und Ertrag. Weiter ausbauen kann der neue Besitzer nur mit eigener Forschung. |
+
+Damit ist der offene Punkt aus dem vorigen Nachtrag erledigt. Weitere Stufen entstehen ohne Code, indem der Baum eine weitere Technologie für dieselbe Art von Bau bekommt.

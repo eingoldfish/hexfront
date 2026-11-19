@@ -842,7 +842,8 @@
           3,
           0
         ],
-        "id": "farm"
+        "id": "farm",
+        "level": 1
       }
     ],
     "worked_tiles": [

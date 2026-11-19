@@ -14,6 +14,10 @@ enum Forest { ANY, REQUIRED, FORBIDDEN }
 ## Resource id -> amount, paid when the order is given.
 @export var cost: Dictionary[StringName, int] = {}
 
+## Resource id -> amount for raising the building by one level. Which levels there are
+## follows from the tech tree (Research.max_building_level).
+@export var upgrade_cost: Dictionary[StringName, int] = {}
+
 @export_group("Effect")
 ## Resource id -> amount the owner of the territory gets at the start of each of their turns.
 @export var yield_per_turn: Dictionary[StringName, int] = {}
