@@ -7,6 +7,7 @@ script = ExtResource("1_s")
 id = &"fishery"
 display_name = "Fischerei"
 cost = Dictionary[StringName, int]({&"wood": 3})
+upgrade_cost = Dictionary[StringName, int]({&"wood": 3})
 yield_per_turn = Dictionary[StringName, int]({&"food": 2})
 population = 1
 on_water = true

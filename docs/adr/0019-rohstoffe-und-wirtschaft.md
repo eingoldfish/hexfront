@@ -157,3 +157,9 @@ Von Claude ergänzt: Es gibt nichts zurück. Die Ausbaustufe des Baus geht verlo
 Von Philipp entschieden: Auf Wasserfeldern im Gebiet einer eigenen Stadt baut man eine Fischerei.
 
 Von Claude als Startwerte ergänzt: Sie kostet 3 Holz, bringt 2 Nahrung je Runde und einen Einwohner, braucht keine Technologie und steht auf flachem wie auf tiefem Wasser. Sie ist das einzige, was auf Wasser gebaut wird. Schiffe fahren über das Feld wie über jedes andere. Die Windmühle fördert sie nicht. Der Bot baut sie wie jeden anderen Bau mit Ertrag.
+
+## Nachtrag 2026-11-19: Fischerei ausbauen, Häuser je Stufe
+
+Von Philipp entschieden: Auch die Fischerei lässt sich ausbauen. Mit jedem Ausbau eines Baus erscheint ein weiteres Haus auf dem Feld.
+
+Von Claude ergänzt: Den Ausbau der Fischerei erlaubt die Technologie „Hafen und Segelschiffe“ (eine Stufe, 3 Holz, +1 Nahrung). Ein Feld hat auf Stufe 1 kein Haus und bekommt sein erstes mit dem ersten Ausbau. Mehr als fünf Häuser je Bau werden nicht gezeichnet. Die Häuser sind nur Darstellung und ändern keine Regel.

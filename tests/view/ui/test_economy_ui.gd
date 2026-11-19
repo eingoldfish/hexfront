@@ -119,7 +119,7 @@ func test_buildings_are_drawn_on_explored_tiles() -> void:
 	view.sync(_state, ME)
 	assert_eq(view.shown(&"farm"), [FIELD] as Array[Vector2i])
 	assert_eq(view.shown(&"sawmill"), [Vector2i(0, 1)] as Array[Vector2i])
-	assert_eq((view.get_node("Building_farm") as MultiMeshInstance3D).multimesh.instance_count, 1)
+	assert_eq((view.get_node("Building_farm_1") as MultiMeshInstance3D).multimesh.instance_count, 1)
 	view.sync(_state, ME)
 	assert_eq(view.rebuild_count, 1, "nothing changed")
 	_state.explored.erase(ME)
@@ -444,4 +444,45 @@ func test_water_in_the_territory_offers_a_fishery() -> void:
 	assert_eq(_offer_texts(), ["Fischerei · 3 Holz → +2 Nahrung"] as Array[String])
 	BuildOnTileCommand.create(ME, water, &"fishery").apply(_state)
 	assert_eq(TilePanel.describe(_state, ME, water), "Fischerei · +2 Nahrung je Runde")
+
+
+# --- One more house per level (Philipp, 2026-11-19) ---
+
+
+func test_every_upgrade_adds_a_house_to_the_building() -> void:
+	var visuals: ProceduralCityVisualSet = load("res://assets/visual_sets/cities_procedural.tres")
+	for key: StringName in [&"sawmill", &"mine", &"fishery"]:
+		assert_eq(visuals.house_count(key, 1), 1, String(key))
+		assert_eq(visuals.house_count(key, 2), 2, String(key))
+		assert_eq(visuals.house_count(key, 3), 3, String(key))
+	assert_eq(visuals.house_count(&"farm", 1), 0, "a field starts as strips alone")
+	assert_eq(visuals.house_count(&"farm", 2), 1, "and gets its first house with the first upgrade")
+	assert_ne(visuals.building_mesh(&"sawmill", 1), visuals.building_mesh(&"sawmill", 2))
+	assert_eq(visuals.building_mesh(&"sawmill", 2), visuals.building_mesh(&"sawmill", 2), "one mesh per kind and level")
+	var top: int = visuals.max_drawn_building_level()
+	assert_eq(visuals.building_mesh(&"sawmill", top + 5), visuals.building_mesh(&"sawmill", top), "no more houses than the tile has room for")
+
+
+func test_the_map_draws_an_upgraded_building_with_its_level() -> void:
+	_state.buildings[FIELD] = &"farm"
+	_state.buildings[Vector2i(0, 1)] = &"farm"
+	var view: BuildingsView = BuildingsView.new()
+	add_child_autofree(view)
+	view.setup(HexLayout.new(), load("res://assets/visual_sets/cities_procedural.tres"))
+	view.sync(_state, ME)
+	assert_eq(view.drawn_level(FIELD), 1)
+	assert_eq((view.get_node("Building_farm_1") as MultiMeshInstance3D).multimesh.instance_count, 2)
+	_state.research_of(ME).researched.append(&"crop_rotation")
+	_state.stockpile_of(ME).add({&"wood": 10} as Dictionary[StringName, int])
+	UpgradeBuildingCommand.create(ME, FIELD).apply(_state)
+	view.sync(_state, ME)
+	assert_eq(view.drawn_level(FIELD), 2, "the upgrade shows at once")
+	assert_eq(view.drawn_level(Vector2i(0, 1)), 1, "the other field stays as it was")
+	assert_eq((view.get_node("Building_farm_1") as MultiMeshInstance3D).multimesh.instance_count, 1)
+	assert_eq((view.get_node("Building_farm_2") as MultiMeshInstance3D).multimesh.instance_count, 1)
+	assert_eq(view.shown(&"farm").size(), 2)
+	DemolishBuildingCommand.create(ME, Vector2i(0, 1)).apply(_state)
+	view.sync(_state, ME)
+	assert_eq(view.drawn_level(Vector2i(0, 1)), 0)
+	assert_eq((view.get_node("Building_farm_1") as MultiMeshInstance3D).multimesh.instance_count, 0)
 

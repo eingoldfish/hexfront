@@ -642,3 +642,20 @@ func test_a_fishery_yields_food_and_brings_an_inhabitant() -> void:
 	assert_eq(Economy.income(_state, ME)[&"food"], _type(&"fishery").yield_per_turn[&"food"])
 	assert_eq(Economy.population(_state, _city), before + 1)
 
+
+func test_a_fishery_is_upgraded_once_sailing_is_researched() -> void:
+	_state.map.set_climate(WATER, &"shallow_water")
+	_build(WATER, &"fishery").apply(_state)
+	_next_round()
+	var upgrade: UpgradeBuildingCommand = UpgradeBuildingCommand.create(ME, WATER)
+	assert_false(upgrade.validate(_state), "no technology for it yet")
+	_state.research_of(ME).researched.append(&"sailing")
+	assert_true(upgrade.validate(_state))
+	var wood: int = _state.stockpile_of(ME).amount(&"wood")
+	upgrade.apply(_state)
+	assert_eq(_state.building_level(WATER), 2)
+	assert_eq(wood - _state.stockpile_of(ME).amount(&"wood"), _type(&"fishery").upgrade_cost[&"wood"])
+	assert_eq(Economy.income(_state, ME)[&"food"], _type(&"fishery").yield_per_turn[&"food"] + 1)
+	_next_round()
+	assert_false(UpgradeBuildingCommand.create(ME, WATER).validate(_state), "one level per technology")
+

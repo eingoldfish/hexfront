@@ -21,7 +21,12 @@ const NEUTRAL: int = -1
 
 ## What stands for a building on its tile, by the building's visual_key. Never null: an
 ## unknown key gets a neutral placeholder.
-@abstract func building_mesh(building_key: StringName) -> Mesh
+@abstract func building_mesh(building_key: StringName, level: int = 1) -> Mesh
+
+
+## The highest level that still looks different from the one below it. Higher levels are
+## drawn like this one.
+@abstract func max_drawn_building_level() -> int
 
 
 ## One piece of border, lying along local X on a tile edge; tinted per instance.
