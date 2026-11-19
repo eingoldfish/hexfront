@@ -192,3 +192,15 @@ Offen für später: Mauern beschädigen oder mit Artillerie einreißen, Schieße
 ## Nachtrag 2026-11-19: Die ersten zwei Ausbauten ohne Eisen
 
 Entscheidung von Philipp: Eisen ist am Anfang schwer zu bekommen. Die ersten zwei Ausbauten einer Stadt kosten deshalb nur Holz (5 und 10). Ab dem dritten Ausbau kommt Eisen dazu (16 Holz, 14 Eisen), danach wie gehabt je 6 Holz und 6 Eisen mehr.
+
+## Nachtrag 2026-11-19: Mehr Städte
+
+Entscheidung von Philipp: Städte sollen häufiger vorkommen. Statt etwa einer Stadt je 35 Landfelder (Frage B) gibt es jetzt etwa eine je 22. Der Mindestabstand von 4 Feldern bleibt.
+
+Gemessen über je sechs Karten, Hauptstädte mitgezählt:
+
+| Kartengröße | Vorher | Jetzt |
+| --- | --- | --- |
+| klein | 7 | 11 |
+| mittel | 18 | 28 |
+| groß | 34 | 54 |
