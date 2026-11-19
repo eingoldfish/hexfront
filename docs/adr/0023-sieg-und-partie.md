@@ -100,3 +100,20 @@ Durch die Entscheidung kommt dazu:
 
 - Der Spielmodus gehört zu den Einstellungen einer Partie und steht im Spielstand.
 - Es gibt eine Liste gespeicherter Partien. Wie viele es höchstens sind und wie man eine löscht, ist ein Detail der Oberfläche.
+
+## Nachtrag 2026-11-19: Umsetzung von Sieg und Niederlage (Schritt 8, erster Teil)
+
+So ist es umgesetzt:
+
+| Thema | Regel |
+| --- | --- |
+| Ausscheiden | Wer keine Stadt mehr hat, ist ausgeschieden. Seine Armeen verschwinden, seine Züge werden übersprungen. |
+| Klassisch | Es gewinnt, wer die Hauptstädte aller Gegner hält. Eine Hauptstadt bleibt die Hauptstadt ihres ersten Besitzers, auch wenn sie erobert ist oder ihr Besitzer ausgeschieden ist. Hält ein Dritter eine davon, ist die Partie noch nicht entschieden. |
+| Dominanz | Es gewinnt, wer alle Städte hält, die einem Spieler gehören. Neutrale Städte zählen nicht. |
+| Letzter Spieler | Wer als Einziger übrig ist, hat in beiden Modi gewonnen. |
+| Mensch scheidet aus | Die Partie endet mit „Niederlage“. Die Bots spielen nicht zu Ende. |
+| Nach dem Ende | Kein Befehl ist mehr gültig. |
+
+Der Modus steht im Spielstand. Bis es das Hauptmenü gibt (zweiter Teil von Schritt 8), startet jede Partie im klassischen Modus.
+
+Weiter offen: ob man im klassischen Modus auch die Hauptstädte von Bündnispartnern halten muss. Das wird mit der Diplomatie in Phase 4 entschieden; bis dahin gibt es keine Bündnisse.

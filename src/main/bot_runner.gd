@@ -32,7 +32,7 @@ func _init(session: GameSession, max_commands_per_round: int = MAX_COMMANDS_PER_
 ## True while a bot is next and can still act.
 func has_work() -> bool:
 	var state: GameState = _session.state
-	if _stuck or not state.current_player().is_bot:
+	if _stuck or state.is_over or not state.current_player().is_bot:
 		return false
 	return state.pending_battle == null or not state.pending_battle.involves_human(state)
 

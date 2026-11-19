@@ -61,7 +61,7 @@ func is_build_road_available() -> bool:
 func show_state(state: GameState, human_player_id: int) -> void:
 	var player: PlayerState = state.current_player()
 	_label.text = "Runde %d · %s" % [state.turn, player.display_name]
-	_button.disabled = player.id != human_player_id
+	_button.disabled = player.id != human_player_id or state.is_over
 
 
 func is_end_turn_enabled() -> bool:

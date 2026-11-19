@@ -27,10 +27,15 @@ func validate(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> Array[GameEvent]:
-	state.current_player_index += 1
-	if state.current_player_index >= state.players.size():
-		state.current_player_index = 0
-		state.turn += 1
+	# Players who are out are passed over (ADR 0023). The player ending the turn is still
+	# in, so the search always ends.
+	for _i: int in state.players.size():
+		state.current_player_index += 1
+		if state.current_player_index >= state.players.size():
+			state.current_player_index = 0
+			state.turn += 1
+		if not state.current_player().is_eliminated:
+			break
 	for army: Army in state.armies_of(state.current_player().id):
 		army.movement_left = SeaTravel.turn_movement(state, army)
 	# Tiles worked on this turn are free again for whoever owns them next turn.

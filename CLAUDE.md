@@ -103,6 +103,7 @@ src/
     economy/       # Rohstoffe, Bauten, Vorrat
     tech/          # Entwicklungsbaum, Forschung
     sea/           # Hafen, Fahrt über Wasser
+    victory/       # Spielmodi, Ausscheiden, Sieg
     ai/            # Bot-Logik, nutzt nur Commands
   view/
     world/         # Weltkarte

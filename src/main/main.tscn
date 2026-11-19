@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://src/view/ui/improvement_dialog.gd" id="21_improvement_dialog"]
 [ext_resource type="Script" path="res://src/view/ui/army_dialog.gd" id="22_army_dialog"]
 [ext_resource type="Script" path="res://src/view/ui/tech_dialog.gd" id="23_tech_dialog"]
+[ext_resource type="Script" path="res://src/view/ui/match_end_dialog.gd" id="24_match_end"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -136,6 +137,15 @@ script = ExtResource("23_tech_dialog")
 
 [node name="BattleDialog" parent="Ui" instance=ExtResource("14_battle_dialog")]
 unique_name_in_owner = true
+
+[node name="MatchEndDialog" type="Control" parent="Ui"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("24_match_end")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("7_overlay")]
 unique_name_in_owner = true

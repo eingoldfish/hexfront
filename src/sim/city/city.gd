@@ -16,6 +16,8 @@ var hex: Vector2i = Vector2i.ZERO
 var owner_id: int = NO_OWNER
 ## A player's first city. Decides the classic victory (ADR 0023).
 var is_capital: bool = false
+## The player whose capital this is, whoever owns it now; NO_OWNER for other cities.
+var capital_of: int = NO_OWNER
 var level: int = FIRST_LEVEL
 ## Ids of the improvements chosen at its upgrades (CityImprovement), in that order.
 var improvements: Array[StringName] = []
@@ -35,6 +37,7 @@ static func create(city_id: int, position: Vector2i, owner: int, capital: bool) 
 	city.hex = position
 	city.owner_id = owner
 	city.is_capital = capital
+	city.capital_of = owner if capital else NO_OWNER
 	return city
 
 
@@ -58,6 +61,7 @@ func to_dict() -> Dictionary:
 		"hex": [hex.x, hex.y],
 		"owner_id": owner_id,
 		"is_capital": is_capital,
+		"capital_of": capital_of,
 		"level": level,
 		"improvements": improvements.map(func(id: StringName) -> String: return String(id)),
 		"open_choices": open_choices,
@@ -73,6 +77,7 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		and DictCheck.has_int_array(data, "hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS)
 		and DictCheck.has_int(data, "owner_id", NO_OWNER, DictCheck.MAX_SAFE_JSON_INT)
 		and DictCheck.has_type(data, "is_capital", TYPE_BOOL)
+		and DictCheck.has_int(data, "capital_of", NO_OWNER, DictCheck.MAX_SAFE_JSON_INT)
 		and DictCheck.has_int(data, "level", FIRST_LEVEL, MAX_LEVEL)
 		and DictCheck.has_int(data, "open_choices", 0, MAX_LEVEL)
 		and DictCheck.has_type(data, "training_unit_id", TYPE_STRING)
@@ -91,6 +96,7 @@ static func from_dict(data: Dictionary) -> City:
 		bool(data["is_capital"])
 	)
 	city.level = int(data["level"])
+	city.capital_of = int(data["capital_of"])
 	city.open_choices = int(data["open_choices"])
 	city.training_unit_id = StringName(String(data["training_unit_id"]))
 	city.training_turns_left = int(data["training_turns_left"])

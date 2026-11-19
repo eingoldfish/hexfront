@@ -79,6 +79,7 @@ func _add_watching_army(session: GameSession, human_id: int, near: Vector2i) -> 
 	for hex: Vector2i in HexMath.ring(near, 1):
 		var state: GameState = session.state
 		if state.map.contains(hex) and state.army_at(hex) == null and state.map.can_land_army_stand_on(hex, false):
+			_keep_human_in_the_match(session, human_id)
 			return state.add_army(human_id, hex, state.rules.army.starting_units)
 	return null
 
@@ -121,7 +122,13 @@ func test_bot_armies_in_the_players_sight_walk_one_after_another() -> void:
 	var mine: Army = session.state.armies_of(human_id)[0]
 	var bot_armies: Array[Army] = _bot_armies(session)
 	assert_eq(bot_armies.size(), 2)
-	assert_not_null(_add_watching_army(session, human_id, mine.hex))
+	var watcher: Army = _add_watching_army(session, human_id, mine.hex)
+	assert_not_null(watcher)
+	# Both human armies are too strong for the bots to attack, so the bots walk on instead:
+	# this test is about their walks, not about battles.
+	for army: Army in [mine, watcher]:
+		while army.units.size() < session.state.rules.army.max_units_per_army:
+			army.units.append(Unit.create_full(session.state.rules.units.find(army.units[0].type_id)))
 	# Put both bot armies next to the human's army, inside its sight.
 	var placed: int = 0
 	for hex: Vector2i in HexMath.within(mine.hex, 2):
@@ -144,9 +151,29 @@ func test_bot_armies_out_of_sight_do_not_wait_for_each_other() -> void:
 
 
 ## Puts the first bot's army on a free tile next to the human's army. Returns that army.
+## Gives the human a second city far from every army. These tests let bots attack the
+## human's capital; if it falls, the human would be out and the match over (ADR 0023), and
+## the tests are about what happens while the match goes on.
+func _keep_human_in_the_match(session: GameSession, human_id: int) -> void:
+	var state: GameState = session.state
+	var best: Vector2i = Vector2i.ZERO
+	var best_distance: int = -1
+	for hex: Vector2i in state.map.all_hexes():
+		if not state.map.can_land_army_stand_on(hex, false) or state.city_at(hex) != null:
+			continue
+		var nearest: int = 1000
+		for army: Army in state.armies:
+			nearest = mini(nearest, HexMath.distance(hex, army.hex))
+		if nearest > best_distance:
+			best = hex
+			best_distance = nearest
+	state.add_city(best, human_id, false)
+
+
 func _bot_army_next_to_human(main: Node) -> Army:
 	var session: GameSession = main.get("session")
 	var human_id: int = main.get("human_player_id")
+	_keep_human_in_the_match(session, human_id)
 	var mine: Army = session.state.armies_of(human_id)[0]
 	var theirs: Army = _bot_armies(session)[0]
 	for hex: Vector2i in HexMath.neighbors(mine.hex):
@@ -338,3 +365,52 @@ func test_the_hud_offers_the_army_list_and_refilling_in_the_capital() -> void:
 	dialog.toggle_unit(0)
 	dialog.press_move()
 	assert_eq(interaction.subset(), [0] as Array[int])
+
+
+func test_winning_the_deciding_battle_ends_the_match_on_screen() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var state: GameState = session.state
+	var human_id: int = main.get("human_player_id")
+	var end_dialog: MatchEndDialog = main.get_node("%MatchEndDialog")
+	var battle_dialog: BattleDialog = main.get_node("%BattleDialog")
+	var hud: TurnHud = main.get_node("%TurnHud")
+	# The human already holds every foreign capital but one, and stands next to that one.
+	var last: City = null
+	for city: City in state.cities:
+		if city.capital_of != City.NO_OWNER and city.capital_of != human_id:
+			if last == null:
+				last = city
+			else:
+				city.owner_id = human_id
+	var defender: Army = state.army_at(last.hex)
+	if defender != null:
+		state.remove_army(defender.id)
+	var mine: Army = state.armies_of(human_id)[0]
+	FogOfWar.reveal_all(state, human_id)
+	for hex: Vector2i in HexMath.neighbors(last.hex):
+		if mine.hex != hex and session.submit(DebugMoveArmyCommand.create(human_id, mine.id, hex)):
+			break
+	assert_eq(HexMath.distance(mine.hex, last.hex), 1)
+	while mine.units.size() < 4:
+		mine.units.append(Unit.create_full(state.rules.units.find(mine.units[0].type_id)))
+	mine.movement_left = mine.movement_points(state.rules.units)
+	assert_true(session.submit(AttackArmyCommand.create(human_id, mine.id, last.hex)))
+	var militia: Army = state.find_army(state.pending_battle.defender_army_id)
+	var zeros: Array[int] = []
+	zeros.resize(militia.units.size())
+	zeros.fill(0)
+	var all_alive: Array[int] = []
+	for unit: Unit in mine.units:
+		all_alive.append(unit.figures)
+	assert_true(session.submit(BattleResolvedCommand.create(human_id, BattleOutcome.ATTACKER_WON, all_alive, zeros)))
+	assert_true(state.is_over)
+	assert_eq(state.winner_id, human_id)
+	assert_false(end_dialog.is_open(), "the result of the battle is read first")
+	(battle_dialog.get_node("%ContinueButton") as Button).pressed.emit()
+	assert_true(end_dialog.is_open())
+	assert_eq(end_dialog.title(), "Sieg")
+	assert_false(hud.is_end_turn_enabled())
+	assert_false(main.is_processing(), "the bots have stopped")
