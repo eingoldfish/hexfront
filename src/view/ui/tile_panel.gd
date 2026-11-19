@@ -1,11 +1,17 @@
 class_name TilePanel
 extends Control
-## Bottom-left panel for the tile the player tapped: what stands there and, in the territory
-## of an own city, what can be built there (ADR 0019). On an own city it offers the next
-## upgrade and, if an improvement is still to be chosen, the way to that choice (ADR 0018).
-## A button the player cannot pay for is disabled.
+## The bar at the bottom centre for the tile the player tapped. It takes the place of the
+## "end turn" bar while it is shown and grows to both sides with its buttons.
 ##
-## Emits a signal instead of changing the game; main turns it into a command.
+## - A tile in the territory of an own city: what stands there and what can be built or done
+##   there (ADR 0019), one button each.
+## - An own city: its level, population and the like, and two buttons, "Ausbauen" and
+##   "Ausbilden". Each opens a menu in the middle of the screen with the offers of that kind
+##   (ADR 0018, ADR 0020).
+## - Anything else worth a line (a foreign city, a building): the line alone.
+##
+## A button the player cannot pay for is disabled. Emits signals instead of changing the
+## game; main turns them into commands.
 
 signal build_chosen(hex: Vector2i, building_id: StringName)
 signal upgrade_chosen(city_id: int)
@@ -15,25 +21,39 @@ signal train_chosen(city_id: int, unit_type_id: StringName)
 signal building_upgrade_chosen(hex: Vector2i)
 signal training_cancelled(city_id: int)
 signal repeat_chosen(city_id: int, repeat: bool)
+## The player closed the bar.
+signal closed
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
+## Offers of this group are buttons of the bar itself.
+const GROUP_BAR: StringName = &""
+## Offers of these groups are listed in a menu in the middle of the screen.
+const GROUP_UPGRADE: StringName = &"upgrade"
+const GROUP_TRAIN: StringName = &"train"
+const GROUP_TITLES: Dictionary[StringName, String] = {GROUP_UPGRADE: "Ausbauen", GROUP_TRAIN: "Ausbilden"}
 
 var _panel: PanelContainer
 var _title: Label
-var _buttons: VBoxContainer
+var _buttons: HBoxContainer
+var _menu: Control
+var _menu_title: Label
+var _menu_buttons: VBoxContainer
+var _open_group: StringName = GROUP_BAR
 var _hex: Vector2i = Vector2i.ZERO
 var _is_shown: bool = false
+## Everything on offer for the shown tile, in order: text, enabled, action, group.
+var _offers: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	margin.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	margin.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override(&"margin_left", 16)
 	margin.add_theme_constant_override(&"margin_bottom", 16)
 	add_child(margin)
 	_panel = PanelContainer.new()
@@ -44,17 +64,59 @@ func _ready() -> void:
 	_panel.add_child(column)
 	_title = Label.new()
 	_title.add_theme_font_size_override(&"font_size", 22)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
-	_buttons = VBoxContainer.new()
+	_buttons = HBoxContainer.new()
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	_buttons.add_theme_constant_override(&"separation", 8)
 	column.add_child(_buttons)
+	_build_menu()
 	hide_panel()
+
+
+## The menu in the middle of the screen for the offers of one group.
+func _build_menu() -> void:
+	_menu = Control.new()
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Covers the map while open, so no tap goes through to it.
+	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_menu)
+	var shade: ColorRect = ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.45)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu.add_child(shade)
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu.add_child(center)
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = UiStyle.panel()
+	style.bg_color.a = 1.0
+	panel.add_theme_stylebox_override(&"panel", style)
+	center.add_child(panel)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 8)
+	panel.add_child(column)
+	_menu_title = Label.new()
+	_menu_title.add_theme_font_size_override(&"font_size", 26)
+	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_menu_title)
+	_menu_buttons = VBoxContainer.new()
+	_menu_buttons.add_theme_constant_override(&"separation", 8)
+	column.add_child(_menu_buttons)
+	var done: Button = _new_button("Schließen", true, close_menu)
+	done.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(done)
+	_menu.visible = false
 
 
 ## Shows what there is to say about `hex` for this player; hides itself if that is nothing.
 func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
+	# A menu stays open over a refresh of the same tile, e.g. when a bot's order comes in.
+	var keep_group: StringName = _open_group if _is_shown and hex == _hex else GROUP_BAR
 	_hex = hex
-	_clear_buttons()
+	_offers.clear()
 	var title: String = describe(state, player_id, hex)
 	var is_own_turn: bool = state.current_player().id == player_id
 	var stockpile: Stockpile = state.stockpile_of(player_id)
@@ -72,35 +134,41 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id == player_id:
 		if city.open_choices > 0:
-			_add_offer("Verbesserung wählen", is_own_turn, func() -> void: improvement_wanted.emit(city.id))
+			_add_offer("Verbesserung wählen", is_own_turn, func() -> void: improvement_wanted.emit(city.id), GROUP_UPGRADE)
 		var step: CityLevelRule = state.rules.city.next_level(city)
 		if step != null:
 			var can_upgrade: bool = (
 				is_own_turn and stockpile.can_pay(step.cost)
 				and Economy.population(state, city) >= step.required_population
 			)
-			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id))
+			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id), GROUP_UPGRADE)
 		if city.is_training():
 			_add_offer(
 				"Wiederholen ausschalten" if city.repeat_training else "Wiederholen einschalten", is_own_turn,
-				func() -> void: repeat_chosen.emit(city.id, not city.repeat_training)
+				func() -> void: repeat_chosen.emit(city.id, not city.repeat_training), GROUP_TRAIN
 			)
-			_add_offer("Ausbildung abbrechen", is_own_turn, func() -> void: training_cancelled.emit(city.id))
+			_add_offer("Ausbildung abbrechen", is_own_turn, func() -> void: training_cancelled.emit(city.id), GROUP_TRAIN)
 		else:
 			for type: UnitType in CityTraining.trainable_types(state, player_id):
 				_add_offer(
 					train_text(type, state.rules.resources), is_own_turn and stockpile.can_pay(type.cost),
-					func() -> void: train_chosen.emit(city.id, type.id)
+					func() -> void: train_chosen.emit(city.id, type.id), GROUP_TRAIN
 				)
-	_is_shown = title != "" or _buttons.get_child_count() > 0
+	_is_shown = title != "" or not _offers.is_empty()
 	_title.text = title
 	_title.visible = title != ""
 	_panel.visible = _is_shown
+	_fill_bar()
+	if keep_group != GROUP_BAR and _is_shown and _has_group(keep_group):
+		open_menu(keep_group)
+	else:
+		close_menu()
 
 
 func hide_panel() -> void:
 	_is_shown = false
 	_panel.visible = false
+	close_menu()
 
 
 func is_shown() -> bool:
@@ -115,29 +183,111 @@ func title() -> String:
 	return _title.text
 
 
-## The offers as (text, disabled), in order (for tests).
+## Everything on offer as (text, disabled, group), in order, whether it is a button of the
+## bar or an entry of a menu (for tests).
 func offers() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for child: Node in _buttons.get_children():
-		var button: Button = child
-		result.append({"text": button.text, "disabled": button.disabled})
+	for offer: Dictionary in _offers:
+		result.append({"text": offer["text"], "disabled": not offer["enabled"], "group": offer["group"]})
 	return result
 
 
-## Presses the offer at `index`, as a tap would (for tests).
+## Takes the offer at `index`, as a tap on its button would (for tests).
 func press_offer(index: int) -> void:
-	(_buttons.get_child(index) as Button).pressed.emit()
+	_take(_offers[index])
 
 
-func _add_offer(text: String, is_enabled: bool, on_pressed: Callable) -> void:
+## The texts of the buttons in the bar, in order (for tests).
+func bar_texts() -> Array[String]:
+	var result: Array[String] = []
+	for child: Node in _buttons.get_children():
+		result.append((child as Button).text)
+	return result
+
+
+## Opens the menu in the middle of the screen with the offers of `group`.
+func open_menu(group: StringName) -> void:
+	_open_group = group
+	_menu_title.text = GROUP_TITLES.get(group, "")
+	_clear(_menu_buttons)
+	for offer: Dictionary in _offers:
+		if offer["group"] == group:
+			_menu_buttons.add_child(_new_button(offer["text"], offer["enabled"], _take.bind(offer)))
+	_menu.visible = true
+
+
+func close_menu() -> void:
+	_open_group = GROUP_BAR
+	if _menu != null:
+		_menu.visible = false
+
+
+## The group whose menu is open, or GROUP_BAR if none is.
+func open_group() -> StringName:
+	return _open_group
+
+
+## The texts of the entries of the open menu, in order (for tests).
+func menu_texts() -> Array[String]:
+	var result: Array[String] = []
+	for child: Node in _menu_buttons.get_children():
+		result.append((child as Button).text)
+	return result
+
+
+func _add_offer(text: String, is_enabled: bool, on_pressed: Callable, group: StringName = GROUP_BAR) -> void:
+	_offers.append({"text": text, "enabled": is_enabled, "action": on_pressed, "group": group})
+
+
+func _has_group(group: StringName) -> bool:
+	return _offers.any(func(offer: Dictionary) -> bool: return offer["group"] == group)
+
+
+## A taken offer closes its menu: what it changed shows on the map and in the bar.
+func _take(offer: Dictionary) -> void:
+	close_menu()
+	(offer["action"] as Callable).call()
+
+
+## The bar's buttons: the offers of the tile itself, one button per menu, and "close".
+func _fill_bar() -> void:
+	_clear(_buttons)
+	for offer: Dictionary in _offers:
+		if offer["group"] == GROUP_BAR:
+			_buttons.add_child(_new_button(bar_text(offer["text"]), offer["enabled"], _take.bind(offer)))
+	for group: StringName in [GROUP_UPGRADE, GROUP_TRAIN]:
+		if _has_group(group):
+			var opener: Button = _new_button(GROUP_TITLES[group], true, open_menu.bind(group))
+			opener.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			opener.custom_minimum_size.x = 200
+			_buttons.add_child(opener)
+	var close: Button = _new_button("Schließen", true, func() -> void: closed.emit())
+	close.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_buttons.add_child(close)
+
+
+## An offer on a button of the bar: the name above, the rest below, so the bar stays narrow.
+static func bar_text(offer: String) -> String:
+	var cut: int = offer.find(" · ")
+	return offer if cut < 0 else "%s\n%s" % [offer.substr(0, cut), offer.substr(cut + 3)]
+
+
+func _new_button(text: String, is_enabled: bool, on_pressed: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
 	button.add_theme_font_size_override(&"font_size", 22)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.focus_mode = Control.FOCUS_NONE
 	button.disabled = not is_enabled
 	button.pressed.connect(on_pressed)
-	_buttons.add_child(button)
+	return button
+
+
+func _clear(container: Container) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
 
 
 ## E.g. "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl".
@@ -303,9 +453,3 @@ static func _amounts_text(amounts: Dictionary[StringName, int], resources: Resou
 		if amounts.get(type.id, 0) > 0:
 			parts.append("%s%d %s" % [sign_text, amounts[type.id], type.display_name])
 	return ", ".join(parts)
-
-
-func _clear_buttons() -> void:
-	for child: Node in _buttons.get_children():
-		_buttons.remove_child(child)
-		child.queue_free()

@@ -156,7 +156,11 @@ func test_going_back_to_the_menu_saves_and_lists_the_match() -> void:
 	await wait_process_frames(2)
 	var save_name: String = _app.current_save_name()
 	_session().state.stockpile_of(1).add({&"gold": 77} as Dictionary[StringName, int])
-	(_app.game().get_node("%ResourceBar") as ResourceBar).menu_pressed.emit()
+	# The three lines open the game menu; its "Hauptmenü" leaves the match.
+	(_app.game().get_node("%ResourceBar") as ResourceBar).menu_button().pressed.emit()
+	var game_menu: GameMenu = _app.game().get_node("%GameMenu")
+	assert_true(game_menu.is_open())
+	game_menu.main_menu_pressed.emit()
 	await wait_process_frames(2)
 	assert_null(_app.game())
 	assert_true(_menu.visible)

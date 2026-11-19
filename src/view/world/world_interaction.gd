@@ -118,6 +118,13 @@ func on_hex_tapped(hex: Vector2i) -> void:
 	tile_tapped.emit(hex)
 
 
+## Lets go of the selected army and of the marked tile, as the close button of a bar does.
+func deselect() -> void:
+	_has_marked_tile = false
+	_select(NO_ARMY)
+	refresh()
+
+
 ## Takes the mark off the tile the player asked about.
 func clear_marked_tile() -> void:
 	_has_marked_tile = false

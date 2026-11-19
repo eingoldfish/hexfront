@@ -35,7 +35,7 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	var human_id: int = main.get("human_player_id")
 	var fog: FogView = main.get_node("%Fog")
 	var armies: ArmiesView = main.get_node("%Armies")
-	var button: Button = main.get_node("%DebugOverlay").get_node("%RevealMapButton")
+	var button: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.REVEAL_TEXT)
 	var bot_army: Army = session.state.armies_of(session.state.players[1].id)[0]
 	var saved: Dictionary = session.state.to_dict()
 	assert_true(fog.visible)
@@ -56,12 +56,24 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	assert_false(armies.figure(bot_army.id).visible)
 
 
-## Starts the main scene with the debug view of the whole map on.
+## A map on which the bots of these tests are known to walk. The main scene on its own takes
+## a new seed from the clock at every start, and on some maps a bot army next to a strong
+## human one stays where it is: then there is no walk to watch and the test says nothing.
+const WALK_TEST_SEED: int = 20261119
+const WALK_TEST_RADIUS: int = 21
+
+
+## Starts the main scene on the fixed map with the debug view of the whole map on.
 func _revealed_main() -> Node:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	main.set("session_to_play", GameSession.start(WALK_TEST_SEED, [
+		PlayerState.create(1, "Spieler", false),
+		PlayerState.create(2, "Bot A", true),
+		PlayerState.create(3, "Bot B", true),
+	] as Array[PlayerState], WALK_TEST_RADIUS))
 	add_child_autofree(main)
 	await wait_process_frames(2)
-	(main.get_node("%DebugOverlay").get_node("%RevealMapButton") as Button).button_pressed = true
+	(main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.REVEAL_TEXT).button_pressed = true
 	return main
 
 
@@ -342,7 +354,7 @@ func test_upgrading_a_city_opens_the_choice_and_choosing_improves_it() -> void:
 	assert_false(dialog.is_open())
 
 
-func test_the_hud_offers_the_army_list_and_refilling_in_the_capital() -> void:
+func test_the_bar_shows_the_selected_army_and_refilling_in_the_capital() -> void:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(main)
 	await wait_process_frames(2)
@@ -351,24 +363,94 @@ func test_the_hud_offers_the_army_list_and_refilling_in_the_capital() -> void:
 	var mine: Army = session.state.armies_of(human_id)[0]
 	var hud: TurnHud = main.get_node("%TurnHud")
 	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
-	assert_false(hud.is_army_available(), "no army selected")
+	assert_false(hud.is_army_shown(), "no army selected")
+	assert_true(hud.is_end_turn_shown())
 	interaction.on_hex_tapped(mine.hex)
-	assert_true(hud.is_army_available())
+	assert_true(hud.is_army_shown())
+	assert_false(hud.is_end_turn_shown(), "end turn is gone while an army is selected")
+	assert_eq(hud.unit_texts().size(), mine.units.size())
 	assert_false(hud.is_refill_available(), "nothing missing")
 	mine.units[0].figures = 1
-	interaction.on_hex_tapped(Vector2i(99, 99))
+	hud.deselect_pressed.emit()
+	assert_false(hud.is_army_shown(), "closing the bar lets the army go")
+	assert_true(hud.is_end_turn_shown())
 	interaction.on_hex_tapped(mine.hex)
 	assert_true(hud.is_refill_available(), "the army stands in the capital and misses figures")
 	hud.refill_pressed.emit()
 	assert_eq(mine.units[0].figures, session.state.rules.units.find(mine.units[0].type_id).full_figures())
 	assert_false(hud.is_refill_available())
-	hud.army_pressed.emit()
-	var dialog: ArmyDialog = main.get_node("%ArmyDialog")
-	assert_true(dialog.is_open())
-	assert_eq(dialog.unit_texts().size(), mine.units.size())
-	dialog.toggle_unit(0)
-	dialog.press_move()
-	assert_eq(interaction.subset(), [0] as Array[int])
+
+
+func test_tapping_troops_in_the_bar_and_then_a_tile_splits_the_army() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var mine: Army = session.state.armies_of(human_id)[0]
+	var troops: int = mine.units.size()
+	assert_gt(troops, 1, "test setup: an army that can be split")
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	interaction.on_hex_tapped(mine.hex)
+	assert_eq(hud.unit_texts().size(), troops)
+	hud.toggle_unit(1)
+	assert_eq(interaction.subset(), [1] as Array[int], "the tapped troop is on the move")
+	var target: Vector2i = Vector2i.ZERO
+	var found: bool = false
+	for hex: Vector2i in HexMath.neighbors(mine.hex):
+		if MoveUnitsCommand.create(human_id, mine.id, [1] as Array[int], hex).validate(session.state):
+			target = hex
+			found = true
+			break
+	assert_true(found, "test setup: a free tile next to the army")
+	var armies_before: int = session.state.armies_of(human_id).size()
+	interaction.on_hex_tapped(target)
+	assert_eq(session.state.armies_of(human_id).size(), armies_before + 1, "the troop split off")
+	assert_eq(mine.units.size(), troops - 1)
+	assert_eq(session.state.army_at(target).units.size(), 1)
+	assert_eq(hud.unit_texts().size(), troops - 1, "the bar shows what is left of the army")
+	assert_eq(hud.chosen().size(), 0)
+
+
+func test_the_bar_of_a_city_takes_the_place_of_end_turn() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var human_id: int = main.get("human_player_id")
+	var city: City = session.state.cities_of(human_id)[0]
+	var hud: TurnHud = main.get_node("%TurnHud")
+	var panel: TilePanel = main.get_node("%TilePanel")
+	var interaction: WorldInteraction = main.get_node("%WorldInteraction")
+	# The army in the capital is tapped first; the second tap asks about the city.
+	interaction.on_hex_tapped(city.hex)
+	interaction.on_hex_tapped(city.hex)
+	assert_true(panel.is_shown())
+	assert_false(hud.is_bar_shown(), "no end turn while a city is selected")
+	assert_has(panel.bar_texts(), "Ausbauen")
+	assert_has(panel.bar_texts(), "Ausbilden")
+	panel.closed.emit()
+	assert_false(panel.is_shown())
+	assert_true(hud.is_bar_shown())
+	assert_true(hud.is_end_turn_shown())
+
+
+func test_the_menu_button_opens_the_game_menu_with_the_round() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var menu: GameMenu = main.get_node("%GameMenu")
+	var overlay: DebugOverlay = main.get_node("%DebugOverlay")
+	assert_false(menu.is_open())
+	(main.get_node("%ResourceBar") as ResourceBar).menu_button().pressed.emit()
+	assert_true(menu.is_open())
+	assert_string_contains(menu.round_label_text(), "Runde 1")
+	assert_false(overlay.visible, "the status display starts switched off")
+	menu.debug_toggle(GameMenu.STATUS_TEXT).button_pressed = true
+	assert_true(overlay.visible)
+	menu.debug_toggle(GameMenu.STATUS_TEXT).button_pressed = false
+	assert_false(overlay.visible)
 
 
 func test_winning_the_deciding_battle_ends_the_match_on_screen() -> void:

@@ -62,19 +62,6 @@ func test_the_price_on_the_button_grows_with_the_cities() -> void:
 	assert_string_contains(_dialog.tech_button(&"horsemanship")["text"], "13 Gold")
 
 
-func test_the_bar_tells_what_is_researched() -> void:
-	var bar: ResourceBar = ResourceBar.new()
-	add_child_autofree(bar)
-	bar.show_state(_state, ME)
-	assert_eq(bar.research_button_text(), "Forschung wählen")
-	StartResearchCommand.create(ME, &"horsemanship").apply(_state)
-	bar.show_state(_state, ME)
-	assert_eq(bar.research_button_text(), "Forschung: Reiterei · noch 1 Runde")
-	watch_signals(bar)
-	(bar.find_children("", "Button", true, false)[0] as Button).pressed.emit()
-	assert_signal_emitted(bar, "research_pressed")
-
-
 func test_an_improvable_building_offers_its_upgrade_and_shows_its_level() -> void:
 	_state.stockpile_of(ME).add({&"wood": 10} as Dictionary[StringName, int])
 	var field: Vector2i = Vector2i(1, 0)

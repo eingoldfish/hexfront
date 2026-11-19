@@ -1,26 +1,62 @@
 class_name TurnHud
 extends Control
-## Bottom-right bar: current round and player, "build road" for the selected army and the
-## "end turn" button.
-## Emits a signal instead of changing the game; main turns it into a command.
+## The bar at the bottom centre of the world map. It grows to both sides with its buttons.
+##
+## - Nothing selected: the way to the tech tree and "end turn".
+## - An own army selected: its troops as buttons, "build road" and "refill" where possible,
+##   "disband" and "close". Tapping troops chooses them: a tap on a tile next to the army
+##   then splits them off. "End turn" is gone until the army is let go.
+##
+## Emits signals instead of changing the game; main turns them into commands.
 
 signal end_turn_pressed
 signal build_road_pressed
-signal army_pressed
 signal refill_pressed
+signal research_pressed
+## The player chose other troops of the shown army; empty means the whole army moves.
+signal subset_changed(unit_indices: Array[int])
+signal disband_chosen(army_id: int, unit_indices: Array[int])
+## The player closed the army's bar.
+signal deselect_pressed
 
-@onready var _label: Label = %TurnLabel
+const NO_ARMY: int = -1
+## Touch targets are at least about 48 dp high.
+const BUTTON_HEIGHT: float = 80.0
+const DISBAND_TEXT: String = "Auflösen"
+const DISBAND_CONFIRM_TEXT: String = "Wirklich auflösen?"
+const ARMY_TITLE: String = "Armee · Truppen antippen, dann ein Feld daneben, um sie abzutrennen"
+
+var _army_id: int = NO_ARMY
+var _is_disband_armed: bool = false
+
+@onready var _bar: Control = $Margin
 @onready var _button: Button = %EndTurnButton
+@onready var _research_button: Button = %ResearchButton
 @onready var _build_road_button: Button = %BuildRoadButton
-@onready var _army_button: Button = %ArmyButton
 @onready var _refill_button: Button = %RefillButton
+@onready var _disband_button: Button = %DisbandButton
+@onready var _close_button: Button = %CloseButton
+@onready var _army_title: Label = %ArmyTitle
+@onready var _units: HBoxContainer = %Units
 
 
 func _ready() -> void:
 	_button.pressed.connect(func() -> void: end_turn_pressed.emit())
+	_research_button.pressed.connect(func() -> void: research_pressed.emit())
 	_build_road_button.pressed.connect(func() -> void: build_road_pressed.emit())
-	_army_button.pressed.connect(func() -> void: army_pressed.emit())
 	_refill_button.pressed.connect(func() -> void: refill_pressed.emit())
+	_disband_button.pressed.connect(_on_disband_pressed)
+	_close_button.pressed.connect(func() -> void: deselect_pressed.emit())
+	_army_title.text = ARMY_TITLE
+
+
+## Shows or hides the whole bar; hidden while the bar of a tile or city takes its place.
+func set_bar_shown(shown: bool) -> void:
+	_bar.visible = shown
+
+
+func is_bar_shown() -> bool:
+	return _bar.visible
 
 
 ## Shows the button only when the selected army may build a road where it stands.
@@ -28,13 +64,8 @@ func set_build_road_available(available: bool) -> void:
 	_build_road_button.visible = available
 
 
-## Shows "Armee" while an own army is selected: it opens the list of its troops.
-func set_army_available(available: bool) -> void:
-	_army_button.visible = available
-
-
-func is_army_available() -> bool:
-	return _army_button.visible
+func is_build_road_available() -> bool:
+	return _build_road_button.visible
 
 
 ## Shows "Auffüllen" with its price while the selected army can be refilled where it stands;
@@ -53,16 +84,121 @@ func refill_text() -> String:
 	return _refill_button.text
 
 
-func is_build_road_available() -> bool:
-	return _build_road_button.visible
-
-
-## Shows the round and whose turn it is; the button only works on the human's turn.
+## The research button's text and whether "end turn" works: only on the human's turn.
 func show_state(state: GameState, human_player_id: int) -> void:
-	var player: PlayerState = state.current_player()
-	_label.text = "Runde %d · %s" % [state.turn, player.display_name]
-	_button.disabled = player.id != human_player_id or state.is_over
+	_button.disabled = state.current_player().id != human_player_id or state.is_over
+	_research_button.text = ResourceBar.research_text(state, human_player_id)
 
 
 func is_end_turn_enabled() -> bool:
 	return not _button.disabled
+
+
+func is_end_turn_shown() -> bool:
+	return _button.visible
+
+
+func research_button_text() -> String:
+	return _research_button.text
+
+
+## Shows the troops of `army` with `subset` chosen, in place of "end turn".
+func show_army(state: GameState, army: Army, subset: Array[int]) -> void:
+	_army_id = army.id
+	for child: Node in _units.get_children():
+		_units.remove_child(child)
+		child.queue_free()
+	for i: int in army.units.size():
+		var toggle: Button = Button.new()
+		toggle.text = unit_text(army.units[i], state.rules.units)
+		toggle.toggle_mode = true
+		toggle.focus_mode = Control.FOCUS_NONE
+		toggle.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+		toggle.add_theme_font_size_override(&"font_size", 22)
+		toggle.set_pressed_no_signal(subset.has(i))
+		toggle.toggled.connect(func(_pressed: bool) -> void: _on_choice_changed(true))
+		_units.add_child(toggle)
+	_set_army_mode(true)
+	_on_choice_changed(false)
+
+
+## Back to the bar for when nothing is selected.
+func hide_army() -> void:
+	_army_id = NO_ARMY
+	_set_army_mode(false)
+
+
+func is_army_shown() -> bool:
+	return _army_id != NO_ARMY
+
+
+## Indices of the chosen troops, in the order of the army.
+func chosen() -> Array[int]:
+	var indices: Array[int] = []
+	for i: int in _units.get_child_count():
+		if (_units.get_child(i) as Button).button_pressed:
+			indices.append(i)
+	return indices
+
+
+## The texts of the troops, in order (for tests).
+func unit_texts() -> Array[String]:
+	var result: Array[String] = []
+	for child: Node in _units.get_children():
+		result.append((child as Button).text)
+	return result
+
+
+## Chooses or lets go the troop at `index`, as a tap would (for tests).
+func toggle_unit(index: int) -> void:
+	var toggle: Button = _units.get_child(index)
+	toggle.button_pressed = not toggle.button_pressed
+
+
+func press_disband() -> void:
+	_disband_button.pressed.emit()
+
+
+func is_disband_enabled() -> bool:
+	return not _disband_button.disabled
+
+
+func disband_text() -> String:
+	return _disband_button.text
+
+
+## E.g. "Infanterie 6/8".
+static func unit_text(unit: Unit, units: UnitCatalog) -> String:
+	var type: UnitType = units.find(unit.type_id)
+	if type == null:
+		return "%s %d" % [unit.type_id, unit.figures]
+	return "%s %d/%d" % [type.display_name, unit.figures, type.full_figures()]
+
+
+func _set_army_mode(is_army: bool) -> void:
+	_army_title.visible = is_army
+	_units.visible = is_army
+	_disband_button.visible = is_army
+	_close_button.visible = is_army
+	_button.visible = not is_army
+	_research_button.visible = not is_army
+	if not is_army:
+		_build_road_button.visible = false
+		_refill_button.visible = false
+
+
+func _on_choice_changed(by_player: bool) -> void:
+	_disband_button.disabled = chosen().is_empty()
+	# A changed choice needs a fresh confirmation.
+	_is_disband_armed = false
+	_disband_button.text = DISBAND_TEXT
+	if by_player:
+		subset_changed.emit(chosen())
+
+
+func _on_disband_pressed() -> void:
+	if not _is_disband_armed:
+		_is_disband_armed = true
+		_disband_button.text = DISBAND_CONFIRM_TEXT
+		return
+	disband_chosen.emit(_army_id, chosen())
