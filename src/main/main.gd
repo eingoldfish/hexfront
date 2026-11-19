@@ -52,6 +52,7 @@ var _battle_screen: BattleScreen
 @onready var _tile_panel: TilePanel = %TilePanel
 @onready var _improvement_dialog: ImprovementDialog = %ImprovementDialog
 @onready var _game_menu: GameMenu = %GameMenu
+@onready var _camera_panel: CameraDebugPanel = %CameraDebugPanel
 @onready var _tech_dialog: TechDialog = %TechDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _match_end_dialog: MatchEndDialog = %MatchEndDialog
@@ -116,6 +117,9 @@ func _ready() -> void:
 	_game_menu.reveal_map_toggled.connect(_on_reveal_map_toggled)
 	_game_menu.free_move_toggled.connect(_interaction.set_free_move)
 	_game_menu.unlimited_resources_toggled.connect(_on_unlimited_resources_toggled)
+	_game_menu.camera_sliders_toggled.connect(_camera_panel.set_shown)
+	_camera_panel.setup(_camera.pitch_degrees, _camera.yaw_degrees)
+	_camera_panel.angles_changed.connect(_camera.set_angles)
 	_hud.show_state(session.state, human_player_id)
 	_resource_bar.show_state(session.state, human_player_id)
 	_refresh_bars()
@@ -215,6 +219,7 @@ func _set_world_shown(shown: bool) -> void:
 		node.visible = shown
 	for control: Control in [_hud, _resource_bar, _tile_panel]:
 		control.visible = shown
+	_camera_panel.set_shown(shown and _game_menu.debug_toggle(GameMenu.CAMERA_TEXT).button_pressed)
 	if not shown:
 		_improvement_dialog.close()
 		_game_menu.close()

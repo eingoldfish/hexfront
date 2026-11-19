@@ -12,6 +12,7 @@ signal status_toggled(shown: bool)
 signal reveal_map_toggled(revealed: bool)
 signal free_move_toggled(enabled: bool)
 signal unlimited_resources_toggled(enabled: bool)
+signal camera_sliders_toggled(shown: bool)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -19,6 +20,7 @@ const STATUS_TEXT: String = "Statusanzeige"
 const REVEAL_TEXT: String = "Karte aufdecken"
 const FREE_MOVE_TEXT: String = "Frei bewegen"
 const RESOURCES_TEXT: String = "Unbegrenzte Rohstoffe"
+const CAMERA_TEXT: String = "Kamera-Regler"
 
 var _title: Label
 var _round: Label
@@ -29,6 +31,7 @@ var _status_toggle: Button
 var _reveal_toggle: Button
 var _free_move_toggle: Button
 var _resources_toggle: Button
+var _camera_toggle: Button
 
 
 func _ready() -> void:
@@ -73,6 +76,7 @@ func _ready() -> void:
 	_reveal_toggle = _toggle(REVEAL_TEXT, func(on: bool) -> void: reveal_map_toggled.emit(on))
 	_free_move_toggle = _toggle(FREE_MOVE_TEXT, func(on: bool) -> void: free_move_toggled.emit(on))
 	_resources_toggle = _toggle(RESOURCES_TEXT, func(on: bool) -> void: unlimited_resources_toggled.emit(on))
+	_camera_toggle = _toggle(CAMERA_TEXT, func(on: bool) -> void: camera_sliders_toggled.emit(on))
 	_button(_debug_page, "Zurück", func() -> void: _show_page(false))
 	visible = false
 
@@ -153,6 +157,8 @@ func debug_toggle(text: String) -> Button:
 			return _free_move_toggle
 		RESOURCES_TEXT:
 			return _resources_toggle
+		CAMERA_TEXT:
+			return _camera_toggle
 	return null
 
 

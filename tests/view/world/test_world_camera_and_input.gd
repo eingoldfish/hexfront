@@ -126,3 +126,44 @@ func test_taps_off_the_map_are_ignored() -> void:
 		assert_signal_emitted(_input, "hex_tapped")
 	else:
 		assert_signal_not_emitted(_input, "hex_tapped")
+
+
+# --- Debug: tilt and turn of the view ---
+
+
+func test_tilting_and_turning_keeps_the_focus_in_the_middle_of_the_screen() -> void:
+	_camera.focus_on(Vector3(3, 0, -2))
+	for angles: Vector2 in [Vector2(50, 0), Vector2(30, 70), Vector2(90, -120), Vector2(65, 180)]:
+		_camera.set_angles(angles.x, angles.y)
+		var seen: Vector3 = _camera.ground_point_at(_screen_center())
+		assert_almost_eq(seen.x, 3.0, 0.01, "pitch %d, yaw %d" % [angles.x, angles.y])
+		assert_almost_eq(seen.z, -2.0, 0.01, "pitch %d, yaw %d" % [angles.x, angles.y])
+		assert_almost_eq(seen.y, 0.0, 0.01)
+
+
+func test_the_ground_follows_the_finger_at_any_angle() -> void:
+	for angles: Vector2 in [Vector2(50, 0), Vector2(30, 70), Vector2(80, -135)]:
+		_camera.set_angles(angles.x, angles.y)
+		_camera.focus_on(Vector3.ZERO)
+		var finger: Vector2 = _screen_center()
+		var grabbed: Vector3 = _camera.ground_point_at(finger)
+		var moved: Vector2 = Vector2(60, -35)
+		_camera.pan_pixels(moved)
+		var under_finger: Vector3 = _camera.ground_point_at(finger + moved)
+		assert_almost_eq(under_finger.x, grabbed.x, 0.02, "pitch %d, yaw %d" % [angles.x, angles.y])
+		assert_almost_eq(under_finger.z, grabbed.z, 0.02, "pitch %d, yaw %d" % [angles.x, angles.y])
+
+
+func test_the_view_never_tilts_down_to_the_horizon() -> void:
+	_camera.set_angles(0, 0)
+	assert_eq(_camera.pitch_degrees, WorldCamera.MIN_PITCH_DEGREES)
+	_camera.set_angles(140, 0)
+	assert_eq(_camera.pitch_degrees, 90.0)
+
+
+func test_taps_hit_the_right_hex_in_a_turned_view() -> void:
+	_camera.set_angles(35, 110)
+	var hex: Vector2i = Vector2i(2, -1)
+	var point: Vector2 = _camera.unproject_position(_layout.to_world(hex))
+	assert_eq(_input.hex_at(point), hex)
+
