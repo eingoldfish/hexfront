@@ -25,6 +25,11 @@ static func from_dict(data: Dictionary) -> Command:
 				return BuildRoadCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		BuildTileRoadCommand.TYPE:
+			if BuildTileRoadCommand.is_valid_payload(data):
+				return BuildTileRoadCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 		DebugMoveArmyCommand.TYPE:
 			if DebugMoveArmyCommand.is_valid_payload(data):
 				return DebugMoveArmyCommand.from_dict(data)

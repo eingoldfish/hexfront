@@ -16,6 +16,8 @@ extends Resource
 ## by at most one step, so high mountains never touch flat land directly (ADR 0005).
 @export var elevation_level: int = 0
 @export var allows_forest: bool = false
+## A player may build a road here from a city, without an army on the tile.
+@export var allows_territory_road: bool = false
 ## An army standing on such a tile sees this many tiles farther: from a height one sees more
 ## of the land.
 @export var sight_bonus: int = 0

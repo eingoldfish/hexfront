@@ -9,5 +9,6 @@ display_name = "Hills"
 extra_move_cost = 1
 elevation_level = 1
 allows_forest = true
+allows_territory_road = true
 defense_bonus_percent = 25
 battle_height_steps = 1
