@@ -111,23 +111,36 @@ static func build_text(
 	screen_size: Vector2i,
 	build_info: String
 ) -> String:
+	# Few, short lines: the overlay must not cover the map on a phone.
 	var lines: PackedStringArray = []
-	lines.append("FPS %d · %dx%d" % [fps, screen_size.x, screen_size.y])
-	if session == null:
-		lines.append("Seed %s · Turn %s" % [NO_VALUE, NO_VALUE])
-	else:
+	var match_text: String = "Seed %s · Turn %s" % [NO_VALUE, NO_VALUE]
+	if session != null:
 		var state: GameState = session.state
 		var player_text: String = NO_VALUE
 		if not state.players.is_empty():
 			var player: PlayerState = state.current_player()
 			player_text = "%d %s%s" % [player.id, player.display_name, " (bot)" if player.is_bot else ""]
-		lines.append("Seed %d · Turn %d · Player %s" % [state.rng.get_seed(), state.turn, player_text])
+		match_text = "Seed %d · Turn %d · Player %s" % [state.rng.get_seed(), state.turn, player_text]
+	lines.append("FPS %d · %dx%d · %s" % [fps, screen_size.x, screen_size.y, match_text])
 	var hex_text: String = "q=%d r=%d" % [hex.x, hex.y] if has_hex else NO_VALUE
 	if has_hex and session != null:
-		hex_text += city_text(session.state, hex)
+		hex_text += terrain_text(session.state, hex) + city_text(session.state, hex)
 	lines.append("Hex %s" % hex_text)
 	lines.append(build_info)
 	return "\n".join(lines)
+
+
+## The terrain of the tile: climate, relief, and forest or road if it has them. A debug
+## aid, so it also tells about tiles the player has not explored.
+static func terrain_text(state: GameState, hex: Vector2i) -> String:
+	if state.map == null or not state.map.contains(hex):
+		return ""
+	var parts: PackedStringArray = [state.map.get_climate(hex).display_name, state.map.get_relief(hex).display_name]
+	if state.map.has_forest(hex):
+		parts.append("Forest")
+	if state.map.has_road(hex):
+		parts.append("Road")
+	return " · " + ", ".join(parts)
 
 
 ## What the tile has to do with a city: the city standing on it, or whose territory it is.
