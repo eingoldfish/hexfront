@@ -77,8 +77,15 @@ static func reachable(state: GameState, army: Army, indices: Array[int]) -> Arra
 ## Tiles of own armies the selected troops can join this turn.
 static func joinable(state: GameState, army: Army, indices: Array[int]) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	# Every step costs at least one point: an army farther away than the fastest troop has
+	# points needs no search.
+	var reach: int = 0
+	for unit: Unit in army.units:
+		reach = maxi(reach, state.rules.units.find(unit.type_id).movement_points)
 	for other: Army in state.armies_of(army.owner_id):
-		if other.id != army.id and plan(state, army, indices, other.hex) != null:
+		if other.id == army.id or HexMath.distance(army.hex, other.hex) > reach:
+			continue
+		if plan(state, army, indices, other.hex) != null:
 			result.append(other.hex)
 	return result
 

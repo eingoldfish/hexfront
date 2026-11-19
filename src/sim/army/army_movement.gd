@@ -37,17 +37,27 @@ static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, army.owner_id)
 	var at_sea: bool = SeaTravel.is_at_sea(state, army)
 	var water_cost: int = state.rules.naval.water_move_cost
+	# Looked up once: a search asks about thousands of tiles, and the state does not change
+	# while it runs.
+	var blocked: Dictionary[Vector2i, bool] = {}
+	for other: Army in state.armies:
+		if other.id != army.id and (other.owner_id == army.owner_id or visible.has(other.hex)):
+			blocked[other.hex] = true
+	var foreign_cities: Dictionary[Vector2i, bool] = {}
+	for city: City in state.cities:
+		if city.owner_id != army.owner_id:
+			foreign_cities[city.hex] = true
+	var explored: ExploredTiles = state.explored.get(army.owner_id)
 	return func(from: Vector2i, to: Vector2i) -> int:
-		if not FogOfWar.is_explored(state, army.owner_id, to):
+		var index: int = state.map.index_of(to)
+		if explored == null or index < 0 or not explored.is_explored(index):
 			return HexPathfinder.IMPASSABLE
-		var other: Army = state.army_at(to)
 		var is_attacked: bool = attacks and to == attacked_hex
-		if other != null and other.id != army.id and not is_attacked:
-			if other.owner_id == army.owner_id or visible.has(to):
-				return HexPathfinder.IMPASSABLE
+		if not is_attacked and blocked.has(to):
+			return HexPathfinder.IMPASSABLE
 		if at_sea:
 			return water_cost if SeaTravel.can_sail(state, army.owner_id, to) else HexPathfinder.IMPASSABLE
-		if not is_attacked and foreign_city_at(state, army.owner_id, to) != null:
+		if not is_attacked and foreign_cities.has(to):
 			return HexPathfinder.IMPASSABLE
 		return state.map.land_move_cost(from, to, climbs)
 
@@ -166,11 +176,18 @@ static func plan_onto(state: GameState, army: Army, target: Vector2i) -> MovePla
 ## Every tile with a foreign army or city this army can attack this turn.
 static func attackable(state: GameState, army: Army) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	# Every step costs at least one point, so what is farther away than the army has points
+	# needs no search.
+	var reach: int = maxi(army.movement_left, 1)
 	for other: Army in state.armies:
-		if other.owner_id != army.owner_id and plan_attack(state, army, other.hex) != null:
+		if other.owner_id == army.owner_id or HexMath.distance(army.hex, other.hex) > reach:
+			continue
+		if plan_attack(state, army, other.hex) != null:
 			result.append(other.hex)
 	for city: City in state.cities:
-		if city.owner_id != army.owner_id and not result.has(city.hex) and plan_attack(state, army, city.hex) != null:
+		if city.owner_id == army.owner_id or result.has(city.hex) or HexMath.distance(army.hex, city.hex) > reach:
+			continue
+		if plan_attack(state, army, city.hex) != null:
 			result.append(city.hex)
 	return result
 

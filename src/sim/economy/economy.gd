@@ -52,4 +52,20 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 ## Pays a player their income. The end-turn command calls this for the player whose turn
 ## begins.
 static func collect(state: GameState, player_id: int) -> void:
-	state.stockpile_of(player_id).add(income(state, player_id))
+	state.stockpile_of(player_id).add(paid_income(state, player_id))
+
+
+## What a player is really paid: their income, and for a bot the share of it the match's
+## difficulty gives it (ADR 0023, question F). Amounts are rounded down, but a bot that earns
+## something is paid at least 1 of it.
+static func paid_income(state: GameState, player_id: int) -> Dictionary[StringName, int]:
+	var earned: Dictionary[StringName, int] = income(state, player_id)
+	var player: PlayerState = state.find_player(player_id)
+	var level: BotDifficultyLevel = state.rules.bots.level(state.difficulty)
+	if player == null or not player.is_bot or level == null or level.income_percent == 100:
+		return earned
+	var paid: Dictionary[StringName, int] = {}
+	for resource_id: StringName in earned:
+		@warning_ignore("integer_division")
+		paid[resource_id] = maxi(earned[resource_id] * level.income_percent / 100, 1 if earned[resource_id] > 0 else 0)
+	return paid

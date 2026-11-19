@@ -18,14 +18,37 @@ static func resolve(state: GameState) -> BattleResolvedCommand:
 	var battle: PendingBattle = state.pending_battle
 	var attacker: Army = state.find_army(battle.attacker_army_id)
 	var defender: Army = state.find_army(battle.defender_army_id)
+	return _fight(state, attacker, defender, battle.origin_hex, battle.hex, battle.rng(state))
+
+
+## How often out of 100 the attacker would win this battle, by computing it `trials` times
+## with different dice. The defender is whoever would fight: an army, or one built from a
+## city's militia. Nothing in the state changes and the match's random stream is not used,
+## so asking has no effect on the match. Bots weigh an attack with this (ADR 0024, B).
+static func estimate_win_percent(
+	state: GameState, attacker: Army, defender: Army, origin: Vector2i, hex: Vector2i, trials: int
+) -> int:
+	var wins: int = 0
+	var count: int = maxi(trials, 1)
+	for trial: int in count:
+		var rng: GameRng = state.rng.derive("estimate:%d:%d:%d:%d:%d" % [state.turn, attacker.id, hex.x, hex.y, trial])
+		if _fight(state, attacker, defender, origin, hex, rng).outcome == BattleOutcome.ATTACKER_WON:
+			wins += 1
+	@warning_ignore("integer_division")
+	return wins * 100 / count
+
+
+## One computed battle between two armies on `hex`, attacked from `origin`.
+static func _fight(
+	state: GameState, attacker: Army, defender: Army, origin: Vector2i, hex: Vector2i, rng: GameRng
+) -> BattleResolvedCommand:
 	var rules: AutoResolveRules = state.rules.auto_resolve
-	var rng: GameRng = battle.rng(state)
 	var units: UnitCatalog = state.rules.units
 	var attacker_hp: Array[int] = _hit_points(attacker, units)
 	var defender_hp: Array[int] = _hit_points(defender, units)
-	var cover: int = defender_bonus_percent(state.map, battle.origin_hex, battle.hex)
+	var cover: int = defender_bonus_percent(state.map, origin, hex)
 	# Whoever defends a city has its fortifications on their side (ADR 0018).
-	var city: City = state.city_at(battle.hex)
+	var city: City = state.city_at(hex)
 	if city != null:
 		cover += state.rules.city.defense_bonus_percent_of(city)
 	var outcome: StringName = BattleOutcome.ATTACKER_RETREATED

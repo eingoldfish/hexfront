@@ -220,6 +220,10 @@ func test_bot_attack_stops_the_bots_until_the_human_has_decided() -> void:
 	var human_id: int = main.get("human_player_id")
 	var dialog: BattleDialog = main.get_node("%BattleDialog")
 	_bot_army_next_to_human(main)
+	# The bot weighs its attacks; against a single figure it is sure to win and attacks.
+	var mine: Army = session.state.armies_of(human_id)[0]
+	mine.units = [mine.units[0]] as Array[Unit]
+	mine.units[0].figures = 1
 
 	session.submit(EndTurnCommand.create(human_id))
 	await wait_until(func() -> bool: return dialog.is_open(), MAX_BOT_SECONDS)
