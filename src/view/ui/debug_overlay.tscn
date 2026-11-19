@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://src/view/ui/debug_overlay.gd" id="1_script"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
 bg_color = Color(0, 0, 0, 0.6)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
@@ -20,15 +20,15 @@ script = ExtResource("1_script")
 
 [node name="Margin" type="MarginContainer" parent="."]
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
 
 [node name="Rows" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="Panel" type="PanelContainer" parent="Margin/Rows"]
 layout_mode = 2
@@ -39,25 +39,30 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 14
+theme_override_constants/line_spacing = 0
 text = "FPS"
 
-[node name="RevealMapButton" type="Button" parent="Margin/Rows"]
+[node name="Buttons" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="RevealMapButton" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
-size_flags_horizontal = 0
 focus_mode = 0
 toggle_mode = true
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 text = "Karte aufdecken"
 
-[node name="FreeMoveButton" type="Button" parent="Margin/Rows"]
+[node name="FreeMoveButton" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
-size_flags_horizontal = 0
 focus_mode = 0
 toggle_mode = true
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 text = "Frei bewegen"

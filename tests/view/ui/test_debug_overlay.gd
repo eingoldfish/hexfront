@@ -132,3 +132,27 @@ func test_hex_line_tells_about_cities() -> void:
 		func(hex: Vector2i) -> bool: return hex != capital.hex
 	)[0]
 	assert_string_contains(DebugOverlay.build_text(60, session, true, beside, SCREEN, ""), "territory of city %d" % capital.id)
+
+
+func test_hex_line_tells_climate_and_relief() -> void:
+	var session: GameSession = _session()
+	var hex: Vector2i = Vector2i(1, 0)
+	session.state.map.set_climate(hex, &"grassland")
+	session.state.map.set_relief(hex, &"hills")
+	session.state.map.set_forest(hex, true)
+	var text: String = DebugOverlay.build_text(60, session, true, hex, SCREEN, "")
+	assert_string_contains(text, "Hex q=1 r=0 · Grassland, Hills, Forest")
+	session.state.map.set_relief(hex, &"mountains")
+	session.state.map.set_forest(hex, false)
+	assert_string_contains(DebugOverlay.build_text(60, session, true, hex, SCREEN, ""), "Hex q=1 r=0 · Grassland, Mountains")
+
+
+func test_hex_outside_the_map_shows_only_coordinates() -> void:
+	var text: String = DebugOverlay.build_text(60, _session(), true, Vector2i(40, 0), SCREEN, "")
+	assert_string_contains(text, "Hex q=40 r=0\n")
+
+
+func test_text_is_compact() -> void:
+	var text: String = DebugOverlay.build_text(60, _session(), true, Vector2i.ZERO, SCREEN, "build")
+	assert_eq(text.split("\n").size(), 3, "three short lines, so the overlay covers little of the map")
+
