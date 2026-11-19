@@ -12,8 +12,15 @@ signal research_chosen(tech_id: StringName)
 const BUTTON_HEIGHT: float = 96.0
 const BUTTON_WIDTH: float = 330.0
 
+## Free space kept between the dialog and the edge of the screen.
+const SCREEN_MARGIN: float = 16.0
+
 var _title: Label
 var _rows: VBoxContainer
+var _panel: PanelContainer
+var _head: HBoxContainer
+var _scroll: ScrollContainer
+var _done: Button
 ## Tech id per button, in the order they were added (for tests and presses).
 var _tech_ids: Array[StringName] = []
 var _buttons: Array[Button] = []
@@ -33,6 +40,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
+	_panel = panel
 	var style: StyleBoxFlat = UiStyle.panel()
 	style.bg_color.a = 1.0
 	panel.add_theme_stylebox_override(&"panel", style)
@@ -41,10 +49,14 @@ func _ready() -> void:
 	column.add_theme_constant_override(&"separation", 8)
 	panel.add_child(column)
 	var head: HBoxContainer = HBoxContainer.new()
+	_head = head
 	column.add_child(head)
 	_title = Label.new()
 	_title.add_theme_font_size_override(&"font_size", 26)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A long title is cut short instead of pushing the close button off the screen.
+	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
 	var done: Button = Button.new()
 	done.text = "Schließen"
@@ -52,11 +64,15 @@ func _ready() -> void:
 	done.add_theme_font_size_override(&"font_size", 22)
 	done.pressed.connect(close)
 	head.add_child(done)
-	# The tree grows with the game; it scrolls instead of leaving the screen.
+	_done = done
+	# The tree is as big as it needs to be, but never bigger than the screen: what does not
+	# fit is reached by scrolling, sideways and down. The head with "close" does not scroll.
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(BUTTON_WIDTH * 3 + 270, 500)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	column.add_child(scroll)
+	_scroll = scroll
+	resized.connect(_fit_to_screen)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override(&"separation", 8)
 	scroll.add_child(_rows)
@@ -101,6 +117,36 @@ func refresh(state: GameState, player_id: int) -> void:
 			row.add_child(button)
 			_tech_ids.append(tech.id)
 			_buttons.append(button)
+	_fit_to_screen()
+
+
+## Gives the tree the room it wants, at most what the screen has left beside the dialog's
+## own frame and head.
+func _fit_to_screen() -> void:
+	if _scroll == null:
+		return
+	var frame: StyleBox = _panel.get_theme_stylebox(&"panel")
+	var around: Vector2 = Vector2(
+		2.0 * SCREEN_MARGIN + frame.get_margin(SIDE_LEFT) + frame.get_margin(SIDE_RIGHT),
+		2.0 * SCREEN_MARGIN + frame.get_margin(SIDE_TOP) + frame.get_margin(SIDE_BOTTOM) + _head.get_combined_minimum_size().y + 8.0
+	)
+	var room: Vector2 = (size - around).max(Vector2(BUTTON_WIDTH, BUTTON_HEIGHT))
+	var wanted: Vector2 = _rows.get_combined_minimum_size()
+	# A scroll bar takes room of its own on the other axis.
+	if wanted.y > room.y:
+		wanted.x += _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	if wanted.x > room.x:
+		wanted.y += _scroll.get_h_scroll_bar().get_combined_minimum_size().y
+	_scroll.custom_minimum_size = wanted.min(room)
+
+
+## The dialog's frame on screen (for tests).
+func panel_rect() -> Rect2:
+	return _panel.get_global_rect()
+
+
+func close_button() -> Button:
+	return _done
 
 
 func close() -> void:

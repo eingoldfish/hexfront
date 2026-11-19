@@ -115,3 +115,30 @@ func test_a_new_building_is_offered_with_its_basic_yield() -> void:
 	add_child_autofree(panel)
 	panel.show_tile(_state, ME, Vector2i(1, 0))
 	assert_eq(panel.offers()[0]["text"], "Feld · 2 Holz → +2 Nahrung", "a new field starts at level 1")
+
+
+# --- The dialog never leaves the screen (Philipp, 2026-11-19) ---
+
+
+## The dialog in a screen of `screen_size`, opened and laid out.
+func _dialog_in(screen_size: Vector2) -> TechDialog:
+	_dialog.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dialog.size = screen_size
+	_dialog.show_for(_state, ME)
+	await wait_process_frames(3)
+	return _dialog
+
+
+func test_the_dialog_fits_narrow_and_low_screens() -> void:
+	for screen_size: Vector2 in [Vector2(1000, 620), Vector2(700, 900), Vector2(640, 360), Vector2(2400, 1080)]:
+		var dialog: TechDialog = await _dialog_in(screen_size)
+		var screen: Rect2 = Rect2(dialog.global_position, screen_size)
+		assert_true(screen.encloses(dialog.panel_rect()), "dialog leaves a screen of %s: %s" % [screen_size, dialog.panel_rect()])
+		assert_true(screen.encloses(dialog.close_button().get_global_rect()), "close button outside a screen of %s" % screen_size)
+
+
+func test_the_dialog_is_no_bigger_than_its_tree_on_a_big_screen() -> void:
+	var dialog: TechDialog = await _dialog_in(Vector2(4000, 3000))
+	assert_lt(dialog.panel_rect().size.x, 3000.0)
+	assert_lt(dialog.panel_rect().size.y, 2000.0)
+
