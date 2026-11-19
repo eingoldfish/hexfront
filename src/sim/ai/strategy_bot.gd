@@ -145,6 +145,9 @@ func _build_order(state: GameState) -> Command:
 			not type.is_action and not type.yield_per_turn.is_empty() and stockpile.can_pay(type.cost)
 			and (type.required_tech_id == &"" or research.has(type.required_tech_id))
 		))
+	var helper: Command = _helper_building_order(state)
+	if helper != null:
+		return helper
 	if payable.is_empty():
 		return null
 	var income: Dictionary[StringName, int] = Economy.income(state, player_id)
@@ -167,6 +170,38 @@ func _build_order(state: GameState) -> Command:
 		return null
 	var command: BuildOnTileCommand = BuildOnTileCommand.create(player_id, best_hex, best_type.id)
 	return command if command.validate(state) else null
+
+
+## A building that helps its neighbours (a smithy beside mines), on the free tile where it
+## helps the most of them. Never where it would help none.
+func _helper_building_order(state: GameState) -> Command:
+	var stockpile: Stockpile = state.stockpile_of(player_id)
+	var research: PlayerResearch = state.research_of(player_id)
+	var helpers: Array[BuildingType] = state.rules.buildings.building_types.filter(func(type: BuildingType) -> bool:
+		return (
+			type.boosts_building_id != &"" and stockpile.can_pay(type.cost)
+			and (type.required_tech_id == &"" or research.has(type.required_tech_id))
+		))
+	if helpers.is_empty():
+		return null
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
+	var best: BuildOnTileCommand = null
+	var best_helped: int = 0
+	for hex: Vector2i in owners:
+		if state.buildings.has(hex) or state.worked_tiles.has(hex) or state.find_city(owners[hex]).owner_id != player_id:
+			continue
+		for type: BuildingType in helpers:
+			var helped: int = 0
+			for n: Vector2i in HexMath.neighbors(hex):
+				if state.buildings.get(n, &"") == type.boosts_building_id and owners.has(n) and state.find_city(owners[n]).owner_id == player_id:
+					helped += 1
+			if helped <= best_helped:
+				continue
+			var command: BuildOnTileCommand = BuildOnTileCommand.create(player_id, hex, type.id)
+			if command.validate(state):
+				best = command
+				best_helped = helped
+	return best
 
 
 func _building_upgrade_order(state: GameState) -> Command:

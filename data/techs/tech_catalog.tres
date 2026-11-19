@@ -11,12 +11,14 @@
 [ext_resource type="Resource" path="res://data/techs/forestry.tres" id="t_forestry"]
 [ext_resource type="Resource" path="res://data/techs/mining.tres" id="t_mining"]
 [ext_resource type="Resource" path="res://data/techs/bridge_building.tres" id="t_bridge_building"]
+[ext_resource type="Resource" path="res://data/techs/smithing.tres" id="t_smithing"]
+[ext_resource type="Resource" path="res://data/techs/milling.tres" id="t_milling"]
 [ext_resource type="Resource" path="res://data/techs/sailing.tres" id="t_sailing"]
 [ext_resource type="Resource" path="res://data/techs/deep_sea.tres" id="t_deep_sea"]
 
 [resource]
 script = ExtResource("1_s")
-techs = Array[ExtResource("2_t")]([ExtResource("t_mountain_troops"), ExtResource("t_staff"), ExtResource("t_general_staff"), ExtResource("t_horsemanship"), ExtResource("t_gun_founding"), ExtResource("t_crop_rotation"), ExtResource("t_forestry"), ExtResource("t_mining"), ExtResource("t_bridge_building"), ExtResource("t_sailing"), ExtResource("t_deep_sea")])
+techs = Array[ExtResource("2_t")]([ExtResource("t_mountain_troops"), ExtResource("t_staff"), ExtResource("t_general_staff"), ExtResource("t_horsemanship"), ExtResource("t_gun_founding"), ExtResource("t_crop_rotation"), ExtResource("t_forestry"), ExtResource("t_milling"), ExtResource("t_mining"), ExtResource("t_bridge_building"), ExtResource("t_smithing"), ExtResource("t_sailing"), ExtResource("t_deep_sea")])
 branch_names = Dictionary[StringName, String]({
 &"infantry": "Infanterie",
 &"cavalry": "Kavallerie",

@@ -291,3 +291,121 @@ func test_build_command_survives_the_codec() -> void:
 	assert_eq((decoded as BuildOnTileCommand).hex, FIELD)
 	assert_eq((decoded as BuildOnTileCommand).building_id, &"farm")
 	assert_true(decoded.validate(_state))
+
+
+# --- Fields on plains and at desert rivers (Philipp, 2026-11-19) ---
+
+
+func test_fields_fit_hills_in_the_plains_only() -> void:
+	var farm: BuildingType = _type(&"farm")
+	_state.map.set_relief(FIELD, &"hills")
+	assert_false(farm.fits_terrain(_state.map, FIELD), "grassland hills stay without fields")
+	_state.map.set_climate(FIELD, &"plains")
+	assert_true(farm.fits_terrain(_state.map, FIELD), "plains take fields on hills too")
+	_state.map.set_forest(FIELD, true)
+	assert_false(farm.fits_terrain(_state.map, FIELD), "but not in a forest")
+	_state.map.set_forest(FIELD, false)
+	_state.map.set_relief(FIELD, &"mountains")
+	assert_false(farm.fits_terrain(_state.map, FIELD))
+
+
+func test_fields_fit_the_desert_only_at_a_river() -> void:
+	var farm: BuildingType = _type(&"farm")
+	_state.map.set_climate(FIELD, &"desert")
+	assert_false(farm.fits_terrain(_state.map, FIELD), "dry desert")
+	_state.map.set_river(FIELD, Vector2i(2, 0), true)
+	assert_true(_state.map.touches_river(FIELD))
+	assert_true(farm.fits_terrain(_state.map, FIELD), "a river waters the field")
+	assert_true(_build(FIELD, &"farm").validate(_state))
+	assert_false(_state.map.touches_river(Vector2i(-1, 0)))
+
+
+# --- Smithy and windmill (Philipp, 2026-11-19) ---
+
+const MINE_A: Vector2i = Vector2i(1, 0)
+const BESIDE: Vector2i = Vector2i(0, 1)
+const MINE_B: Vector2i = Vector2i(-1, 1)
+const FAR: Vector2i = Vector2i(-1, 0)
+
+
+func _with_mines() -> void:
+	for hex: Vector2i in [MINE_A, MINE_B, FAR]:
+		_state.map.set_relief(hex, &"hills")
+	_state.stockpile_of(ME).add({&"iron": 10} as Dictionary[StringName, int])
+	_state.research_of(ME).researched.append(&"smithing")
+	_state.research_of(ME).researched.append(&"milling")
+
+
+func test_smithy_and_windmill_must_be_researched() -> void:
+	_state.stockpile_of(ME).add({&"iron": 10} as Dictionary[StringName, int])
+	assert_false(_build(BESIDE, &"smithy").validate(_state))
+	assert_false(_build(BESIDE, &"windmill").validate(_state))
+	_state.research_of(ME).researched.append(&"smithing")
+	assert_true(_build(BESIDE, &"smithy").validate(_state))
+	assert_false(_build(BESIDE, &"windmill").validate(_state))
+	_state.research_of(ME).researched.append(&"milling")
+	assert_true(_build(BESIDE, &"windmill").validate(_state))
+	var techs: TechCatalog = _state.rules.techs
+	assert_has(techs.find(&"smithing").requires, &"mining")
+	assert_has(techs.find(&"milling").requires, &"crop_rotation")
+
+
+func test_a_city_has_one_smithy_and_one_windmill() -> void:
+	_with_mines()
+	_build(BESIDE, &"smithy").apply(_state)
+	assert_false(_build(Vector2i(0, -1), &"smithy").validate(_state), "one smithy per city")
+	assert_true(_build(Vector2i(0, -1), &"windmill").validate(_state), "a windmill is another building")
+	_build(Vector2i(0, -1), &"windmill").apply(_state)
+	assert_false(_build(Vector2i(1, -1), &"windmill").validate(_state), "one windmill per city")
+
+
+func test_smithy_brings_people_for_itself_and_for_every_mine_beside_it() -> void:
+	_with_mines()
+	var before: int = Economy.population(_state, _city)
+	_build(BESIDE, &"smithy").apply(_state)
+	assert_eq(Economy.population(_state, _city), before + 1, "alone it brings one")
+	_build(MINE_A, &"mine").apply(_state)
+	_build(MINE_B, &"mine").apply(_state)
+	_build(FAR, &"mine").apply(_state)
+	assert_eq(Economy.population(_state, _city), before + 1 + 2 + 3, "two mines beside it, three mines' own people")
+
+
+func test_smithy_raises_the_yield_of_mines_beside_it_by_half() -> void:
+	_with_mines()
+	_build(MINE_A, &"mine").apply(_state)
+	_build(FAR, &"mine").apply(_state)
+	var plain: int = _type(&"mine").yield_per_turn[&"iron"]
+	assert_eq(Economy.income(_state, ME)[&"iron"], 2 * plain)
+	_build(BESIDE, &"smithy").apply(_state)
+	@warning_ignore("integer_division")
+	assert_eq(Economy.income(_state, ME)[&"iron"], plain * 150 / 100 + plain, "only the mine beside the smithy")
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(_state)
+	assert_eq(Economy.boost_percent(_state, MINE_A, owners), 50)
+	assert_eq(Economy.boost_percent(_state, FAR, owners), 0)
+
+
+func test_windmill_brings_people_per_field_and_raises_their_yield() -> void:
+	_with_mines()
+	var before: int = Economy.population(_state, _city)
+	_build(BESIDE, &"windmill").apply(_state)
+	assert_eq(Economy.population(_state, _city), before, "without fields a windmill brings nobody")
+	assert_false(Economy.income(_state, ME).has(&"food"))
+	_state.map.set_relief(MINE_A, &"flat")
+	_build(MINE_A, &"farm").apply(_state)
+	assert_eq(Economy.population(_state, _city), before + 2, "the field's own and one for the windmill")
+	assert_eq(Economy.income(_state, ME)[&"food"], 3, "2 food and half as much again")
+	# An upgraded field: 3 food, with the windmill 4 (rounded down).
+	_state.building_levels[MINE_A] = 2
+	assert_eq(Economy.income(_state, ME)[&"food"], 4)
+
+
+func test_a_helper_in_foreign_land_helps_nobody() -> void:
+	_with_mines()
+	_build(MINE_A, &"mine").apply(_state)
+	# A foreign city whose territory reaches the tile beside the mine.
+	_state.add_city(Vector2i(2, 1), OTHER, true)
+	var beside_mine: Vector2i = Vector2i(2, 0)
+	assert_eq(_state.find_city(Territory.city_by_hex(_state)[beside_mine]).owner_id, OTHER, "test setup")
+	_state.buildings[beside_mine] = &"smithy"
+	assert_eq(Economy.income(_state, ME)[&"iron"], _type(&"mine").yield_per_turn[&"iron"])
+

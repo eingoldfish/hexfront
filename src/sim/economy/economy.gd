@@ -13,11 +13,62 @@ extends RefCounted
 ## Inhabitants of a city: the base and what the buildings in its territory add.
 static func population(state: GameState, city: City) -> int:
 	var total: int = state.rules.economy.base_population
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
 	for hex: Vector2i in Territory.tiles_of(state, city.id):
-		var building: BuildingType = state.building_at(hex)
-		if building != null:
-			total += building.population
+		if state.building_at(hex) != null:
+			total += building_population(state, hex, owners)
 	return total
+
+
+## Inhabitants the building on `hex` brings: its own and those for every building it helps.
+## `owners` is Territory.city_by_hex, passed in because callers ask for many tiles.
+static func building_population(state: GameState, hex: Vector2i, owners: Dictionary[Vector2i, int]) -> int:
+	var building: BuildingType = state.building_at(hex)
+	if building.boosts_building_id == &"" or building.population_per_boosted == 0:
+		return building.population
+	var helped: int = 0
+	for n: Vector2i in _own_neighbours(state, hex, owners):
+		if state.buildings.get(n, &"") == building.boosts_building_id:
+			helped += 1
+	return building.population + helped * building.population_per_boosted
+
+
+## What the building on `hex` yields each turn: by its level, and more if a building that
+## helps its kind stands next to it. The best helper counts, they do not add up.
+static func building_yield(state: GameState, hex: Vector2i, owners: Dictionary[Vector2i, int]) -> Dictionary[StringName, int]:
+	var building: BuildingType = state.building_at(hex)
+	var yields: Dictionary[StringName, int] = Research.building_yield_at_level(state.rules, building, state.building_level(hex))
+	var percent: int = boost_percent(state, hex, owners)
+	if percent == 0:
+		return yields
+	for resource_id: StringName in yields:
+		@warning_ignore("integer_division")
+		yields[resource_id] = yields[resource_id] * (100 + percent) / 100
+	return yields
+
+
+## By how many percent the building on `hex` yields more because of a helper next to it.
+static func boost_percent(state: GameState, hex: Vector2i, owners: Dictionary[Vector2i, int]) -> int:
+	var building: BuildingType = state.building_at(hex)
+	var best: int = 0
+	for n: Vector2i in _own_neighbours(state, hex, owners):
+		var helper: BuildingType = state.building_at(n)
+		if helper != null and helper.boosts_building_id == building.id:
+			best = maxi(best, helper.boost_yield_percent)
+	return best
+
+
+## The tiles next to `hex` that lie in a territory of the player `hex` belongs to.
+static func _own_neighbours(state: GameState, hex: Vector2i, owners: Dictionary[Vector2i, int]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var city: City = state.find_city(owners.get(hex, -1))
+	if city == null:
+		return result
+	for n: Vector2i in HexMath.neighbors(hex):
+		var other: City = state.find_city(owners.get(n, -1))
+		if other != null and other.owner_id == city.owner_id:
+			result.append(n)
+	return result
 
 
 ## What a player gets at the start of each of their turns, by resource id.
@@ -38,9 +89,8 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 		var city: City = state.find_city(owners.get(hex, -1))
 		if city == null or city.owner_id != player_id:
 			continue
-		var building: BuildingType = state.building_at(hex)
-		inhabitants += building.population
-		var yields: Dictionary[StringName, int] = Research.building_yield_at_level(state.rules, building, state.building_level(hex))
+		inhabitants += building_population(state, hex, owners)
+		var yields: Dictionary[StringName, int] = building_yield(state, hex, owners)
 		for resource_id: StringName in yields:
 			total[resource_id] = total.get(resource_id, 0) + yields[resource_id]
 	var tax: int = inhabitants * rules.tax_per_population

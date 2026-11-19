@@ -105,6 +105,14 @@ func has_river(a: Vector2i, b: Vector2i) -> bool:
 	return edge.x >= 0 and (_rivers[edge.x] & (1 << edge.y)) != 0
 
 
+## True if a river runs along at least one edge of the tile.
+func touches_river(hex: Vector2i) -> bool:
+	for n: Vector2i in HexMath.neighbors(hex):
+		if contains(n) and has_river(hex, n):
+			return true
+	return false
+
+
 ## Sets or clears the river on the edge between two neighbouring tiles of this map.
 ## Returns false (and changes nothing) if they are not neighbours or one lies outside.
 func set_river(a: Vector2i, b: Vector2i, present: bool) -> bool:

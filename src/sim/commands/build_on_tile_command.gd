@@ -4,7 +4,8 @@ extends Command
 ## carries out an action there (ADR 0019). There is no worker troop: the player picks the
 ## tile and pays from their stockpile.
 ##
-## One building per tile, none on the city's own tile. An action (clearing, planting) needs a
+## One building per tile, none on the city's own tile. Some buildings a city may have only
+## once (BuildingType.max_per_city). An action (clearing, planting) needs a
 ## tile without a building, so a sawmill never loses its forest. A tile takes one building or
 ## action per turn: whoever clears a forest plants or builds there next turn at the earliest.
 
@@ -60,7 +61,17 @@ static func can_stand(state: GameState, builder_id: int, tile: Vector2i, type: B
 		return false
 	if type.required_tech_id != &"" and not state.research_of(builder_id).has(type.required_tech_id):
 		return false
+	if type.max_per_city > 0 and _count_in_city(state, city.id, type.id) >= type.max_per_city:
+		return false
 	return type.fits_terrain(state.map, tile)
+
+
+static func _count_in_city(state: GameState, city_id: int, type_id: StringName) -> int:
+	var count: int = 0
+	for tile: Vector2i in Territory.tiles_of(state, city_id):
+		if state.buildings.get(tile, &"") == type_id:
+			count += 1
+	return count
 
 
 func apply(state: GameState) -> Array[GameEvent]:
