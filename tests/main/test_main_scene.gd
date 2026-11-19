@@ -56,9 +56,21 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	assert_false(armies.figure(bot_army.id).visible)
 
 
-## Starts the main scene with the debug view of the whole map on.
+## A map on which the bots of these tests are known to walk. The main scene on its own takes
+## a new seed from the clock at every start, and on some maps a bot army next to a strong
+## human one stays where it is: then there is no walk to watch and the test says nothing.
+const WALK_TEST_SEED: int = 20261119
+const WALK_TEST_RADIUS: int = 21
+
+
+## Starts the main scene on the fixed map with the debug view of the whole map on.
 func _revealed_main() -> Node:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	main.set("session_to_play", GameSession.start(WALK_TEST_SEED, [
+		PlayerState.create(1, "Spieler", false),
+		PlayerState.create(2, "Bot A", true),
+		PlayerState.create(3, "Bot B", true),
+	] as Array[PlayerState], WALK_TEST_RADIUS))
 	add_child_autofree(main)
 	await wait_process_frames(2)
 	(main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.REVEAL_TEXT).button_pressed = true
