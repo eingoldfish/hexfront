@@ -133,46 +133,142 @@ func _in_ocean_border(index: int) -> bool:
 
 # --- Mountains ---------------------------------------------------------------------------
 
-## Chains rise where plates meet. Each boundary gets a random strength (high chain, medium
-## chain, hill country or none); core tiles may become passes. Afterwards every land tile is
-## raised to at most one step below its highest neighbour, so the ridge widens into a
-## staggered slope: high mountains, then mountains, then hills, then flat land.
+## How often a chain is started anew before the map goes without it.
+const CHAIN_ATTEMPTS: int = 40
+
+## Mountains stand only in a few mountain chains. A chain is a line drawn across the land:
+## it may be long and stays narrow. A high chain is a one-tile ridge of high mountains whose
+## slopes make it three tiles of mountains wide; the other chains are two tiles of mountains
+## side by side. Every few tiles a pass of hills crosses the chain. Chains keep apart from
+## each other. Hill country rises along some plate boundaries and in scattered spots.
+## Afterwards every land tile is raised to at most one step below its highest neighbour, so
+## a ridge falls off in steps down to flat land.
 func _build_mountains() -> void:
-	var strength: Dictionary[Vector2i, int] = {}
 	for i: int in _map.tile_count():
-		if _land[i] == 0:
-			continue
-		_level[i] = 0
-		var core: int = 0
-		for n: int in _neighbor_indices_where(i, func(_n: int) -> bool: return true):
-			# Only one side of a boundary forms the ridge, otherwise every chain is two tiles thick.
-			var ridge_side: bool = _plate[i] < _plate[n] or _land[n] == 0
-			if _plate[n] != _plate[i] and ridge_side:
-				core = maxi(core, _boundary_strength(strength, _plate[i], _plate[n]))
-		_level[i] = _shape_core_level(core)
-		if _level[i] == 0 and _rng.chance(_settings.scattered_hills_percent, 100):
-			_level[i] = 1
+		if _land[i] == 1:
+			_level[i] = 0
+	_raise_hill_country()
+	_draw_mountain_chains()
 	_spread_slopes()
 
 
-func _boundary_strength(strength: Dictionary[Vector2i, int], a: int, b: int) -> int:
-	var key: Vector2i = Vector2i(mini(a, b), maxi(a, b))
-	if not strength.has(key):
-		var roll: int = _rng.range_int(0, 99)
-		var high: int = _settings.chain_high_percent
-		var medium: int = high + _settings.chain_medium_percent
-		var hills: int = medium + _settings.chain_hills_percent
-		strength[key] = 3 if roll < high else 2 if roll < medium else 1 if roll < hills else 0
-	return strength[key]
+## Hills along some plate boundaries, on one side of the boundary, and in scattered spots.
+func _raise_hill_country() -> void:
+	var is_hilly: Dictionary[Vector2i, bool] = {}
+	for i: int in _map.tile_count():
+		if _land[i] == 0:
+			continue
+		for n: int in _neighbor_indices_where(i, func(_n: int) -> bool: return true):
+			if _plate[n] == _plate[i] or not (_plate[i] < _plate[n] or _land[n] == 0):
+				continue
+			var key: Vector2i = Vector2i(mini(_plate[i], _plate[n]), maxi(_plate[i], _plate[n]))
+			if not is_hilly.has(key):
+				is_hilly[key] = _rng.chance(_settings.chain_hills_percent, 100)
+			if is_hilly[key] and not _rng.chance(_settings.pass_percent, 100):
+				_level[i] = 1
+		if _level[i] == 0 and _rng.chance(_settings.scattered_hills_percent, 100):
+			_level[i] = 1
 
 
-func _shape_core_level(core: int) -> int:
-	var level: int = core
-	if level == 3 and not _rng.chance(_settings.high_mountain_keep_percent, 100):
-		level = 2
-	if level > 0 and _rng.chance(_settings.pass_percent, 100):
-		level -= 1
-	return level
+## Draws the map's chains, one after the other, each away from the ones before.
+func _draw_mountain_chains() -> void:
+	_compute_coast_distance()
+	var starts: Array[int] = []
+	for i: int in _map.tile_count():
+		# Away from the coast: a chain should cross land, not hug the shore.
+		if _land[i] == 1 and _coast_distance[i] >= 2:
+			starts.append(i)
+	_rng.shuffle(starts)
+	var wanted: int = _mountain_chain_count()
+	var taken: Array[Vector2i] = []
+	var drawn: int = 0
+	for attempt: int in mini(starts.size(), wanted * CHAIN_ATTEMPTS):
+		if drawn >= wanted:
+			break
+		var heading: int = _rng.pick_index(HexMath.DIRECTION_COUNT)
+		var path: Array[Vector2i] = _trace_chain(_map.hex_at(starts[attempt]), heading, taken)
+		if path.size() < _settings.mountain_chain_min_tiles:
+			continue
+		# The first chain is always high, so every map has high mountains.
+		var is_high: bool = drawn == 0 or _rng.chance(_settings.chain_high_percent, 100)
+		taken.append_array(_raise_chain(path, heading, is_high))
+		drawn += 1
+
+
+## How many mountain chains this map gets: by its land, give or take a few, at least one.
+func _mountain_chain_count() -> int:
+	@warning_ignore("integer_division")
+	var typical: int = (_land_count() * _settings.mountain_chains_per_1000_land_tiles + 500) / 1000
+	var spread: int = _settings.mountain_chain_count_spread
+	return _rng.range_int(maxi(typical - spread, 1), maxi(typical + spread, 1))
+
+
+## The line of a chain from `start`: it heads one way and wavers by one step to either side,
+## never turning back. It ends at water, at the ocean border, near another chain or at its
+## length. An empty line if `start` itself is too close to another chain.
+func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if _is_near_chain(start, taken):
+		return path
+	@warning_ignore("integer_division")
+	var longest: int = maxi(_map.radius * _settings.mountain_chain_max_percent_of_radius / 100, _settings.mountain_chain_min_tiles)
+	var length: int = _rng.range_int(_settings.mountain_chain_min_tiles, longest)
+	path.append(start)
+	var current: Vector2i = start
+	while path.size() < length:
+		var turn: int = 0
+		if _rng.chance(_settings.mountain_chain_turn_percent, 100):
+			turn = 1 if _rng.chance(1, 2) else -1
+		var next: Vector2i = HexMath.neighbor(current, posmod(heading + turn, HexMath.DIRECTION_COUNT))
+		var index: int = _map.index_of(next)
+		if index < 0 or _land[index] == 0 or _in_ocean_border(index) or _is_near_chain(next, taken):
+			break
+		path.append(next)
+		current = next
+	return path
+
+
+func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
+	for other: Vector2i in taken:
+		if HexMath.distance(hex, other) < _settings.mountain_chain_separation:
+			return true
+	return false
+
+
+## Raises the tiles of a chain and returns every tile it stands on. A high chain is its
+## line as a ridge of high mountains; the slopes around it are mountains. A plain chain is
+## its line and the tiles on one side of it as mountains. At a pass the chain is hills.
+func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	# Always the same side, so the second row runs beside the line and not across it.
+	var side: int = posmod(heading + 2, HexMath.DIRECTION_COUNT)
+	var until_pass: int = _rng.range_int(_settings.mountain_pass_spacing_min, _settings.mountain_pass_spacing_max)
+	for k: int in path.size():
+		var is_pass: bool = until_pass == 0 and k < path.size() - 1
+		if is_pass:
+			until_pass = _rng.range_int(_settings.mountain_pass_spacing_min, _settings.mountain_pass_spacing_max)
+		else:
+			until_pass -= 1
+		var level: int = 1 if is_pass else 3 if is_high else 2
+		# Next to a pass a high ridge is only mountains, or its slope would close the pass.
+		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] == 1)
+		if level == 3 and (beside_pass or not _rng.chance(_settings.high_mountain_keep_percent, 100)):
+			level = 2
+		_raise_to(path[k], level)
+		tiles.append(path[k])
+		if not is_high:
+			var beside: Vector2i = HexMath.neighbor(path[k], side)
+			var index: int = _map.index_of(beside)
+			if index >= 0 and _land[index] == 1 and not _in_ocean_border(index):
+				_raise_to(beside, level)
+				tiles.append(beside)
+	return tiles
+
+
+## Sets a chain tile's level. A pass lowers hill country too; mountains never lower it.
+func _raise_to(hex: Vector2i, level: int) -> void:
+	var index: int = _map.index_of(hex)
+	_level[index] = level if level == 1 else maxi(_level[index], level)
 
 
 func _spread_slopes() -> void:

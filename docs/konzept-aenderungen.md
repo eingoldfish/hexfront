@@ -119,3 +119,7 @@ Während der Umsetzung hat Philipp weitere Regeln entschieden. Sie stehen als Na
 - Schwierigkeitsstufen ändern Einkommen und Vorsicht der Bots
 
 Der vollständige Stand aller Regeln steht in `docs/spielmechanik.pdf`.
+
+## 2026-11-19: Polieren nach Phase 3
+
+- Gebirge und Hochgebirge gibt es nur noch in wenigen, schmalen Gebirgsketten (2 bis 4 auf einer mittleren Karte, höchstens 3 Felder breit). Nachtrag in ADR 0005.

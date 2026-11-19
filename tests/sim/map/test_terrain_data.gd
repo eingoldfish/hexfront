@@ -65,8 +65,8 @@ func test_generator_settings_reference_existing_climates() -> void:
 		settings.desert_id, settings.tundra_id, settings.ice_id,
 	]:
 		assert_gt(_catalog.climate_index(id), -1, "unknown climate id %s" % id)
-	var chains: int = settings.chain_high_percent + settings.chain_medium_percent + settings.chain_hills_percent
-	assert_true(chains <= 100, "chain chances add up to more than 100 %")
+	for percent: int in [settings.chain_high_percent, settings.chain_hills_percent, settings.mountain_chain_turn_percent]:
+		assert_between(percent, 0, 100, "a chance outside 0 to 100 %")
 	assert_true(settings.tundra_latitude_percent < settings.ice_latitude_percent)
 	assert_true(settings.desert_latitude_min_percent <= settings.desert_latitude_max_percent)
 
