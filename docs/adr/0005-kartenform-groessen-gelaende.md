@@ -90,7 +90,7 @@ Der Übergang ist immer gestaffelt: Hochgebirge grenzt nicht direkt an flaches L
 Philipp hat beim Polieren nach Phase 3 entschieden: Gebirge und Hochgebirge kommen nur noch in Gebirgsketten vor. Der Abschnitt über hohe, mittlere Ketten und Hügelland entlang der Plattengrenzen gilt so nicht mehr.
 
 - Eine mittlere Karte hat 2 bis 4 Ketten. Die Zahl richtet sich nach dem Land: etwa 4 Ketten je 1000 Landfelder, plus oder minus eine.
-- Eine Kette ist eine gezeichnete Linie mit leichten Biegungen. Sie darf lang sein (bis etwa 80 % des Kartenradius), ist aber höchstens 3 Felder breit, meist 2. Einzelne Ausnahmen an Biegungen sind erlaubt.
+- Eine Kette ist eine gezeichnete Linie, die krumm verläuft: Sie ändert ihre Richtung dauerhaft (höchstens um 120 Grad gegenüber dem Start, damit sie sich nicht einrollt) und macht kleine Schlenker. Die zweite Reihe einer einfachen Kette hat Lücken und wechselt die Seite. Der Kamm einer hohen Kette ist höchstens 2 Felder am Stück lang, dann folgen mindestens 2 Felder Gebirge; in einer Biegung liegt kein Hochgebirge. Sie darf lang sein (bis etwa 80 % des Kartenradius), ist aber höchstens 3 Felder breit, meist 2. Einzelne Ausnahmen an Biegungen sind erlaubt.
 - Eine hohe Kette hat einen Kamm aus Hochgebirge mit Gebirge auf beiden Seiten, eine einfache Kette besteht nur aus Gebirge. Die erste Kette jeder Karte ist hoch.
 - Alle 5 bis 8 Felder liegt ein Pass aus Hügeln.
 - Ketten halten Abstand zueinander, zur Küste und zum Kartenrand.

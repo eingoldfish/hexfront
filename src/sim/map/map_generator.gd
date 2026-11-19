@@ -203,9 +203,10 @@ func _mountain_chain_count() -> int:
 	return _rng.range_int(maxi(typical - spread, 1), maxi(typical + spread, 1))
 
 
-## The line of a chain from `start`: it heads one way and wavers by one step to either side,
-## never turning back. It ends at water, at the ocean border, near another chain or at its
-## length. An empty line if `start` itself is too close to another chain.
+## The line of a chain from `start`. It sets out on `heading`, changes its course for good
+## now and then (never further than the allowed bend, so it cannot curl back) and wiggles
+## by single sidesteps. It ends at water, at the ocean border, near another chain, where it
+## would touch itself, or at its length. Empty if `start` is too close to another chain.
 func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
 	if _is_near_chain(start, taken):
@@ -215,17 +216,31 @@ func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Arra
 	var length: int = _rng.range_int(_settings.mountain_chain_min_tiles, longest)
 	path.append(start)
 	var current: Vector2i = start
+	var bend: int = 0
 	while path.size() < length:
+		if _rng.chance(_settings.mountain_chain_bend_percent, 100):
+			bend = clampi(bend + (1 if _rng.chance(1, 2) else -1), -_settings.mountain_chain_max_bend, _settings.mountain_chain_max_bend)
 		var turn: int = 0
 		if _rng.chance(_settings.mountain_chain_turn_percent, 100):
 			turn = 1 if _rng.chance(1, 2) else -1
-		var next: Vector2i = HexMath.neighbor(current, posmod(heading + turn, HexMath.DIRECTION_COUNT))
+		var next: Vector2i = HexMath.neighbor(current, posmod(heading + bend + turn, HexMath.DIRECTION_COUNT))
 		var index: int = _map.index_of(next)
 		if index < 0 or _land[index] == 0 or _in_ocean_border(index) or _is_near_chain(next, taken):
+			break
+		if _touches_own_line(next, path):
 			break
 		path.append(next)
 		current = next
 	return path
+
+
+## True if `hex` lies next to an older part of the line: a chain folding onto itself would
+## become a wide massif. The last two tiles are its natural neighbours.
+func _touches_own_line(hex: Vector2i, path: Array[Vector2i]) -> bool:
+	for k: int in path.size() - 2:
+		if HexMath.distance(hex, path[k]) <= 1:
+			return true
+	return false
 
 
 func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
@@ -240,8 +255,12 @@ func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
 ## its line and the tiles on one side of it as mountains. At a pass the chain is hills.
 func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
-	# Always the same side, so the second row runs beside the line and not across it.
-	var side: int = posmod(heading + 2, HexMath.DIRECTION_COUNT)
+	# The second row of a plain chain runs beside the line, two directions off the way the
+	# line goes there. It changes sides and leaves gaps now and then.
+	var side_turn: int = 2 if _rng.chance(1, 2) else -2
+	var has_ridge: bool = false
+	var ridge_run: int = 0
+	var saddle_left: int = 0
 	var until_pass: int = _rng.range_int(_settings.mountain_pass_spacing_min, _settings.mountain_pass_spacing_max)
 	for k: int in path.size():
 		var is_pass: bool = until_pass == 0 and k < path.size() - 1
@@ -252,12 +271,29 @@ func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[V
 		var level: int = 1 if is_pass else 3 if is_high else 2
 		# Next to a pass a high ridge is only mountains, or its slope would close the pass.
 		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] == 1)
-		if level == 3 and (beside_pass or not _rng.chance(_settings.high_mountain_keep_percent, 100)):
+		# The first tile that can be a ridge is one, so a high chain is never without it.
+		# A long unbroken ridge would make the chain three wide all along: after a few ridge
+		# tiles in a row comes a saddle of mountains, where the chain is one tile wide.
+		var keeps: bool = not has_ridge or _rng.chance(_settings.high_mountain_keep_percent, 100)
+		# In a bend the slopes of both arms meet; a ridge there would make a clump.
+		var is_bend: bool = k > 0 and k < path.size() - 1 and HexMath.direction_to(path[k - 1], path[k]) != HexMath.direction_to(path[k], path[k + 1])
+		if level == 3 and (beside_pass or is_bend or not keeps or ridge_run >= _settings.high_mountain_max_run or saddle_left > 0):
 			level = 2
+		has_ridge = has_ridge or level == 3
+		if level == 3:
+			ridge_run += 1
+		elif ridge_run > 0:
+			ridge_run = 0
+			saddle_left = _settings.high_mountain_min_gap - 1
+		else:
+			saddle_left = maxi(saddle_left - 1, 0)
 		_raise_to(path[k], level)
 		tiles.append(path[k])
-		if not is_high:
-			var beside: Vector2i = HexMath.neighbor(path[k], side)
+		if _rng.chance(_settings.mountain_chain_side_switch_percent, 100):
+			side_turn = -side_turn
+		if not is_high and not _rng.chance(_settings.mountain_chain_gap_percent, 100):
+			var along: int = heading if k == 0 else HexMath.direction_to(path[k - 1], path[k])
+			var beside: Vector2i = HexMath.neighbor(path[k], posmod(along + side_turn, HexMath.DIRECTION_COUNT))
 			var index: int = _map.index_of(beside)
 			if index >= 0 and _land[index] == 1 and not _in_ocean_border(index):
 				_raise_to(beside, level)
