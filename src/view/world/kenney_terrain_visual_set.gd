@@ -49,6 +49,9 @@ extends ProceduralTerrainVisualSet
 @export_group("Kenney forest")
 @export var tree_model: PackedScene
 @export var tree_texture: Texture2D
+## Palette texture for the trees on tiles of a climate, where they differ from the usual
+## ones (white in the snow). Optional per climate id.
+@export var forest_textures: Dictionary[StringName, Texture2D] = {}
 ## Where the trees of a forest tile stand, in hex sizes from the tile centre.
 @export var tree_spots: PackedVector2Array = []
 @export var tree_scale: float = 1.0
@@ -59,7 +62,7 @@ const KIND_DETAIL: String = "detail"
 var _tile_meshes: Dictionary[StringName, Mesh] = {}
 var _tall_keys: Dictionary[StringName, bool] = {}
 var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
-var _forest: Mesh
+var _forests: Dictionary[StringName, Mesh] = {}
 
 
 func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName:
@@ -106,10 +109,14 @@ func relief_mesh(_relief_id: StringName) -> Mesh:
 	return null
 
 
-func forest_mesh() -> Mesh:
-	if _forest == null:
-		_forest = _build_forest()
-	return _forest
+func forest_key(climate_id: StringName) -> StringName:
+	return climate_id if forest_textures.has(climate_id) else &""
+
+
+func forest_mesh(key: StringName = &"") -> Mesh:
+	if not _forests.has(key):
+		_forests[key] = _build_forest(forest_textures.get(key, tree_texture))
+	return _forests[key]
 
 
 func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
@@ -138,7 +145,7 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	return mesh
 
 
-func _build_forest() -> Mesh:
+func _build_forest(texture: Texture2D) -> Mesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	if tree_model == null:
 		return super.forest_mesh()
@@ -152,7 +159,7 @@ func _build_forest() -> Mesh:
 		var basis: Basis = Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size))
 		merged.append_from(source, 0, Transform3D(basis, spot))
 	merged.commit(mesh)
-	mesh.surface_set_material(0, _textured(tree_texture))
+	mesh.surface_set_material(0, _textured(texture))
 	return mesh
 
 

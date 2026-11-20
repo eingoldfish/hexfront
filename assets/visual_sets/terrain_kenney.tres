@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/forest.png" id="t_forest"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_desert_detail.png" id="t_desert_detail"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-a.png" id="t_snow"]
+[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-b.png" id="t_taiga"]
 [ext_resource type="PackedScene" path="res://assets/kenney_hexagon_kit/sand-desert.glb" id="m_sand_desert"]
 
 [resource]
@@ -52,13 +53,17 @@ climate_textures = Dictionary[StringName, Texture2D]({
 &"ice": ExtResource("t_snow"),
 &"plains": ExtResource("t_plains"),
 &"shallow_water": ExtResource("t_shallow_water"),
-&"tundra": ExtResource("t_snow")
+&"tundra": ExtResource("t_taiga")
 })
 water_drop = 0.0
 height_sub_step = 0.06
 max_land_level = 2
 tree_model = ExtResource("m_tree")
 tree_texture = ExtResource("t_forest")
+forest_textures = Dictionary[StringName, Texture2D]({
+&"ice": ExtResource("t_snow"),
+&"tundra": ExtResource("t_taiga")
+})
 tree_spots = PackedVector2Array(0.46, 0.52, -0.66, 0.04, 0.12, -0.64, -0.06, 0.18, 0.41, 0.24, -0.41, 0.05, 0.59, -0.29, 0.11, -0.45, 0.12, -0.01, 0.33, -0.2, 0.06, 0.4, 0.6, 0.23, -0.12, -0.13, -0.37, -0.62, -0.26, -0.26, 0.15, 0.67, 0.36, -0.52, -0.15, 0.61, -0.53, 0.46, -0.28, 0.23, -0.57, -0.36)
 tree_scale = 0.6
 climate_colors = Dictionary[StringName, Color]({

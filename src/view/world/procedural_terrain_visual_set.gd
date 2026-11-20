@@ -107,7 +107,11 @@ func relief_color(relief_id: StringName, climate_id: StringName) -> Color:
 	return Color.WHITE
 
 
-func forest_mesh() -> Mesh:
+func forest_key(_climate_id: StringName) -> StringName:
+	return &""
+
+
+func forest_mesh(_key: StringName = &"") -> Mesh:
 	return _cached(&"forest", func() -> Mesh:
 		var s: float = hex_size
 		var offsets: Array[Vector3] = [

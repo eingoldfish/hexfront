@@ -50,7 +50,13 @@ extends Resource
 @abstract func relief_color(relief_id: StringName, climate_id: StringName) -> Color
 
 
-@abstract func forest_mesh() -> Mesh
+## Which forest mesh stands on a tile of this climate; empty for the usual one. A set can
+## give cold or dry climates trees of their own.
+@abstract func forest_key(climate_id: StringName) -> StringName
+
+
+## The trees of one forest tile, for a key from forest_key().
+@abstract func forest_mesh(key: StringName = &"") -> Mesh
 
 
 ## One river segment, lying along local X and as long as a tile edge.

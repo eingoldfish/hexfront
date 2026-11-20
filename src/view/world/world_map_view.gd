@@ -31,6 +31,8 @@ var visibility_pass_count: int = 0
 ## Layers that stand up from their tile (hills, mountains, forest). They are drawn only on
 ## explored tiles, so the clouds over the rest can lie low without a peak poking through.
 var _tall_layers: Array[StringName] = []
+## The forest layers drawn, one per kind of forest of the visual set.
+var _forest_layers: Array[StringName] = []
 ## What apply_exploration() last drew, to skip the pass when nothing changed.
 var _exploration_key: String = ""
 ## Instances a layer hides because their tile is unexplored (for tests).
@@ -71,7 +73,7 @@ func refresh_roads(map: HexMap, visuals: TerrainVisualSet) -> void:
 ## Rebuilds only the forest layer, after a forest was cleared or planted. The caller
 ## re-applies fog dimming afterwards.
 func refresh_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
-	_drop_layers([LAYER_FOREST])
+	_drop_layers(_forest_layers)
 	_add_forest(map, visuals)
 
 
@@ -172,16 +174,32 @@ func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) 
 
 
 func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
-	var transforms: Array[Transform3D] = []
-	var colors: PackedColorArray = []
-	var hexes: Array[Vector2i] = []
+	# The usual forest layer always exists, also without a forest of its kind on the map.
+	var transforms: Dictionary[StringName, Array] = {&"": [] as Array[Transform3D]}
+	var hexes: Dictionary[StringName, Array] = {&"": [] as Array[Vector2i]}
 	for hex: Vector2i in map.all_hexes():
-		if map.has_forest(hex):
-			transforms.append(Transform3D(_turned(hex), _ground(hex)))
-			colors.append(Color.WHITE)
-			hexes.append(hex)
-	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors, hexes)
-	_mark_tall(LAYER_FOREST)
+		if not map.has_forest(hex):
+			continue
+		var key: StringName = visuals.forest_key(map.get_climate(hex).id)
+		if not transforms.has(key):
+			transforms[key] = [] as Array[Transform3D]
+			hexes[key] = [] as Array[Vector2i]
+		transforms[key].append(Transform3D(_turned(hex), _ground(hex)))
+		hexes[key].append(hex)
+	_forest_layers.clear()
+	for key: StringName in transforms:
+		var layer_name: StringName = forest_layer_name(key)
+		var colors: PackedColorArray = PackedColorArray()
+		colors.resize(transforms[key].size())
+		colors.fill(Color.WHITE)
+		_add_layer(layer_name, visuals.forest_mesh(key), transforms[key], colors, hexes[key])
+		_mark_tall(layer_name)
+		_forest_layers.append(layer_name)
+
+
+## The layer that holds the forests of one forest key.
+static func forest_layer_name(key: StringName) -> StringName:
+	return LAYER_FOREST if key == &"" else StringName("%s_%s" % [LAYER_FOREST, key])
 
 
 ## One strip per river edge, lying on the shared edge of the two tiles.
