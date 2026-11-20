@@ -122,16 +122,34 @@ func _add_open_sea(map: HexMap, visuals: TerrainVisualSet) -> void:
 	add_child(sea)
 
 
+## One layer per tile mesh of the visual set (tile_key). A set with a single tile shape gets
+## the one layer LAYER_TILES.
 func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
-	var transforms: Array[Transform3D] = []
-	var colors: PackedColorArray = []
-	var hexes: Array[Vector2i] = []
+	var transforms: Dictionary[StringName, Array] = {}
+	var colors: Dictionary[StringName, PackedColorArray] = {}
+	var hexes: Dictionary[StringName, Array] = {}
 	for hex: Vector2i in map.all_hexes():
 		var climate: TerrainClimate = map.get_climate(hex)
-		transforms.append(Transform3D(Basis.IDENTITY, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
-		colors.append(visuals.tile_color(climate.id))
-		hexes.append(hex)
-	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors, hexes)
+		var key: StringName = visuals.tile_key(climate, map.get_relief(hex), hex)
+		if not transforms.has(key):
+			transforms[key] = [] as Array[Transform3D]
+			colors[key] = PackedColorArray()
+			hexes[key] = [] as Array[Vector2i]
+		# Tiles with a shape of their own are turned, so the same hill does not repeat.
+		var basis: Basis = _turned(hex) if visuals.tile_is_tall(key) else Basis.IDENTITY
+		transforms[key].append(Transform3D(basis, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
+		colors[key].append(visuals.tile_color(climate.id))
+		hexes[key].append(hex)
+	for key: StringName in transforms:
+		var layer_name: StringName = tile_layer_name(key)
+		_add_layer(layer_name, visuals.tile_mesh(key), transforms[key], colors[key], hexes[key])
+		if visuals.tile_is_tall(key):
+			_mark_tall(layer_name)
+
+
+## The layer that holds the tiles of one tile key.
+static func tile_layer_name(key: StringName) -> StringName:
+	return LAYER_TILES if key == &"" else StringName("%s_%s" % [LAYER_TILES, key])
 
 
 func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) -> void:
@@ -315,3 +333,5 @@ func _clear() -> void:
 		child.free()
 	_layers.clear()
 	_layer_data.clear()
+	_tall_layers.clear()
+	_hidden_counts.clear()

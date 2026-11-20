@@ -52,7 +52,15 @@ var _cache: Dictionary[StringName, Mesh] = {}
 var _material: StandardMaterial3D
 
 
-func tile_mesh() -> Mesh:
+func tile_key(_climate: TerrainClimate, _relief: TerrainRelief, _hex: Vector2i) -> StringName:
+	return &""
+
+
+func tile_is_tall(_key: StringName) -> bool:
+	return false
+
+
+func tile_mesh(_key: StringName) -> Mesh:
 	return _cached(&"tile", func() -> Mesh:
 		return LowPolyMeshes.hex_prism(hex_size * tile_scale, tile_thickness, Color.WHITE))
 
@@ -138,7 +146,7 @@ func base_mesh(world_radius: float) -> Mesh:
 
 func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh:
 	# Nobody sees out there, so it wears the shade of water that is out of sight.
-	var color: Color = tile_color(climate_id) * Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	var color: Color = climate_colors.get(climate_id, Color.MAGENTA) * Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
 	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, color)
 	mesh.surface_set_material(0, material())
 	return mesh

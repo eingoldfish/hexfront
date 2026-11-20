@@ -1,0 +1,166 @@
+class_name KenneyTerrainVisualSet
+extends ProceduralTerrainVisualSet
+## Ground tiles from imported models (Kenney Hexagon Kit, CC0) instead of shapes built in code.
+## A first try at real graphics: only the ground comes from the kit. Rivers, roads, clouds and
+## the open sea are still the procedural ones it inherits.
+##
+## The kit's tiles are whole tiles: a hill or mountain is modelled into its tile, not set on
+## top of a flat one. All of them read their colours from one small palette texture, so a
+## climate is the same model with another copy of that texture (see
+## tests/tools/make_kenney_climate_textures.gd).
+
+@export_group("Kenney tiles")
+## Flat tile per climate id.
+@export var flat_models: Dictionary[StringName, PackedScene] = {}
+## Tile with the relief modelled in, per relief id. Reliefs without an entry stay flat.
+@export var relief_models: Dictionary[StringName, PackedScene] = {}
+## Flat tile with a bit of decoration, per climate id; purely cosmetic.
+@export var detail_models: Dictionary[StringName, PackedScene] = {}
+## Share of flat tiles of a climate that get the decorated tile.
+@export_range(0, 100) var detail_percent: int = 20
+## Palette texture per climate id.
+@export var climate_textures: Dictionary[StringName, Texture2D] = {}
+## Width of a model tile from flat side to flat side, in model units.
+@export var model_hex_width: float = 1.0
+## Height of the ground of a model land tile above its underside, in model units.
+@export var model_ground_height: float = 0.2
+## Share of its height a relief tile is squashed to, per relief id (1 if missing). Reliefs
+## that armies can stand on are kept low, so the figures are not buried in the rock.
+@export var relief_height_scales: Dictionary[StringName, float] = {}
+
+@export_group("Kenney forest")
+@export var tree_model: PackedScene
+@export var tree_texture: Texture2D
+## Where the trees of a forest tile stand, in hex sizes from the tile centre.
+@export var tree_spots: PackedVector2Array = []
+@export var tree_scale: float = 1.0
+
+const KIND_FLAT: StringName = &"flat"
+const KIND_DETAIL: StringName = &"detail"
+
+var _tile_meshes: Dictionary[StringName, Mesh] = {}
+var _tall_keys: Dictionary[StringName, bool] = {}
+var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
+var _forest: Mesh
+
+
+func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName:
+	var kind: StringName = KIND_FLAT
+	if not climate.is_water and relief_models.has(relief.id):
+		kind = relief.id
+	elif detail_models.has(climate.id) and _is_detailed(hex):
+		kind = KIND_DETAIL
+	var key: StringName = StringName("%s_%s" % [climate.id, kind])
+	if not _tile_meshes.has(key):
+		_tile_meshes[key] = _build_tile(climate.id, kind)
+		_tall_keys[key] = relief_models.has(kind)
+	return key
+
+
+func tile_mesh(key: StringName) -> Mesh:
+	return _tile_meshes.get(key)
+
+
+func tile_is_tall(key: StringName) -> bool:
+	return _tall_keys.get(key, false)
+
+
+## The palette texture carries the colour, so tiles are not tinted.
+func tile_color(_climate_id: StringName) -> Color:
+	return Color.WHITE
+
+
+## Reliefs are part of their tile.
+func relief_mesh(_relief_id: StringName) -> Mesh:
+	return null
+
+
+func forest_mesh() -> Mesh:
+	if _forest == null:
+		_forest = _build_forest()
+	return _forest
+
+
+func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
+	var scene: PackedScene = flat_models.get(climate_id)
+	var height_scale: float = 1.0
+	if kind == KIND_DETAIL:
+		scene = detail_models[climate_id]
+	elif kind != KIND_FLAT:
+		scene = relief_models[kind]
+		height_scale = relief_height_scales.get(kind, 1.0)
+	if scene == null:
+		push_error("No Kenney tile model for climate %s" % climate_id)
+		return LowPolyMeshes.hex_prism(hex_size, tile_thickness, Color.MAGENTA)
+	var source: Mesh = _mesh_of(scene)
+	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width
+	# A little smaller than the hex, like the procedural tiles: the thin gap outlines the grid.
+	var across: float = scale * tile_scale
+	# Water tiles are thinner than land tiles: their surface is their top.
+	var ground: float = minf(source.get_aabb().end.y, model_ground_height)
+	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))
+	var squash: Transform3D = Transform3D(Basis.from_scale(Vector3(1, height_scale, 1)), Vector3.ZERO)
+	var mesh: ArrayMesh = ArrayMesh.new()
+	_append(mesh, source, squash * to_world)
+	mesh.surface_set_material(0, _textured(climate_textures.get(climate_id)))
+	return mesh
+
+
+func _build_forest() -> Mesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	if tree_model == null:
+		return super.forest_mesh()
+	var source: Mesh = _mesh_of(tree_model)
+	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width * tree_scale
+	var merged: SurfaceTool = SurfaceTool.new()
+	for i: int in tree_spots.size():
+		var spot: Vector3 = Vector3(tree_spots[i].x, 0, tree_spots[i].y) * hex_size
+		# Every tree a little different in size and turn, so a forest does not look stamped.
+		var size: float = scale * (0.8 + 0.1 * (i % 4))
+		var basis: Basis = Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size))
+		merged.append_from(source, 0, Transform3D(basis, spot))
+	merged.commit(mesh)
+	mesh.surface_set_material(0, _textured(tree_texture))
+	return mesh
+
+
+func _append(target: ArrayMesh, source: Mesh, transform: Transform3D) -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.append_from(source, 0, transform)
+	tool.commit(target)
+
+
+func _mesh_of(scene: PackedScene) -> Mesh:
+	var root: Node = scene.instantiate()
+	var found: Mesh = _first_mesh(root)
+	root.free()
+	return found
+
+
+func _first_mesh(node: Node) -> Mesh:
+	var instance: MeshInstance3D = node as MeshInstance3D
+	if instance != null and instance.mesh != null:
+		return instance.mesh
+	for child: Node in node.get_children():
+		var found: Mesh = _first_mesh(child)
+		if found != null:
+			return found
+	return null
+
+
+## Instance colours still darken the tile out of sight, on top of the texture.
+func _textured(texture: Texture2D) -> StandardMaterial3D:
+	if not _materials.has(texture):
+		var textured: StandardMaterial3D = StandardMaterial3D.new()
+		textured.albedo_texture = texture
+		textured.vertex_color_use_as_albedo = true
+		# Dims in the same colour space as the procedural pieces around it (open sea, clouds).
+		textured.vertex_color_is_srgb = true
+		textured.roughness = 1.0
+		_materials[texture] = textured
+	return _materials[texture]
+
+
+## Fixed per tile and purely cosmetic: derived from the coordinates, not from GameRng.
+func _is_detailed(hex: Vector2i) -> bool:
+	return posmod(hex.x * 73 + hex.y * 151 + hex.x * hex.y * 31, 100) < detail_percent

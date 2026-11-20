@@ -11,8 +11,18 @@ extends Resource
 ## MultiMesh colours, so a whole layer is drawn in a single draw call.
 
 
-## The tile itself; its top face lies at y = 0.
-@abstract func tile_mesh() -> Mesh
+## Which mesh draws the ground of this tile. Tiles with the same key share one mesh and one
+## draw call. A set with a single tile shape for everything returns an empty key.
+@abstract func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName
+
+
+## The tile mesh for a key from tile_key(); its ground lies at y = 0.
+@abstract func tile_mesh(key: StringName) -> Mesh
+
+
+## Whether this tile mesh stands up from the ground (a hill or mountain modelled into the
+## tile). Such tiles are not drawn under the clouds; the cloud hides the gap.
+@abstract func tile_is_tall(key: StringName) -> bool
 
 
 ## Tint for a tile of this climate.

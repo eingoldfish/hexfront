@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/main/main.gd" id="1_main"]
-[ext_resource type="Resource" path="res://assets/visual_sets/terrain_procedural.tres" id="2_visuals"]
+[ext_resource type="Resource" path="res://assets/visual_sets/terrain_kenney.tres" id="2_visuals"]
 [ext_resource type="Resource" path="res://data/map_sizes/medium.tres" id="3_size"]
 [ext_resource type="Script" path="res://src/view/world/world_map_view.gd" id="4_world"]
 [ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
