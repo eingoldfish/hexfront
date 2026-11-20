@@ -20,6 +20,8 @@ signal graphics_toggled(key: StringName, on: bool)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
+## The menu takes at most this share of the screen's height.
+const MAX_SCREEN_SHARE: float = 0.86
 const PAGE_MAIN: int = 0
 const PAGE_DEBUG: int = 1
 const PAGE_GRAPHICS: int = 2
@@ -36,6 +38,8 @@ var _title: Label
 var _round: Label
 var _main_page: VBoxContainer
 var _debug_page: VBoxContainer
+var _scroll: ScrollContainer
+var _pages: VBoxContainer
 ## Switches for the effects of the graphics trial, two side by side so the page stays short.
 var _graphics_page: VBoxContainer
 var _graphics_grid: GridContainer
@@ -75,7 +79,14 @@ func _ready() -> void:
 	_title.add_theme_font_size_override(&"font_size", 26)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
-	_main_page = _page(column)
+	# The pages scroll under the title when they are higher than the screen.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
+	_pages = VBoxContainer.new()
+	_pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_pages)
+	_main_page = _page(_pages)
 	_round = Label.new()
 	_round.add_theme_font_size_override(&"font_size", 22)
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -87,7 +98,7 @@ func _ready() -> void:
 		close()
 		main_menu_pressed.emit())
 	_button(_main_page, "Schließen", close)
-	_debug_page = _page(column)
+	_debug_page = _page(_pages)
 	_status_toggle = _toggle(STATUS_TEXT, func(on: bool) -> void: status_toggled.emit(on))
 	_reveal_toggle = _toggle(REVEAL_TEXT, func(on: bool) -> void: reveal_map_toggled.emit(on))
 	_free_move_toggle = _toggle(FREE_MOVE_TEXT, func(on: bool) -> void: free_move_toggled.emit(on))
@@ -97,7 +108,7 @@ func _ready() -> void:
 	_forest_toggle = _toggle(FOREST_TEXT, func(on: bool) -> void: forest_sliders_toggled.emit(on))
 	_button(_debug_page, "Grafik", func() -> void: _show_page(PAGE_GRAPHICS))
 	_button(_debug_page, "Zurück", func() -> void: _show_page(PAGE_MAIN))
-	_graphics_page = _page(column)
+	_graphics_page = _page(_pages)
 	_graphics_grid = GridContainer.new()
 	_graphics_grid.columns = 2
 	_graphics_grid.add_theme_constant_override(&"h_separation", 8)
@@ -144,6 +155,21 @@ func _show_page(page: int) -> void:
 	_main_page.visible = page == PAGE_MAIN
 	_debug_page.visible = page == PAGE_DEBUG
 	_graphics_page.visible = page == PAGE_GRAPHICS
+	_scroll.scroll_vertical = 0
+	_fit_to_screen()
+
+
+## The scrolling area is as high as its page, but never higher than the screen leaves room
+## for; a longer page then scrolls.
+func _fit_to_screen() -> void:
+	var content: Vector2 = _pages.get_combined_minimum_size()
+	var room: float = get_viewport_rect().size.y * MAX_SCREEN_SHARE - _title.get_combined_minimum_size().y
+	_scroll.custom_minimum_size = Vector2(content.x, minf(content.y, maxf(room, BUTTON_HEIGHT)))
+
+
+## The area the pages scroll in (for tests).
+func scroll_area() -> ScrollContainer:
+	return _scroll
 
 
 func _page(parent: Container) -> VBoxContainer:
@@ -175,6 +201,12 @@ func _toggle(text: String, on_toggled: Callable, page: Container = null) -> Butt
 		update.call(on)
 		on_toggled.call(on))
 	return button
+
+
+func _notification(what: int) -> void:
+	# The screen was turned or resized while the menu is open.
+	if what == NOTIFICATION_RESIZED and _scroll != null and visible:
+		_fit_to_screen()
 
 
 ## Adds a switch to the graphics page, shown as on or off to begin with. Flipping it emits

@@ -102,3 +102,23 @@ func test_the_graphics_page_holds_the_switches_it_is_given() -> void:
 	wind.button_pressed = true
 	assert_signal_emitted_with_parameters(_menu, "graphics_toggled", [&"wind", true])
 	assert_null(_menu.graphics_toggle(&"unknown"))
+
+
+func test_a_page_higher_than_the_screen_scrolls() -> void:
+	_menu.show_for(_state)
+	_menu.press_debug()
+	var area: ScrollContainer = _menu.scroll_area()
+	var page_height: float = area.get_child(0).get_combined_minimum_size().y
+	var screen: float = _menu.get_viewport_rect().size.y
+	assert_gt(page_height, MIN_TOUCH_HEIGHT * 8, "test setup: the debug page holds many buttons")
+	assert_lte(area.custom_minimum_size.y, screen * GameMenu.MAX_SCREEN_SHARE, "the menu never grows beyond the screen")
+	assert_eq(area.custom_minimum_size.y, minf(page_height, area.custom_minimum_size.y), "and never beyond its page")
+	assert_eq(area.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+	assert_ne(area.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED, "it scrolls up and down")
+	# Every switch of the page lies inside the scrolling area, so each can be reached.
+	for text: String in [GameMenu.STATUS_TEXT, GameMenu.FOREST_TEXT]:
+		assert_true(area.is_ancestor_of(_menu.debug_toggle(text)), text)
+	# A short page takes only the room it needs.
+	_menu.show_for(_state)
+	assert_lte(area.custom_minimum_size.y, area.get_child(0).get_combined_minimum_size().y)
+	assert_eq(area.scroll_vertical, 0, "every page opens at its top")
