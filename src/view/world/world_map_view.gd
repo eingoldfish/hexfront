@@ -212,20 +212,31 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
 			if not map.contains(other) or not map.has_river(hex, other):
 				continue
-			var a: Vector3 = _ground(hex)
-			var b: Vector3 = _ground(other)
-			# The river lies on the higher of its two tiles, where it is seen from above.
-			var top: float = maxf(a.y, b.y)
-			a.y = top
-			b.y = top
-			# The edge runs perpendicular to the line between the two tile centres.
-			var across: Vector3 = (b - a).normalized()
-			var along: Vector3 = Vector3(-across.z, 0, across.x)
-			# -across keeps the basis right-handed; a mirrored basis would flip the faces.
-			transforms.append(Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5))
+			transforms.append(_river_transform(hex, other, visuals.river_lies_on_lower_tile()))
 			colors.append(Color.WHITE)
 			hexes.append(hex)
 	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
+
+
+## Where the river piece on the edge between two tiles lies. On the edge it lies on the
+## higher of the two tiles, where it is seen from above. Beside the edge it lies at the
+## foot of the step, on the lower tile and at its height, reaching from the edge into it.
+func _river_transform(hex: Vector2i, other: Vector2i, on_lower_tile: bool) -> Transform3D:
+	var a: Vector3 = _ground(hex)
+	var b: Vector3 = _ground(other)
+	if on_lower_tile and b.y < a.y:
+		var swap: Vector3 = a
+		a = b
+		b = swap
+	var height: float = a.y if on_lower_tile else maxf(a.y, b.y)
+	a.y = height
+	b.y = height
+	# The edge runs perpendicular to the line between the two tile centres.
+	var across: Vector3 = (b - a).normalized()
+	var along: Vector3 = Vector3(-across.z, 0, across.x)
+	# -across keeps the basis right-handed; a mirrored basis would flip the faces. Its
+	# local +z points from the edge into the tile at `a`.
+	return Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5)
 
 
 ## A hub on every road tile and a piece from centre to centre between neighbouring road tiles.
