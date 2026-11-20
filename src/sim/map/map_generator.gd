@@ -175,10 +175,11 @@ const CHAIN_ATTEMPTS: int = 40
 ## Mountains stand only in a few mountain chains. A chain is a line drawn across the land:
 ## it may be long and stays narrow. A high chain is a one-tile ridge of high mountains whose
 ## slopes make it three tiles of mountains wide; the other chains are two tiles of mountains
-## side by side. Every few tiles a pass of hills crosses the chain. Chains keep apart from
-## each other. Hill country rises along some plate boundaries and in scattered spots.
-## Afterwards every land tile is raised to at most one step below its highest neighbour, so
-## a ridge falls off in steps down to flat land.
+## side by side. Every few tiles a pass crosses the chain: hills or a gap of flat land.
+## Chains keep apart from each other. Hill country rises along some plate boundaries and
+## in scattered spots. Afterwards the slopes are raised: with foothills every land tile to
+## at most one step below its highest neighbour, so a ridge falls off in steps down to
+## flat land; without them only the mountains beside a high ridge.
 func _build_mountains() -> void:
 	for i: int in _map.tile_count():
 		if _land[i] == 1:
@@ -288,7 +289,7 @@ func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
 
 ## Raises the tiles of a chain and returns every tile it stands on. A high chain is its
 ## line as a ridge of high mountains; the slopes around it are mountains. A plain chain is
-## its line and the tiles on one side of it as mountains. At a pass the chain is hills.
+## its line and the tiles on one side of it as mountains. At a pass the chain is lower.
 func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
 	# The second row of a plain chain runs beside the line, two directions off the way the
@@ -304,9 +305,9 @@ func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[V
 			until_pass = _rng.range_int(_settings.mountain_pass_spacing_min, _settings.mountain_pass_spacing_max)
 		else:
 			until_pass -= 1
-		var level: int = 1 if is_pass else 3 if is_high else 2
+		var level: int = _settings.mountain_pass_level if is_pass else 3 if is_high else 2
 		# Next to a pass a high ridge is only mountains, or its slope would close the pass.
-		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] == 1)
+		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] < 2)
 		# The first tile that can be a ridge is one, so a high chain is never without it.
 		# A long unbroken ridge would make the chain three wide all along: after a few ridge
 		# tiles in a row comes a saddle of mountains, where the chain is one tile wide.
@@ -337,10 +338,10 @@ func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[V
 	return tiles
 
 
-## Sets a chain tile's level. A pass lowers hill country too; mountains never lower it.
+## Sets a chain tile's level. A pass lowers what was there; mountains never lower it.
 func _raise_to(hex: Vector2i, level: int) -> void:
 	var index: int = _map.index_of(hex)
-	_level[index] = level if level == 1 else maxi(_level[index], level)
+	_level[index] = level if level < 2 else maxi(_level[index], level)
 
 
 func _spread_slopes() -> void:
@@ -351,8 +352,10 @@ func _spread_slopes() -> void:
 			if _land[i] == 0:
 				continue
 			for n: int in _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] == 1):
-				if _level[n] - 1 > _level[i]:
-					_level[i] = _level[n] - 1
+				# Without foothills only mountains are raised: the slopes of a high ridge.
+				var raised: int = _level[n] - 1
+				if raised > _level[i] and (_settings.mountain_foothills or raised >= 2):
+					_level[i] = raised
 					changed = true
 
 

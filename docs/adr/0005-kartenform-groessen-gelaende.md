@@ -118,3 +118,13 @@ Von Claude ergänzt:
 - Alte Spielstände behalten ihre Karte.
 
 Werte in `data/map_gen/default_map_gen.tres` und `data/map_sizes/*.tres`.
+
+## Nachtrag 2026-11-20: Ketten ohne Hügelring
+
+Philipp hat im Grafik-Versuch entschieden: Die Gebirgsketten sind zu dick, weil sie von Hügeln umrundet sind. Eine Kette besteht nur noch aus Gebirge und Hochgebirge.
+
+- Der Fuß aus Hügeln um die Ketten entfällt. Gebirge grenzt direkt an flaches Land. Der gestaffelte Übergang gilt nur noch für Hochgebirge: Neben Hochgebirge liegt immer Gebirge.
+- Ein Pass ist kein Hügelfeld mehr, sondern eine Lücke aus flachem Land in der Kette. Abstand der Pässe wie bisher, alle 5 bis 8 Felder. Das ist meine Wahl, damit die Ketten durchlässig bleiben; Philipp hat dazu nichts festgelegt.
+- Hügel gibt es weiter wie bisher als Hügelland an manchen Plattengrenzen und einzeln verstreut.
+
+Werte: `mountain_foothills = false` und `mountain_pass_level = 0` in `data/map_gen/default_map_gen.tres`. Alte Spielstände behalten ihre Karte.

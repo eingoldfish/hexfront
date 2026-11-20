@@ -52,7 +52,12 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## sides, three tiles wide. The others are two tiles of mountains wide. The first chain of
 ## a map is always high, so every map has high mountains.
 @export var chain_high_percent: int = 0
-## A pass of hills crosses a chain every so many tiles, between these two numbers.
+## Whether the land around a chain rises in steps, so hills ring the mountains. Without
+## it only the slopes of a high ridge are raised (to mountains) and a chain is bare rock.
+@export var mountain_foothills: bool = true
+## Elevation level of a pass: 1 for a pass of hills, 0 for a gap of flat land.
+@export_range(0, 1) var mountain_pass_level: int = 1
+## A pass crosses a chain every so many tiles, between these two numbers.
 @export var mountain_pass_spacing_min: int = 0
 @export var mountain_pass_spacing_max: int = 0
 ## Chance for a plate boundary to become hill country.

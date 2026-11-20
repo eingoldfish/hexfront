@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "25412d3de6f69de12cce5a1e7b7ca2fcf4ffbe5a06b2ffd663bb8fe45e526cdb"
+const PINNED_HASH: String = "884cacdb985e8e6fdf5280e05efb121639e0b099bdeae9b3bb173f33905e2cfe"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -76,16 +76,63 @@ func test_world_ends_in_deep_ocean() -> void:
 				assert_true(map.get_climate(hex).is_water, "%s: land at border %s" % [_label(m), hex])
 
 
-func test_relief_is_staggered_between_neighbouring_land_tiles() -> void:
+## High mountains never stand next to flat land or hills: mountains lie in between. The
+## mountains themselves stand free, without a ring of hills (ADR 0005, addendum 2026-11-20).
+func test_high_mountains_stand_only_among_mountains() -> void:
 	for m: int in _maps.size():
 		var map: HexMap = _maps[m]
 		for hex: Vector2i in map.all_hexes():
-			if not _is_land(map, hex):
+			if not _is_land(map, hex) or map.get_relief(hex).elevation_level < 3:
 				continue
 			for n: Vector2i in HexMath.neighbors(hex):
 				if map.contains(n) and _is_land(map, n):
-					var step: int = absi(map.get_relief(hex).elevation_level - map.get_relief(n).elevation_level)
-					assert_true(step <= 1, "%s: cliff between %s and %s" % [_label(m), hex, n])
+					assert_true(map.get_relief(n).elevation_level >= 2, "%s: cliff between %s and %s" % [_label(m), hex, n])
+
+
+func test_chains_are_not_ringed_by_hills() -> void:
+	var ringed: MapGenSettings = _settings.duplicate()
+	ringed.mountain_foothills = true
+	var flat_beside_mountains: int = 0
+	var bare_hills: int = 0
+	var ringed_hills: int = 0
+	for seed_value: int in range(1, 6):
+		var bare: HexMap = _generate(seed_value, 21)
+		var with_foothills: HexMap = MapGenerator.generate(GameRng.new(seed_value), 21, _catalog, ringed)
+		assert_lt(_hill_count(bare), _hill_count(with_foothills), "seed %d: fewer hills without the rings" % seed_value)
+		bare_hills += _hill_count(bare)
+		ringed_hills += _hill_count(with_foothills)
+		assert_eq(_mountain_tiles(bare).size() > 0, true)
+		for hex: Vector2i in _mountain_tiles(bare):
+			for n: Vector2i in HexMath.neighbors(hex):
+				if bare.contains(n) and _is_land(bare, n) and bare.get_relief(n).elevation_level == 0:
+					flat_beside_mountains += 1
+		# With foothills the old rule holds: no step of more than one level.
+		for hex: Vector2i in with_foothills.all_hexes():
+			if not _is_land(with_foothills, hex):
+				continue
+			for n: Vector2i in HexMath.neighbors(hex):
+				if with_foothills.contains(n) and _is_land(with_foothills, n):
+					assert_true(absi(with_foothills.get_relief(hex).elevation_level - with_foothills.get_relief(n).elevation_level) <= 1)
+	assert_gt(flat_beside_mountains, 50, "mountains rise straight from flat land")
+	assert_lt(bare_hills * 5, ringed_hills * 4, "the rings were a good share of all hills")
+
+
+func test_hills_are_still_spread_over_the_map() -> void:
+	for m: int in _maps.size():
+		var map: HexMap = _maps[m]
+		var land: int = 0
+		for hex: Vector2i in map.all_hexes():
+			if _is_land(map, hex):
+				land += 1
+		assert_gt(_hill_count(map) * 100, land * 3, "%s: hill country and scattered hills remain" % _label(m))
+
+
+func _hill_count(map: HexMap) -> int:
+	var count: int = 0
+	for hex: Vector2i in map.all_hexes():
+		if _is_land(map, hex) and map.get_relief(hex).elevation_level == 1:
+			count += 1
+	return count
 
 
 func test_all_relief_kinds_appear() -> void:
