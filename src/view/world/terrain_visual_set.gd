@@ -55,6 +55,16 @@ extends Resource
 @abstract func forest_key(climate_id: StringName) -> StringName
 
 
+## How many trees stand on a forest tile; 0 if the set has no single trees to count.
+@abstract func forest_tree_count() -> int
+
+
+## Debug aid: draws forests with another number of trees and with trees of another size
+## (in percent of the set's own). Takes effect for meshes handed out afterwards: draw the
+## forests again after changing it. The set's own count and 100 percent undo it.
+@abstract func set_forest_look(tree_count: int, size_percent: int) -> void
+
+
 ## The trees of one forest tile, for a key from forest_key().
 @abstract func forest_mesh(key: StringName = &"") -> Mesh
 

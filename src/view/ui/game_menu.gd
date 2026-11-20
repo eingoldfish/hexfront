@@ -14,6 +14,7 @@ signal free_move_toggled(enabled: bool)
 signal unlimited_resources_toggled(enabled: bool)
 signal camera_sliders_toggled(shown: bool)
 signal tile_gaps_toggled(shown: bool)
+signal forest_sliders_toggled(shown: bool)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -23,6 +24,7 @@ const FREE_MOVE_TEXT: String = "Frei bewegen"
 const RESOURCES_TEXT: String = "Unbegrenzte Rohstoffe"
 const CAMERA_TEXT: String = "Kamera-Regler"
 const GAPS_TEXT: String = "Tile-Lücken"
+const FOREST_TEXT: String = "Wald-Regler"
 
 var _title: Label
 var _round: Label
@@ -31,6 +33,7 @@ var _debug_page: VBoxContainer
 var _debug_button: Button
 var _status_toggle: Button
 var _gaps_toggle: Button
+var _forest_toggle: Button
 var _reveal_toggle: Button
 var _free_move_toggle: Button
 var _resources_toggle: Button
@@ -81,6 +84,7 @@ func _ready() -> void:
 	_resources_toggle = _toggle(RESOURCES_TEXT, func(on: bool) -> void: unlimited_resources_toggled.emit(on))
 	_camera_toggle = _toggle(CAMERA_TEXT, func(on: bool) -> void: camera_sliders_toggled.emit(on))
 	_gaps_toggle = _toggle(GAPS_TEXT, func(on: bool) -> void: tile_gaps_toggled.emit(on))
+	_forest_toggle = _toggle(FOREST_TEXT, func(on: bool) -> void: forest_sliders_toggled.emit(on))
 	_button(_debug_page, "Zurück", func() -> void: _show_page(false))
 	visible = false
 
@@ -165,6 +169,8 @@ func debug_toggle(text: String) -> Button:
 			return _camera_toggle
 		GAPS_TEXT:
 			return _gaps_toggle
+		FOREST_TEXT:
+			return _forest_toggle
 	return null
 
 
