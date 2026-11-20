@@ -80,6 +80,12 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## Latitude is |r| / radius in percent: 0 at the equator, 100 at the poles.
 @export var ice_latitude_percent: int = 0
 @export var tundra_latitude_percent: int = 0
+## The cold zones are not cut off along a straight line: along the map their edge lies up
+## to this many latitude percent nearer to the equator or to the pole: half of it for the
+## whole north or south of a map, half of it changing along the map. 0 keeps the straight line.
+@export var cold_shift_percent: int = 0
+## Tiles from one point where that shift is drawn to the next; in between it changes evenly.
+@export var cold_shift_span: int = 1
 @export var desert_latitude_min_percent: int = 0
 @export var desert_latitude_max_percent: int = 0
 @export var desert_min_coast_distance: int = 0
