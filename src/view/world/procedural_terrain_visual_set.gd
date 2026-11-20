@@ -81,6 +81,10 @@ func reset_effects() -> void:
 	pass
 
 
+func prepare_map(_map: HexMap, _layout: HexLayout) -> void:
+	pass
+
+
 func tile_tint(_climate: TerrainClimate, _hex: Vector2i) -> Color:
 	return Color.WHITE
 

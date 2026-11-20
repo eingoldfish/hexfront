@@ -48,6 +48,9 @@ extends ProceduralTerrainVisualSet
 @export var tile_variation: bool = true
 ## Small decoration on the tiles (decor_rules).
 @export var tile_decor: bool = true
+## The sea as one moving surface with foam at the coast instead of flat tiles at stepped
+## heights, and rivers with running water.
+@export var water_surface: bool = true
 
 @export_group("Variation")
 ## How much darker than its neighbours a tile can be (0 = none).
@@ -67,6 +70,20 @@ extends ProceduralTerrainVisualSet
 ## the edge, in hex sizes.
 @export var decor_ring_min: float = 0.38
 @export var decor_ring_max: float = 0.76
+
+@export_group("Water")
+@export var water_shader: Shader
+@export var river_shader: Shader
+@export var foam_color: Color = Color(1.0, 1.0, 1.0)
+## Width of the foam along the coast, in hex sizes.
+@export var foam_width: float = 0.2
+@export_range(0.0, 1.0) var foam_strength: float = 0.85
+## How much the slowly drifting patches lighten and darken the sea.
+@export_range(0.0, 0.5) var water_patch_strength: float = 0.1
+@export_range(0.0, 0.3) var water_wave_strength: float = 0.07
+@export_range(0.0, 1.0) var water_glitter: float = 0.35
+## How fast the water of a river runs, in world units per second.
+@export var river_speed: float = 0.35
 
 @export_group("Rivers")
 ## A river is a channel of water between two banks, lying along a tile edge on the lower
@@ -112,6 +129,7 @@ const SPREAD_RADIUS: float = 0.72
 const GOLDEN_ANGLE: float = 2.399963229728653
 const EFFECT_VARIATION: StringName = &"variation"
 const EFFECT_DECOR: StringName = &"decor"
+const EFFECT_WATER: StringName = &"water"
 ## Salts for the fixed per-tile numbers, one per use, so they do not move together.
 const SALT_BRIGHTNESS: int = 11
 const SALT_WARMTH: int = 12
@@ -128,6 +146,11 @@ var _tall_keys: Dictionary[StringName, bool] = {}
 var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
 var _forests: Dictionary[StringName, Mesh] = {}
 var _decor_meshes: Dictionary[PackedScene, Mesh] = {}
+## The water material with foam (true) and without, for the open sea beyond the map (false).
+var _water_materials: Dictionary[bool, ShaderMaterial] = {}
+var _shore_texture: ImageTexture
+var _noise_texture: NoiseTexture2D
+var _map_radius: int = 1
 ## Effects switched while the game runs; without an entry the exported value holds.
 var _effect_overrides: Dictionary[StringName, bool] = {}
 ## Debug overrides of the forests' look (set_forest_look); -1 and 100 are the set's own.
@@ -144,7 +167,7 @@ func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> 
 		kind = StringName("%s%d" % [KIND_DETAIL, posmod(hex.x * 5 + hex.y * 3, detail_models[climate.id].size())])
 	var key: StringName = StringName("%s_%s" % [climate.id, kind])
 	if not _tile_meshes.has(key):
-		_tile_meshes[key] = _build_tile(climate.id, kind)
+		_tile_meshes[key] = _build_tile(climate.id, kind, climate.is_water)
 		_tall_keys[key] = relief_models.has(kind)
 	return key
 
@@ -156,7 +179,7 @@ func set_tile_gaps(shown: bool) -> void:
 
 
 func effect_keys() -> Array[StringName]:
-	return [EFFECT_VARIATION, EFFECT_DECOR]
+	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER]
 
 
 func is_effect_on(key: StringName) -> bool:
@@ -167,6 +190,8 @@ func is_effect_on(key: StringName) -> bool:
 			return tile_variation
 		EFFECT_DECOR:
 			return tile_decor
+		EFFECT_WATER:
+			return water_surface and water_shader != null
 	return false
 
 
@@ -187,6 +212,7 @@ func _forget_built() -> void:
 	_tall_keys.clear()
 	_forests.clear()
 	_decor_meshes.clear()
+	_water_materials.clear()
 	_cache.clear()
 
 
@@ -287,7 +313,71 @@ func _add_colored(tool: SurfaceTool, node: Node, parent: Transform3D) -> void:
 func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]:
 	if height_sub_step <= 0.0:
 		return {}
-	return TileHeights.compute(map, height_sub_step, sea_height_sub_step, max_land_level, height_region_size, height_relief_weight)
+	# As one surface the sea lies flat; as tiles it goes down in small steps.
+	var sea_step: float = 0.0 if is_effect_on(EFFECT_WATER) else sea_height_sub_step
+	return TileHeights.compute(map, height_sub_step, sea_step, max_land_level, height_region_size, height_relief_weight)
+
+
+## Tells the water where the coast of this map lies.
+func prepare_map(map: HexMap, layout: HexLayout) -> void:
+	_map_radius = map.radius
+	if not is_effect_on(EFFECT_WATER):
+		return
+	_shore_texture = ImageTexture.create_from_image(ShoreMap.build(map))
+	var edge_dirs: PackedVector2Array = PackedVector2Array()
+	for direction: int in HexMath.DIRECTION_COUNT:
+		var towards: Vector3 = layout.to_world(HexMath.neighbor(HexMap.ORIGIN, direction)) - layout.to_world(HexMap.ORIGIN)
+		edge_dirs.append(Vector2(towards.x, towards.z).normalized())
+	for with_foam: bool in [true, false]:
+		var water: ShaderMaterial = _water_material(with_foam)
+		water.set_shader_parameter(&"shore_map", _shore_texture)
+		water.set_shader_parameter(&"map_radius", float(map.radius))
+		water.set_shader_parameter(&"hex_size", layout.size)
+		water.set_shader_parameter(&"edge_dirs", edge_dirs)
+
+
+func _water_material(with_foam: bool) -> ShaderMaterial:
+	if not _water_materials.has(with_foam):
+		var water: ShaderMaterial = ShaderMaterial.new()
+		water.shader = water_shader
+		water.set_shader_parameter(&"deep_color", climate_colors.get(&"deep_ocean", Color.NAVY_BLUE))
+		water.set_shader_parameter(&"shallow_color", climate_colors.get(&"shallow_water", Color.ROYAL_BLUE))
+		water.set_shader_parameter(&"foam_color", foam_color)
+		water.set_shader_parameter(&"noise", _noise())
+		water.set_shader_parameter(&"use_foam", with_foam)
+		water.set_shader_parameter(&"foam_width", foam_width * hex_size)
+		water.set_shader_parameter(&"foam_strength", foam_strength)
+		water.set_shader_parameter(&"patch_strength", water_patch_strength)
+		water.set_shader_parameter(&"wave_strength", water_wave_strength)
+		water.set_shader_parameter(&"glitter", water_glitter)
+		_water_materials[with_foam] = water
+	return _water_materials[with_foam]
+
+
+## Soft noise that repeats without a seam; the water moves it, nothing is computed per frame.
+func _noise() -> NoiseTexture2D:
+	if _noise_texture == null:
+		var source: FastNoiseLite = FastNoiseLite.new()
+		source.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		source.frequency = 0.02
+		source.fractal_octaves = 3
+		_noise_texture = NoiseTexture2D.new()
+		_noise_texture.width = 256
+		_noise_texture.height = 256
+		_noise_texture.seamless = true
+		_noise_texture.noise = source
+	return _noise_texture
+
+
+## The open sea beyond the map is the same water, without foam: there is no coast out there.
+func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh:
+	if not is_effect_on(EFFECT_WATER):
+		return super.open_sea_mesh(inner_radius, climate_id)
+	# Nobody sees out there: it carries the shade of water out of sight as its colour.
+	var shade: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, shade)
+	mesh.surface_set_material(0, _water_material(false))
+	return mesh
 
 
 func tile_mesh(key: StringName) -> Mesh:
@@ -312,16 +402,32 @@ func river_lies_on_lower_tile() -> bool:
 	return true
 
 
-## Bank, water, bank, from the edge into the tile.
+## Bank, water, bank, from the edge into the tile. With running water the water is a
+## surface of its own with the river shader.
 func river_mesh() -> Mesh:
-	return _cached(&"river_band", func() -> Mesh:
+	var key: StringName = &"river_band"
+	if not _cache.has(key):
 		var bank: float = river_bank_width * hex_size
-		return LowPolyMeshes.mitred_band(
-			hex_size,
-			PackedFloat32Array([bank, river_water_width * hex_size, bank]),
-			PackedFloat32Array([river_bank_height, river_water_height, river_bank_height]),
-			PackedColorArray([river_bank_color, river_water_color, river_bank_color])
-		))
+		var widths: PackedFloat32Array = PackedFloat32Array([bank, river_water_width * hex_size, bank])
+		var heights: PackedFloat32Array = PackedFloat32Array([river_bank_height, river_water_height, river_bank_height])
+		var running: bool = is_effect_on(EFFECT_WATER) and river_shader != null
+		var water_color: Color = Color.WHITE if running else river_water_color
+		var colors: PackedColorArray = PackedColorArray([river_bank_color, water_color, river_bank_color])
+		var mesh: ArrayMesh
+		if running:
+			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([0, 2]))
+			LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([1]), mesh)
+			var water: ShaderMaterial = ShaderMaterial.new()
+			water.shader = river_shader
+			water.set_shader_parameter(&"water_color", river_water_color)
+			water.set_shader_parameter(&"noise", _noise())
+			water.set_shader_parameter(&"speed", river_speed)
+			mesh.surface_set_material(1, water)
+		else:
+			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors)
+		mesh.surface_set_material(0, material())
+		_cache[key] = mesh
+	return _cache[key]
 
 
 func forest_tree_count() -> int:
@@ -360,7 +466,7 @@ func forest_mesh(key: StringName = &"") -> Mesh:
 	return _forests[key]
 
 
-func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
+func _build_tile(climate_id: StringName, kind: StringName, is_water: bool = false) -> Mesh:
 	var scene: PackedScene = flat_models.get(climate_id)
 	var height_scale: float = 1.0
 	var texture: Texture2D = climate_textures.get(climate_id)
@@ -382,7 +488,10 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))
 	var squash: Transform3D = Transform3D(Basis.from_scale(Vector3(1, height_scale, 1)), Vector3.ZERO)
 	var mesh: ArrayMesh = _reshaped(source, squash * to_world, _plant_shift(climate_id))
-	mesh.surface_set_material(0, _textured(texture))
+	if is_water and is_effect_on(EFFECT_WATER):
+		mesh.surface_set_material(0, _water_material(true))
+	else:
+		mesh.surface_set_material(0, _textured(texture))
 	return mesh
 
 

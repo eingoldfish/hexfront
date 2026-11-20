@@ -13,6 +13,9 @@ var _catalog: TerrainCatalog
 func before_each() -> void:
 	# A fresh copy, so the meshes one test built are not handed to the next.
 	_visuals = (load(VISUAL_SET_PATH) as KenneyTerrainVisualSet).duplicate()
+	# These tests look at the tiles as the kit's textured models. The sea as one moving
+	# surface has tests of its own (test_water_surface.gd).
+	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_WATER, false)
 	_catalog = TerrainCatalog.load_default()
 
 

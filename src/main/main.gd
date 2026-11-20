@@ -68,6 +68,7 @@ const GRAPHICS_LABELS: Dictionary[StringName, String] = {
 	GRAPHICS_ATMOSPHERE: "Licht und Dunst",
 	&"variation": "Feld-Abwechslung",
 	&"decor": "Kleine Deko",
+	&"water": "Wasserfläche",
 }
 
 
@@ -460,6 +461,8 @@ func _on_graphics_toggled(key: StringName, on: bool) -> void:
 			terrain_visuals.set_effect(key, on)
 			_world.show_map(session.state.map, terrain_visuals)
 			_fog.setup(_world.layout, terrain_visuals)
+			# Heights can change with an effect (the sea lies flat as one surface).
+			_armies.sync(session.state, false)
 			_refresh_fog()
 
 

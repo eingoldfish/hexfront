@@ -34,6 +34,9 @@ var visibility_pass_count: int = 0
 var _tall_layers: Array[StringName] = []
 ## The forest layers drawn, one per kind of forest of the visual set.
 var _forest_layers: Array[StringName] = []
+## The sea beyond the map and the shade it is drawn in.
+var _open_sea: MeshInstance3D
+var _open_sea_dimming: float = 0.0
 ## What apply_exploration() last drew, to skip the pass when nothing changed.
 var _exploration_key: String = ""
 ## Instances a layer hides because their tile is unexplored (for tests).
@@ -55,6 +58,7 @@ func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 	_clear()
 	# The other views share this layout, so what stands on a tile follows its height.
 	layout.heights = visuals.tile_heights(map)
+	visuals.prepare_map(map, layout)
 	_add_base(map, visuals)
 	_add_tiles(map, visuals)
 	for relief: TerrainRelief in map.catalog.reliefs:
@@ -127,6 +131,8 @@ func _add_open_sea(map: HexMap, visuals: TerrainVisualSet) -> void:
 	# Under the lowest tile, so no tile at the edge sinks into it.
 	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) + layout.height_range().x - OPEN_SEA_DROP, 0.0)
 	add_child(sea)
+	_open_sea = sea
+	_open_sea_dimming = visuals.out_of_sight_dimming()
 
 
 ## One layer per tile mesh of the visual set (tile_key). A set with a single tile shape gets
@@ -223,13 +229,20 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
 	var hexes: Array[Vector2i] = []
+	var flows: Dictionary[Vector3i, int] = RiverFlow.directions(map)
 	for hex: Vector2i in map.all_hexes():
 		for direction: int in HexMap.OWNED_EDGE_DIRECTIONS:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
 			if not map.contains(other) or not map.has_river(hex, other):
 				continue
-			transforms.append(_river_transform(hex, other, visuals.river_lies_on_lower_tile()))
-			colors.append(Color.WHITE)
+			var piece: Transform3D = _river_transform(hex, other, visuals.river_lies_on_lower_tile())
+			transforms.append(piece)
+			# The alpha says which way the water flows along the piece: 1 towards its +X,
+			# 0.5 towards its -X. Only a set with running water reads it.
+			var downstream: Vector2i = RiverFlow.corner(hex, direction, flows[Vector3i(hex.x, hex.y, direction)])
+			var corner_at: Vector3 = (_ground(hex) + _ground(other) + _ground(downstream - hex - other)) / 3.0
+			var towards_plus: bool = (corner_at - piece.origin).dot(piece.basis.x) > 0.0
+			colors.append(Color(1.0, 1.0, 1.0, 1.0 if towards_plus else 0.5))
 			hexes.append(hex)
 	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
 
@@ -357,6 +370,10 @@ func apply_visibility(visible: Dictionary[Vector2i, bool], dimming: float) -> vo
 	_visibility_is_current = true
 	visibility_pass_count += 1
 	var out_of_sight: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	# The open sea is drawn in the shade of water out of sight. Without any dimming (the
+	# debug view of the whole map) a set that can lighten it shows it in full light too.
+	if _open_sea != null:
+		_open_sea.set_instance_shader_parameter(&"lighten", 1.0 / maxf(1.0 - _open_sea_dimming, 0.01) if dimming == 0.0 else 1.0)
 	for layer_name: StringName in _layer_data:
 		var data: LayerData = _layer_data[layer_name]
 		var multimesh: MultiMesh = _layers[layer_name].multimesh
@@ -387,3 +404,4 @@ func _clear() -> void:
 	_layer_data.clear()
 	_tall_layers.clear()
 	_hidden_counts.clear()
+	_open_sea = null

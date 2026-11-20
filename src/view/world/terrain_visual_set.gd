@@ -56,6 +56,11 @@ class DecorLayer:
 @abstract func set_tile_gaps(shown: bool) -> void
 
 
+## Called once before a map is drawn, after its tile heights are in `layout`: the set
+## builds what it needs to know about this map (where the coast lies, for the water).
+@abstract func prepare_map(map: HexMap, layout: HexLayout) -> void
+
+
 ## How high each tile of `map` is drawn, in world units; empty for a flat map.
 @abstract func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]
 
