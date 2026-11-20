@@ -168,6 +168,38 @@ func test_the_pieces_of_a_border_join_into_one_unbroken_line() -> void:
 	assert_gt(checked, 40)
 
 
+func test_neutral_cities_have_no_border() -> void:
+	var village: City = _state.add_city(Vector2i(-2, 0), City.NO_OWNER, false)
+	FogOfWar.reveal_all(_state, ME)
+	_view.sync(_state, ME)
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(_state)
+	assert_true(owners.values().has(village.id), "the village has a territory")
+	var mine: int = 0
+	for edge: Vector3i in _view.border_edges():
+		var owner_city: City = _state.find_city(owners[Vector2i(edge.x, edge.y)])
+		assert_false(owner_city.is_neutral(), "no piece of border on the village's tiles (%s)" % edge)
+		if owner_city.id == _mine.id:
+			mine += 1
+	assert_true(_view.model(village.id).visible, "the village itself is still drawn")
+	# My own border is complete, also where it runs along the village's territory.
+	var my_outer_edges: int = 0
+	for hex: Vector2i in owners:
+		if owners[hex] != _mine.id:
+			continue
+		for direction: int in HexMath.DIRECTION_COUNT:
+			if owners.get(HexMath.neighbor(hex, direction), -1) != _mine.id:
+				my_outer_edges += 1
+	assert_eq(mine, my_outer_edges)
+	# Once somebody takes the village, its border appears.
+	village.owner_id = OTHER
+	_view.sync(_state, ME)
+	var taken: int = 0
+	for edge: Vector3i in _view.border_edges():
+		if owners[Vector2i(edge.x, edge.y)] == village.id:
+			taken += 1
+	assert_gt(taken, 0)
+
+
 func test_borders_of_unexplored_territory_are_not_drawn() -> void:
 	_view.sync(_state, ME)
 	var before: int = _view.border_edges().size()

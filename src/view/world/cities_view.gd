@@ -80,8 +80,8 @@ func _create_model(city: City) -> MeshInstance3D:
 	return model_node
 
 
-## A border piece lies on every edge between a tile of a city and a tile that is not that
-## city's, drawn on the city's side of the edge.
+## A border piece lies on every edge between a tile of a player's city and a tile that is
+## not that city's, drawn on the city's side of the edge. Neutral cities have none.
 func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 	var key: String = _border_key(state, viewer_id, reveal_all)
 	if key == _shown_key:
@@ -96,6 +96,9 @@ func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 		if not reveal_all and not FogOfWar.is_explored(state, viewer_id, hex):
 			continue
 		var city: City = state.find_city(owners[hex])
+		# Villages and other cities nobody holds have a territory but show no border.
+		if city.is_neutral():
+			continue
 		var color: Color = _visuals.border_color(_player_index(state, city.owner_id))
 		for direction: int in HexMath.DIRECTION_COUNT:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
