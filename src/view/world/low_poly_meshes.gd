@@ -222,6 +222,22 @@ static func strip(length: float, width: float, height: float, color: Color) -> A
 	return st.commit()
 
 
+## A flat strip along X like strip(), cut into `dashes` pieces of equal length that
+## alternate between two colours, starting with `color` at the -X end.
+static func dashed_strip(length: float, width: float, height: float, dashes: int, color: Color, other_color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var z: float = width * 0.5
+	var piece: float = length / maxi(dashes, 1)
+	for i: int in maxi(dashes, 1):
+		var from: float = -length * 0.5 + piece * i
+		var to: float = from + piece
+		_quad(
+			st, Vector3(from, height, -z), Vector3(from, height, z), Vector3(to, height, z), Vector3(to, height, -z),
+			color if i % 2 == 0 else other_color
+		)
+	return st.commit()
+
+
 static func _begin() -> SurfaceTool:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

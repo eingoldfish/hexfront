@@ -78,6 +78,60 @@ func test_the_border_runs_around_the_territory() -> void:
 	assert_eq((_view.get_node("Borders") as MultiMeshInstance3D).multimesh.instance_count, 18)
 
 
+func test_the_border_is_a_band_of_bright_and_dark_dashes() -> void:
+	var set: ProceduralCityVisualSet = _visuals
+	var arrays: Array = _visuals.border_mesh().surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
+	# Brightness of every dash, from one end of the edge to the other; a triangle belongs
+	# to the dash its middle lies in.
+	var by_dash: Dictionary[int, float] = {}
+	for triangle: int in indices.size() / 3:
+		var middle: float = 0.0
+		for corner: int in 3:
+			middle += vertices[indices[triangle * 3 + corner]].x / 3.0
+		var dash: int = floori((middle / set.hex_size + 0.5) * set.border_dashes)
+		for corner: int in 3:
+			var shade: float = colors[indices[triangle * 3 + corner]].r
+			assert_almost_eq(shade, by_dash.get(dash, shade), 0.01, "dash %d has one colour" % dash)
+			by_dash[dash] = shade
+	assert_eq(by_dash.size(), set.border_dashes)
+	assert_eq(set.border_dashes % 2, 0, "even, so the pattern goes on around a corner")
+	for dash: int in set.border_dashes:
+		# Vertex colours are stored in 8 bits.
+		assert_almost_eq(by_dash[dash], 1.0 if dash % 2 == 0 else set.border_dark_share, 0.01, "dash %d" % dash)
+	var bounds: AABB = _visuals.border_mesh().get_aabb()
+	assert_almost_eq(bounds.size.x, set.hex_size, 0.001, "as long as a tile edge")
+	assert_gt(bounds.size.z, 0.1 * set.hex_size, "a band, not a hairline")
+	assert_lte(bounds.size.z * 0.5, _visuals.border_inset() + 0.001, "all of it on its own tile")
+
+
+func test_every_piece_of_border_lies_flat_on_its_own_tile() -> void:
+	# Tiles at different heights, as the world map draws them.
+	var heights: Dictionary[Vector2i, float] = {}
+	for hex: Vector2i in _state.map.all_hexes():
+		heights[hex] = 0.06 * posmod(hex.x - hex.y, 3) + (0.3 if hex.x > 0 else 0.0)
+	_layout.heights = heights
+	_view.sync(_state, ME)
+	var edges: Array[Vector3i] = _view.border_edges()
+	var transforms: Array[Transform3D] = _view.border_transforms()
+	assert_eq(transforms.size(), edges.size())
+	for i: int in edges.size():
+		var hex: Vector2i = Vector2i(edges[i].x, edges[i].y)
+		var other: Vector2i = HexMath.neighbor(hex, edges[i].z)
+		var centre: Vector3 = _layout.to_world(hex)
+		assert_almost_eq(transforms[i].origin.y, centre.y, 0.0001, "piece of %s lies on its tile's height" % hex)
+		assert_almost_eq(transforms[i].basis.y, Vector3.UP, Vector3.ONE * 0.0001, "flat, not tilted towards %s" % other)
+		assert_almost_eq(transforms[i].basis.x.y, 0.0, 0.0001)
+		# Inside its own tile: nearer to its own centre than to the neighbour's.
+		var flat: Vector3 = Vector3(transforms[i].origin.x, 0, transforms[i].origin.z)
+		var own: Vector3 = Vector3(centre.x, 0, centre.z)
+		var their: Vector3 = _layout.to_world(other)
+		assert_lt(flat.distance_to(own), flat.distance_to(Vector3(their.x, 0, their.z)))
+	_layout.heights = {}
+
+
 func test_borders_of_unexplored_territory_are_not_drawn() -> void:
 	_view.sync(_state, ME)
 	var before: int = _view.border_edges().size()

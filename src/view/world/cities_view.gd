@@ -1,8 +1,8 @@
 class_name CitiesView
 extends Node3D
-## Draws every city as a model on its tile and the borders of the territories as coloured
-## lines. One node per city is fine: there are a few dozen cities. The borders are one
-## MultiMesh. Reads the state only (CLAUDE.md rule 2).
+## Draws every city as a model on its tile and the borders of the territories as bands of
+## dashes in the owner's colour, lying on the tiles at their drawn height. One node per
+## city is fine: there are a few dozen cities. The borders are one MultiMesh. Reads the state only (CLAUDE.md rule 2).
 ##
 ## Cities and borders appear once their tile is explored and stay, like terrain (ADR 0007).
 
@@ -14,6 +14,8 @@ var _models: Dictionary[int, MeshInstance3D] = {}
 var _borders: MultiMeshInstance3D
 ## One entry per drawn piece of border: the tile it belongs to and the direction of the edge.
 var _border_edges: Array[Vector3i] = []
+## Where each of those pieces lies (a MultiMesh cannot be read back without a renderer).
+var _border_transforms: Array[Transform3D] = []
 ## What the borders were last built from, to skip the rebuild when nothing changed.
 var _shown_key: String = ""
 ## How often the borders were really rebuilt (for tests).
@@ -62,6 +64,11 @@ func border_edges() -> Array[Vector3i]:
 	return _border_edges.duplicate()
 
 
+## Where the drawn pieces of border lie, in the order of border_edges() (for tests).
+func border_transforms() -> Array[Transform3D]:
+	return _border_transforms.duplicate()
+
+
 func _create_model(city: City) -> MeshInstance3D:
 	var model_node: MeshInstance3D = MeshInstance3D.new()
 	model_node.name = "City%d" % city.id
@@ -94,6 +101,7 @@ func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 			_border_edges.append(Vector3i(hex.x, hex.y, direction))
 			transforms.append(_edge_transform(hex, other))
 			colors.append(color)
+	_border_transforms = transforms
 	var multimesh: MultiMesh = _borders.multimesh
 	multimesh.instance_count = transforms.size()
 	for i: int in transforms.size():
@@ -101,9 +109,13 @@ func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 		multimesh.set_instance_color(i, colors[i])
 
 
+## A border piece lies flat on its own tile, at that tile's drawn height, just inside the
+## edge to `other`. Tiles stand at different heights, so the two sides of a shared edge
+## are two pieces on two levels.
 func _edge_transform(hex: Vector2i, other: Vector2i) -> Transform3D:
 	var a: Vector3 = _layout.to_world(hex)
 	var b: Vector3 = _layout.to_world(other)
+	b.y = a.y
 	# The edge runs perpendicular to the line between the two tile centres.
 	var across: Vector3 = (b - a).normalized()
 	var along: Vector3 = Vector3(-across.z, 0, across.x)
