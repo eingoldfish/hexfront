@@ -73,6 +73,11 @@ extends Resource
 @abstract func river_mesh() -> Mesh
 
 
+## Whether a river lies beside its edge, all of it on the lower of the two tiles (the mesh
+## then reaches from the edge, z = 0, into the tile towards +z), instead of on the edge.
+@abstract func river_lies_on_lower_tile() -> bool
+
+
 ## The shared material for every mesh of this set.
 @abstract func material() -> Material
 

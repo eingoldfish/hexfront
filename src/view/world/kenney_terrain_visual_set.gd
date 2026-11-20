@@ -41,6 +41,17 @@ extends ProceduralTerrainVisualSet
 ## instead, where they should not look like the ground (green trees on the taiga's ochre).
 @export var plant_cells: Dictionary[StringName, Vector2i] = {}
 
+@export_group("Rivers")
+## A river is a channel of water between two banks, lying along a tile edge on the lower
+## of its two tiles. Widths are relative to the hex size.
+@export var river_water_width: float = 0.16
+@export var river_bank_width: float = 0.05
+@export var river_water_color: Color = Color(0.55, 0.83, 0.96)
+@export var river_bank_color: Color = Color(0.86, 0.64, 0.44)
+## The banks stand this far above the tile, the water a little lower.
+@export var river_bank_height: float = 0.03
+@export var river_water_height: float = 0.012
+
 @export_group("Tile heights")
 ## Height of the smallest step between two neighbouring tiles; 0 draws a flat map.
 @export var height_sub_step: float = 0.04
@@ -126,6 +137,22 @@ func tile_color(_climate_id: StringName) -> Color:
 ## Reliefs are part of their tile.
 func relief_mesh(_relief_id: StringName) -> Mesh:
 	return null
+
+
+func river_lies_on_lower_tile() -> bool:
+	return true
+
+
+## Bank, water, bank, from the edge into the tile.
+func river_mesh() -> Mesh:
+	return _cached(&"river_band", func() -> Mesh:
+		var bank: float = river_bank_width * hex_size
+		return LowPolyMeshes.mitred_band(
+			hex_size,
+			PackedFloat32Array([bank, river_water_width * hex_size, bank]),
+			PackedFloat32Array([river_bank_height, river_water_height, river_bank_height]),
+			PackedColorArray([river_bank_color, river_water_color, river_bank_color])
+		))
 
 
 func forest_tree_count() -> int:

@@ -129,6 +129,10 @@ func forest_mesh(_key: StringName = &"") -> Mesh:
 		return LowPolyMeshes.tree_group(offsets, s, crown_color, trunk_color))
 
 
+func river_lies_on_lower_tile() -> bool:
+	return false
+
+
 func river_mesh() -> Mesh:
 	return _cached(&"river", func() -> Mesh:
 		return LowPolyMeshes.strip(hex_size, river_width * hex_size, 0.01, river_color))

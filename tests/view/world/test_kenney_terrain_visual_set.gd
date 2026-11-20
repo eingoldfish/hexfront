@@ -277,6 +277,55 @@ func test_the_open_sea_keeps_the_colour_of_the_deep_water() -> void:
 	assert_almost_eq(colors[0].b, deep.b * (1.0 - _visuals.dimming), 0.01, "not the white of the untinted tiles")
 
 
+## A river is a channel of water between two banks, lying beside its edge.
+func test_a_river_is_water_between_two_banks() -> void:
+	var mesh: Mesh = _visuals.river_mesh()
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var bank: float = _visuals.river_bank_width * _visuals.hex_size
+	var water: float = _visuals.river_water_width * _visuals.hex_size
+	var bounds: AABB = mesh.get_aabb()
+	assert_almost_eq(bounds.position.z, 0.0, 0.001, "it starts at the edge")
+	assert_almost_eq(bounds.end.z, bank * 2.0 + water, 0.001, "bank, water, bank")
+	assert_almost_eq(bounds.size.x, _visuals.hex_size, 0.001, "as long as a tile edge")
+	assert_gt(water, bank, "mostly water")
+	var blue: int = 0
+	for i: int in vertices.size():
+		var in_water: bool = vertices[i].z > bank + 0.001 and vertices[i].z < bank + water - 0.001
+		var is_blue: bool = colors[i].b > colors[i].r + 0.1
+		if is_blue:
+			blue += 1
+			assert_between(vertices[i].z, bank - 0.001, bank + water + 0.001, "water only in the middle")
+			assert_lt(vertices[i].y, _visuals.river_bank_height, "the water lies lower than its banks")
+		assert_false(in_water and not is_blue)
+		# Cut off at 60 degrees: further into the tile the band is shorter.
+		assert_almost_eq(absf(vertices[i].x), _visuals.hex_size * 0.5 - vertices[i].z * LowPolyMeshes.MITRE, 0.001)
+	assert_gt(blue, 0)
+	assert_same(_visuals.river_mesh(), mesh, "built once")
+	assert_true(_visuals.river_lies_on_lower_tile())
+
+
+func test_rivers_lie_on_the_lower_tile_at_the_foot_of_the_step() -> void:
+	var state: GameState = GameSession.start(SEED, [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)] as Array[PlayerState], RADIUS).state
+	var view: WorldMapView = _map_view()
+	view.show_map(state.map, _visuals)
+	var data: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_RIVERS)
+	assert_gt(data.transforms.size(), 0, "the map has rivers")
+	var half_width: float = view.layout.hex_width() * 0.5
+	for piece: Transform3D in data.transforms:
+		# The middle of the band, a little into the tile it lies on.
+		var inside: Vector3 = piece * Vector3(0, 0, 0.1)
+		var own: Vector2i = view.layout.from_world(inside)
+		var beyond: Vector2i = view.layout.from_world(piece * Vector3(0, 0, -0.1))
+		assert_true(state.map.has_river(own, beyond), "the piece lies on a river edge between %s and %s" % [own, beyond])
+		assert_almost_eq(piece.origin.y, view.layout.height_of(own), 0.0001, "at the height of its own tile")
+		assert_lt(view.layout.height_of(own), view.layout.height_of(beyond), "which is the lower of the two")
+		assert_almost_eq(piece.basis.y, Vector3.UP, Vector3.ONE * 0.0001, "flat")
+		var centre: Vector3 = view.layout.to_world(own)
+		assert_almost_eq(Vector2(piece.origin.x - centre.x, piece.origin.z - centre.z).length(), half_width, 0.001, "starting at the edge")
+
+
 # --- On the map ---
 
 
