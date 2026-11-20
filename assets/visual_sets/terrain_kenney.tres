@@ -12,11 +12,12 @@
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_deep_ocean.png" id="t_deep_ocean"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_desert.png" id="t_desert"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_grassland.png" id="t_grassland"]
-[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_ice.png" id="t_ice"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_plains.png" id="t_plains"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_shallow_water.png" id="t_shallow_water"]
-[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_tundra.png" id="t_tundra"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/forest.png" id="t_forest"]
+[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_desert_detail.png" id="t_desert_detail"]
+[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-a.png" id="t_snow"]
+[ext_resource type="PackedScene" path="res://assets/kenney_hexagon_kit/sand-desert.glb" id="m_sand_desert"]
 
 [resource]
 script = ExtResource("1_script")
@@ -37,17 +38,21 @@ relief_models = Dictionary[StringName, PackedScene]({
 relief_height_scales = Dictionary[StringName, float]({
 &"hills": 0.55
 })
-detail_models = Dictionary[StringName, PackedScene]({
-&"desert": ExtResource("m_sand_rocks")
+detail_models = Dictionary[StringName, Array]({
+&"desert": [ExtResource("m_sand_rocks"), ExtResource("m_sand_desert")]
 })
+detail_textures = Dictionary[StringName, Texture2D]({
+&"desert": ExtResource("t_desert_detail")
+})
+detail_percent = 30
 climate_textures = Dictionary[StringName, Texture2D]({
 &"deep_ocean": ExtResource("t_deep_ocean"),
 &"desert": ExtResource("t_desert"),
 &"grassland": ExtResource("t_grassland"),
-&"ice": ExtResource("t_ice"),
+&"ice": ExtResource("t_snow"),
 &"plains": ExtResource("t_plains"),
 &"shallow_water": ExtResource("t_shallow_water"),
-&"tundra": ExtResource("t_tundra")
+&"tundra": ExtResource("t_snow")
 })
 water_drop = 0.0
 height_sub_step = 0.06

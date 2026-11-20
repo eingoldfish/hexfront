@@ -1,5 +1,6 @@
 extends SceneTree
-## Writes one copy of the Kenney palette texture per climate, with the cells for grass, sand
+## Writes one copy of the Kenney palette texture per climate (the cold climates are drawn
+## with the kit's own snow palette, variation-a.png, instead of theirs), with the cells for grass, sand
 ## and water repainted in the colours of the procedural terrain set, plus one for the forest.
 ## Run again after changing a climate colour:
 ##   godot --headless --path . -s tests/tools/make_kenney_climate_textures.gd
@@ -26,6 +27,12 @@ func _init() -> void:
 		# Water is one flat colour, so the tiles at the map's edge match the open sea beyond.
 		_fill(image, CELL_WATER, color)
 		_save(image, "climate_%s.png" % climate_id)
+	# Decorated desert tiles: sand in the desert's colour, but the kit's green left for the
+	# cactus (the desert's own texture paints that cell sand for its hills).
+	var desert_detail: Image = _source()
+	_repaint(desert_detail, CELL_SAND, palette.climate_colors[&"desert"])
+	_repaint(desert_detail, CELL_GRASS, palette.crown_color)
+	_save(desert_detail, "climate_desert_detail.png")
 	var forest: Image = _source()
 	_repaint(forest, CELL_GRASS, palette.crown_color)
 	_repaint(forest, CELL_TRUNK, palette.trunk_color)

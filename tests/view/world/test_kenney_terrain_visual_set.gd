@@ -5,6 +5,7 @@ extends GutTest
 const VISUAL_SET_PATH: String = "res://assets/visual_sets/terrain_kenney.tres"
 const SEED: int = 20261120
 const RADIUS: int = 10
+const SNOW_CLIMATES: Array[StringName] = [&"tundra", &"ice"]
 
 var _visuals: KenneyTerrainVisualSet
 var _catalog: TerrainCatalog
@@ -79,13 +80,45 @@ func test_reliefs_stand_up_on_land_and_never_on_water() -> void:
 
 
 func test_climates_differ_by_their_palette_texture() -> void:
-	var flat: TerrainRelief = _relief(&"flat")
 	var textures: Dictionary[Texture2D, StringName] = {}
 	for climate: TerrainClimate in _catalog.climates:
-		var material: StandardMaterial3D = _visuals.tile_mesh(_key(climate, flat)).surface_get_material(0)
-		assert_false(textures.has(material.albedo_texture), "%s shares its texture with %s" % [climate.id, textures.get(material.albedo_texture)])
-		textures[material.albedo_texture] = climate.id
 		assert_eq(_visuals.tile_color(climate.id), Color.WHITE, "the texture carries the colour")
+		if SNOW_CLIMATES.has(climate.id):
+			continue
+		var texture: Texture2D = _texture_of(climate)
+		assert_false(textures.has(texture), "%s shares its texture with %s" % [climate.id, textures.get(texture)])
+		textures[texture] = climate.id
+
+
+## The cold north and south of the map wear the kit's own snow palette.
+func test_the_cold_climates_wear_the_snow_palette() -> void:
+	for climate_id: StringName in SNOW_CLIMATES:
+		var texture: Texture2D = _texture_of(_climate(climate_id))
+		assert_string_ends_with(texture.resource_path, "variation-a.png", "%s is snow" % climate_id)
+
+
+func test_the_desert_has_cactus_tiles_with_green_cacti() -> void:
+	var desert: TerrainClimate = _climate(&"desert")
+	var flat: TerrainRelief = _relief(&"flat")
+	var plain_texture: Texture2D = _texture_of(desert)
+	var kinds: Dictionary[StringName, bool] = {}
+	var decorated: int = 0
+	for q: int in 40:
+		for r: int in 40:
+			var key: StringName = _visuals.tile_key(desert, flat, Vector2i(q, r))
+			kinds[key] = true
+			if String(key).contains(KenneyTerrainVisualSet.KIND_DETAIL):
+				decorated += 1
+				var material: StandardMaterial3D = _visuals.tile_mesh(key).surface_get_material(0)
+				assert_ne(material.albedo_texture, plain_texture, "decorated tiles keep the green for the cactus")
+				assert_false(_visuals.tile_is_tall(key))
+	assert_eq(kinds.size(), 3, "plain sand, sand with rocks and sand with cacti")
+	assert_between(decorated, 1600 * 15 / 100, 1600 * 45 / 100, "a good share of the desert, not all of it")
+
+
+func _texture_of(climate: TerrainClimate) -> Texture2D:
+	var material: StandardMaterial3D = _visuals.tile_mesh(_key(climate, _relief(&"flat"))).surface_get_material(0)
+	return material.albedo_texture
 
 
 func test_tiles_are_built_once() -> void:

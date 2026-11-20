@@ -4,7 +4,7 @@ extends RefCounted
 ## step instead of a gap. Purely a matter of looks: the game knows nothing of these heights.
 ##
 ## Every tile gets a level: the sea below land, deep water below shallow, lakes just below
-## their shore, and on land a few
+## the lowest tile on their shore, and on land a few
 ## broad regions a bit higher or lower, higher around hills and mountains. Within a level
 ## the tiles alternate between three sub-steps in a pattern in which no two neighbours share
 ## one. A level is three sub-steps high, so tiles of different levels never meet at the same
@@ -34,16 +34,23 @@ static func compute(
 	for hex: Vector2i in map.all_hexes():
 		levels[hex] = level_of(map, hex, noise, max_land_level, relief_weight)
 	var sea: Dictionary[Vector2i, bool] = _sea_tiles(map)
-	_raise_lakes(map, levels, sea)
+	var inland: Array[Vector2i] = []
 	for hex: Vector2i in levels:
 		if sea.has(hex):
 			# The highest sea tile lies one land step below the lowest land; from there the
 			# sea goes down in its own, smaller steps.
-			var below_top: int = (LEVEL_SHALLOW_WATER - levels[hex] + 1) * SUB_STEPS - 1 - sub_step_of(hex)
-			heights[hex] = -sub_step - below_top * sea_sub_step
+			heights[hex] = -sub_step - _steps_below_top(levels[hex], hex) * sea_sub_step
+		elif map.get_climate(hex).is_water:
+			inland.append(hex)
 		else:
 			heights[hex] = (levels[hex] * SUB_STEPS + sub_step_of(hex)) * sub_step
+	_place_lakes(map, inland, heights, sub_step, sea_sub_step)
 	return heights
+
+
+## How many small steps a water tile lies below the highest tile of its water.
+static func _steps_below_top(level: int, hex: Vector2i) -> int:
+	return (LEVEL_SHALLOW_WATER - level + 1) * SUB_STEPS - 1 - sub_step_of(hex)
 
 
 ## 0, 1 or 2; never the same for two neighbouring tiles.
@@ -60,32 +67,36 @@ static func level_of(map: HexMap, hex: Vector2i, noise: FastNoiseLite, max_land_
 	return clampi(int(region + _hilliness(map, hex) * relief_weight), 0, max_land_level)
 
 
-## Water that is not connected to the sea at the map's edge is a lake. It does not lie on
-## sea level but one level below the lowest land on its shore: still lower than everything
-## around it, without a deep pit in high land.
-static func _raise_lakes(map: HexMap, levels: Dictionary[Vector2i, int], sea: Dictionary[Vector2i, bool]) -> void:
+## Water that is not connected to the sea at the map's edge is a lake. It has nothing to do
+## with sea level: it lies one land step below the lowest tile on its shore, so it is lower
+## than everything around it without being a pit. Its own tiles stand apart by the small
+## steps of the sea. `heights` holds the land already and gets the lakes.
+static func _place_lakes(
+	map: HexMap, inland: Array[Vector2i], heights: Dictionary[Vector2i, float], sub_step: float,
+	sea_sub_step: float
+) -> void:
 	var done: Dictionary[Vector2i, bool] = {}
-	for start: Vector2i in map.all_hexes():
-		if not map.get_climate(start).is_water or sea.has(start) or done.has(start):
+	for start: Vector2i in inland:
+		if done.has(start):
 			continue
 		var lake: Array[Vector2i] = [start]
 		done[start] = true
-		var lowest_shore: int = 1000
+		var lowest_shore: float = INF
 		var next: int = 0
 		while next < lake.size():
 			for other: Vector2i in HexMath.neighbors(lake[next]):
 				if not map.contains(other):
 					continue
 				if not map.get_climate(other).is_water:
-					lowest_shore = mini(lowest_shore, levels[other])
+					lowest_shore = minf(lowest_shore, heights[other])
 				elif not done.has(other):
 					done[other] = true
 					lake.append(other)
 			next += 1
-		if lowest_shore == 1000:
-			continue
+		if lowest_shore == INF:
+			lowest_shore = 0.0
 		for hex: Vector2i in lake:
-			levels[hex] = lowest_shore - 1
+			heights[hex] = lowest_shore - sub_step - (SUB_STEPS - 1 - sub_step_of(hex)) * sea_sub_step
 
 
 ## All water tiles that reach the edge of the map over water.

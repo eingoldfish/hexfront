@@ -14,8 +14,11 @@ extends ProceduralTerrainVisualSet
 @export var flat_models: Dictionary[StringName, PackedScene] = {}
 ## Tile with the relief modelled in, per relief id. Reliefs without an entry stay flat.
 @export var relief_models: Dictionary[StringName, PackedScene] = {}
-## Flat tile with a bit of decoration, per climate id; purely cosmetic.
-@export var detail_models: Dictionary[StringName, PackedScene] = {}
+## Flat tiles with a bit of decoration, per climate id; purely cosmetic.
+@export var detail_models: Dictionary[StringName, Array] = {}
+## Palette texture for the decorated tiles of a climate, where the decoration needs colours
+## the climate's own texture has painted over (a green cactus on sand). Optional.
+@export var detail_textures: Dictionary[StringName, Texture2D] = {}
 ## Share of flat tiles of a climate that get the decorated tile.
 @export_range(0, 100) var detail_percent: int = 20
 ## Palette texture per climate id.
@@ -51,7 +54,7 @@ extends ProceduralTerrainVisualSet
 @export var tree_scale: float = 1.0
 
 const KIND_FLAT: StringName = &"flat"
-const KIND_DETAIL: StringName = &"detail"
+const KIND_DETAIL: String = "detail"
 
 var _tile_meshes: Dictionary[StringName, Mesh] = {}
 var _tall_keys: Dictionary[StringName, bool] = {}
@@ -64,7 +67,8 @@ func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> 
 	if not climate.is_water and relief_models.has(relief.id):
 		kind = relief.id
 	elif detail_models.has(climate.id) and _is_detailed(hex):
-		kind = KIND_DETAIL
+		# Which of the decorated tiles: fixed per tile, like the choice to decorate it.
+		kind = StringName("%s%d" % [KIND_DETAIL, posmod(hex.x * 5 + hex.y * 3, detail_models[climate.id].size())])
 	var key: StringName = StringName("%s_%s" % [climate.id, kind])
 	if not _tile_meshes.has(key):
 		_tile_meshes[key] = _build_tile(climate.id, kind)
@@ -111,8 +115,10 @@ func forest_mesh() -> Mesh:
 func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	var scene: PackedScene = flat_models.get(climate_id)
 	var height_scale: float = 1.0
-	if kind == KIND_DETAIL:
-		scene = detail_models[climate_id]
+	var texture: Texture2D = climate_textures.get(climate_id)
+	if String(kind).begins_with(KIND_DETAIL):
+		scene = detail_models[climate_id][int(String(kind).trim_prefix(KIND_DETAIL))]
+		texture = detail_textures.get(climate_id, texture)
 	elif kind != KIND_FLAT:
 		scene = relief_models[kind]
 		height_scale = relief_height_scales.get(kind, 1.0)
@@ -128,7 +134,7 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))
 	var squash: Transform3D = Transform3D(Basis.from_scale(Vector3(1, height_scale, 1)), Vector3.ZERO)
 	var mesh: ArrayMesh = _reshaped(source, squash * to_world)
-	mesh.surface_set_material(0, _textured(climate_textures.get(climate_id)))
+	mesh.surface_set_material(0, _textured(texture))
 	return mesh
 
 

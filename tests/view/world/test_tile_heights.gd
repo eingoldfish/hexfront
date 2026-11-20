@@ -92,17 +92,18 @@ func test_a_lake_lies_just_below_its_shore() -> void:
 		map.set_climate(hex, &"shallow_water")
 		map.set_relief(hex, &"flat")
 	var heights: Dictionary[Vector2i, float] = TileHeights.compute(map, SUB_STEP, SEA_STEP, MAX_LEVEL, 12.0, 1.5)
-	var level: float = SUB_STEP * TileHeights.SUB_STEPS
 	var lowest_shore: float = 100.0
 	for hex: Vector2i in lake:
 		for other: Vector2i in HexMath.neighbors(hex):
 			if not lake.has(other):
 				lowest_shore = minf(lowest_shore, heights[other])
 				assert_lt(heights[hex], heights[other], "the lake is lower than its shore")
-	assert_gt(lowest_shore, level, "the shore lies high")
-	for hex: Vector2i in lake:
-		assert_gt(heights[hex], 0.0, "the lake lies above sea level")
-		assert_gt(heights[hex], lowest_shore - level * 2.0, "and not far below its shore")
+	assert_gt(lowest_shore, SUB_STEP * TileHeights.SUB_STEPS, "the shore lies high")
+	var highest_lake: float = maxf(heights[lake[0]], heights[lake[1]])
+	var lowest_lake: float = minf(heights[lake[0]], heights[lake[1]])
+	assert_lte(highest_lake, lowest_shore - SUB_STEP + 0.0001, "a full step below the lowest tile on its shore")
+	assert_gte(lowest_lake, lowest_shore - SUB_STEP - SEA_STEP * 2 - 0.0001, "and all of it close below that")
+	assert_gt(lowest_lake, 0.0, "far above sea level")
 	assert_ne(heights[lake[0]], heights[lake[1]], "its tiles still stand apart")
 	assert_lt(heights[Vector2i(map.radius, 0)], 0.0, "the sea at the edge stays down")
 
