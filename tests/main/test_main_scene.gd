@@ -587,6 +587,38 @@ func test_tapping_water_in_the_own_territory_offers_and_builds_a_fishery() -> vo
 	assert_eq((main.get_node("%Buildings") as BuildingsView).shown(&"fishery"), [water] as Array[Vector2i], "and drawn on the water")
 
 
+func test_the_debug_switch_draws_the_tiles_with_or_without_gaps() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var world: WorldMapView = main.get_node("%WorldMap")
+	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.GAPS_TEXT)
+	var saved: Dictionary = session.state.to_dict()
+	var hex_width: float = world.layout.hex_width()
+	assert_almost_eq(_widest_tile(world), hex_width, 0.001, "no gaps to begin with: tiles fill their hex")
+	var dimmed: int = _dimmed_instances(main)
+	assert_gt(dimmed, 0)
+
+	toggle.button_pressed = true
+	assert_lt(_widest_tile(world), hex_width - 0.02, "a thin gap around every tile")
+	assert_eq(_dimmed_instances(main), dimmed, "the rebuilt map is darkened out of sight as before")
+	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
+
+	toggle.button_pressed = false
+	assert_almost_eq(_widest_tile(world), hex_width, 0.001)
+
+
+## Width of the widest tile mesh the world map draws.
+func _widest_tile(world: WorldMapView) -> float:
+	var widest: float = 0.0
+	for child: Node in world.get_children():
+		var layer: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if layer != null and String(layer.name).begins_with(String(WorldMapView.LAYER_TILES)):
+			widest = maxf(widest, layer.multimesh.mesh.get_aabb().size.x)
+	return widest
+
+
 func test_the_debug_sliders_tilt_and_turn_the_map_view_only() -> void:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(main)

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/main/main.gd" id="1_main"]
-[ext_resource type="Resource" path="res://assets/visual_sets/terrain_procedural.tres" id="2_visuals"]
+[ext_resource type="Resource" path="res://assets/visual_sets/terrain_kenney.tres" id="2_visuals"]
 [ext_resource type="Resource" path="res://data/map_sizes/medium.tres" id="3_size"]
 [ext_resource type="Script" path="res://src/view/world/world_map_view.gd" id="4_world"]
 [ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
@@ -45,8 +45,14 @@ battle_scene = ExtResource("15_battle_screen")
 environment = SubResource("Environment_world")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+transform = Transform3D(-0.693, 0.520, -0.500, 0.000, 0.694, 0.720, 0.721, 0.499, -0.480, 0, 10, 0)
 light_energy = 0.9
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 0.6
+shadow_opacity = 0.85
+directional_shadow_mode = 0
+directional_shadow_max_distance = 220.0
 
 [node name="WorldMap" type="Node3D" parent="."]
 unique_name_in_owner = true

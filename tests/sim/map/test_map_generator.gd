@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "4367b0a85b993b877ff41695f110baf7a0520a7b3d0ac9420e7e69b3814c3e6b"
+const PINNED_HASH: String = "25412d3de6f69de12cce5a1e7b7ca2fcf4ffbe5a06b2ffd663bb8fe45e526cdb"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -127,15 +127,76 @@ func test_climate_zones_follow_latitude() -> void:
 		for hex: Vector2i in map.all_hexes():
 			var id: StringName = map.get_climate(hex).id
 			var lat: int = _latitude(map, hex)
+			# The edge of the cold zones lies up to cold_shift_percent to either side.
 			if id == _settings.ice_id:
-				assert_true(lat >= _settings.ice_latitude_percent, "%s: ice at %s" % [_label(m), hex])
+				assert_true(lat >= _settings.ice_latitude_percent - _settings.cold_shift_percent, "%s: ice at %s" % [_label(m), hex])
 			elif id == _settings.tundra_id:
-				assert_true(lat >= _settings.tundra_latitude_percent, "%s: tundra at %s" % [_label(m), hex])
+				assert_true(lat >= _settings.tundra_latitude_percent - _settings.cold_shift_percent, "%s: tundra at %s" % [_label(m), hex])
+			elif lat >= _settings.tundra_latitude_percent + _settings.cold_shift_percent and _is_land(map, hex):
+				fail_test("%s: %s at %s, deep in the cold" % [_label(m), id, hex])
 			elif id == _settings.desert_id:
 				assert_between(
 					lat, _settings.desert_latitude_min_percent, _settings.desert_latitude_max_percent,
 					"%s: desert at %s" % [_label(m), hex]
 				)
+
+
+## Lowest latitude at which a map has tundra or ice in the north (index 0) and south (1);
+## 1000 where it has none.
+func _cold_reach(map: HexMap) -> Array[int]:
+	var reach: Array[int] = [1000, 1000]
+	for hex: Vector2i in map.all_hexes():
+		var id: StringName = map.get_climate(hex).id
+		if id == _settings.tundra_id or id == _settings.ice_id:
+			var half: int = 0 if hex.y < 0 else 1
+			reach[half] = mini(reach[half], _latitude(map, hex))
+	return reach
+
+
+func test_the_cold_zones_reach_differently_far_from_map_to_map() -> void:
+	var reaches: Dictionary[int, bool] = {}
+	var uneven: int = 0
+	var with_ice: int = 0
+	for seed_value: int in range(1, 13):
+		var map: HexMap = _generate(seed_value, 21)
+		var reach: Array[int] = _cold_reach(map)
+		for half: int in 2:
+			reaches[reach[half]] = true
+		if reach[0] != reach[1]:
+			uneven += 1
+		for hex: Vector2i in map.all_hexes():
+			if map.get_climate(hex).id == _settings.ice_id:
+				with_ice += 1
+				break
+	assert_gt(reaches.size(), 3, "the cold starts at different latitudes on different maps")
+	assert_gt(uneven, 6, "and mostly not at the same one in north and south")
+	assert_gt(with_ice, 2, "some maps have ice")
+
+
+func test_the_edge_of_the_cold_is_not_a_straight_line() -> void:
+	# Along one map the cold begins at different latitudes from west to east.
+	var map: HexMap = _generate(3, 29)
+	var first_cold_row: Dictionary[int, int] = {}
+	for hex: Vector2i in map.all_hexes():
+		var id: StringName = map.get_climate(hex).id
+		if hex.y < 0 and (id == _settings.tundra_id or id == _settings.ice_id):
+			var column: int = 2 * hex.x + hex.y
+			first_cold_row[column] = maxi(first_cold_row.get(column, -1000), hex.y)
+	var rows: Dictionary[int, bool] = {}
+	for column: int in first_cold_row:
+		rows[first_cold_row[column]] = true
+	assert_gt(rows.size(), 3, "the edge moves up and down along the map")
+
+
+func test_without_a_shift_the_cold_zones_are_cut_off_straight() -> void:
+	var straight: MapGenSettings = _settings.duplicate()
+	straight.cold_shift_percent = 0
+	var map: HexMap = MapGenerator.generate(GameRng.new(3), 21, _catalog, straight)
+	for hex: Vector2i in map.all_hexes():
+		if not _is_land(map, hex):
+			continue
+		var cold: bool = map.get_climate(hex).id == _settings.tundra_id or map.get_climate(hex).id == _settings.ice_id
+		assert_eq(cold, _latitude(map, hex) >= _settings.tundra_latitude_percent, "at %s" % hex)
 
 
 func test_rivers_run_between_land_tiles_and_exist() -> void:

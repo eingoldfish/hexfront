@@ -11,8 +11,27 @@ extends Resource
 ## MultiMesh colours, so a whole layer is drawn in a single draw call.
 
 
-## The tile itself; its top face lies at y = 0.
-@abstract func tile_mesh() -> Mesh
+## Which mesh draws the ground of this tile. Tiles with the same key share one mesh and one
+## draw call. A set with a single tile shape for everything returns an empty key.
+@abstract func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName
+
+
+## The tile mesh for a key from tile_key(); its ground lies at y = 0.
+@abstract func tile_mesh(key: StringName) -> Mesh
+
+
+## Whether this tile mesh stands up from the ground (a hill or mountain modelled into the
+## tile). Such tiles are not drawn under the clouds; the cloud hides the gap.
+@abstract func tile_is_tall(key: StringName) -> bool
+
+
+## Whether tiles are drawn a little smaller than their hex, so a thin gap outlines the grid.
+## Takes effect for meshes handed out afterwards: draw the map again after changing it.
+@abstract func set_tile_gaps(shown: bool) -> void
+
+
+## How high each tile of `map` is drawn, in world units; empty for a flat map.
+@abstract func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]
 
 
 ## Tint for a tile of this climate.
@@ -31,7 +50,13 @@ extends Resource
 @abstract func relief_color(relief_id: StringName, climate_id: StringName) -> Color
 
 
-@abstract func forest_mesh() -> Mesh
+## Which forest mesh stands on a tile of this climate; empty for the usual one. A set can
+## give cold or dry climates trees of their own.
+@abstract func forest_key(climate_id: StringName) -> StringName
+
+
+## The trees of one forest tile, for a key from forest_key().
+@abstract func forest_mesh(key: StringName = &"") -> Mesh
 
 
 ## One river segment, lying along local X and as long as a tile edge.
