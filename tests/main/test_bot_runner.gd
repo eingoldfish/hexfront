@@ -51,11 +51,77 @@ func test_short_slices_give_the_same_match_as_one_long_slice() -> void:
 	var runner: BotRunner = BotRunner.new(sliced)
 	sliced.submit(EndTurnCommand.create(HUMAN))
 	var slices: int = 0
-	while runner.has_work() and slices < 1000:
-		assert_eq(runner.run_slice(_always), 1, "out of time: one order, then stop")
+	var orders: int = 0
+	while runner.has_work() and slices < 5000:
+		# Out of time: one piece of thinking, then stop. A piece leads to one order at most;
+		# an army with nothing to do leads to none.
+		var submitted: int = runner.run_slice(_always)
+		assert_lte(submitted, 1, "out of time: at most one order, then stop")
+		orders += submitted
 		slices += 1
-	assert_eq(slices, total)
+	assert_eq(orders, total, "the same orders, however the slices fall")
+	assert_gte(slices, total)
 	assert_eq(sliced.state.to_dict(), at_once.state.to_dict())
+
+
+## Found in the run of 100 bot matches: a bot with dozens of idle armies looked at all of
+## them in one go, which took seconds late in a match. It thinks army by army now, and the
+## caller can stop between any two.
+func test_a_bot_with_many_idle_armies_thinks_one_army_at_a_time() -> void:
+	# A fully known map without anything to attack, march to or explore, and twelve armies
+	# of the bot that are too big to join each other: none of them has an order.
+	var state: GameState = GameState.new()
+	state.rng = GameRng.new(1)
+	state.players = [PlayerState.create(1, "Bot", true), PlayerState.create(2, "Other", true)] as Array[PlayerState]
+	state.map = HexMap.create(8, TerrainCatalog.load_default())
+	for hex: Vector2i in state.map.all_hexes():
+		state.map.set_climate(hex, &"grassland")
+	FogOfWar.reveal_all(state, 1)
+	var full: Array[StringName] = []
+	for i: int in state.rules.army.max_units_per_army:
+		full.append(&"infantry")
+	var armies: int = 12
+	for i: int in armies:
+		state.add_army(1, HexMath.ring(HexMap.ORIGIN, 6)[i * 3], full)
+	var bot: StrategyBot = StrategyBot.new(1)
+	var empty_steps: int = 0
+	var command: Command = null
+	for step: int in armies + 5:
+		command = bot.next_step(state)
+		if command != null:
+			break
+		assert_true(bot.is_thinking(), "null on the own turn means: ask again")
+		empty_steps += 1
+	assert_true(command is EndTurnCommand, "nothing to do: the turn ends")
+	assert_eq(empty_steps, armies + 1, "one step for the spending and one for every army")
+	# Asked in one go, the same bot gives the same answer without the caller seeing the steps.
+	assert_true(StrategyBot.new(1).next_command(state) is EndTurnCommand)
+	# And it is not asked about another player's turn.
+	assert_null(StrategyBot.new(2).next_step(state))
+	assert_false(StrategyBot.new(2).is_thinking())
+
+
+func test_thinking_in_steps_plays_the_same_match_as_thinking_in_one_go() -> void:
+	var in_one_go: GameSession = _session()
+	var in_steps: GameSession = _session()
+	for session: GameSession in [in_one_go, in_steps]:
+		session.submit(EndTurnCommand.create(HUMAN))
+	var whole: Dictionary[int, StrategyBot] = {2: StrategyBot.new(2), 3: StrategyBot.new(3)}
+	var stepped: Dictionary[int, StrategyBot] = {2: StrategyBot.new(2), 3: StrategyBot.new(3)}
+	var guard: int = 0
+	while in_one_go.state.current_player().is_bot and guard < 2000:
+		guard += 1
+		var state: GameState = in_one_go.state
+		in_one_go.submit(AutoResolve.resolve(state) if state.pending_battle != null else whole[state.current_player().id].next_command(state))
+	guard = 0
+	while in_steps.state.current_player().is_bot and guard < 5000:
+		guard += 1
+		var state: GameState = in_steps.state
+		var command: Command = AutoResolve.resolve(state) if state.pending_battle != null else stepped[state.current_player().id].next_step(state)
+		if command != null:
+			in_steps.submit(command)
+	assert_eq(in_steps.state.to_dict(), in_one_go.state.to_dict())
+	assert_eq(in_steps.get_history().size(), in_one_go.get_history().size())
 
 
 func test_bots_that_never_finish_are_stopped() -> void:

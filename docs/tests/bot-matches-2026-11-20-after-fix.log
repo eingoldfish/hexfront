@@ -1,0 +1,24 @@
+MATCH 040 seed=5040 small players=2 classic normal rounds=44 orders=1216 winner=2 cities=16 armies=17 buildings=249 slowest_step=49ms (move_army in round 44) 8s OK
+MATCH 041 seed=5041 large players=7 dominance hard rounds=121 orders=12422 winner=-1 cities=71 armies=94 buildings=1854 slowest_step=584ms (train_unit in round 117) 642s OK
+MATCH 042 seed=5042 small players=3 classic easy rounds=55 orders=1727 winner=1 cities=16 armies=18 buildings=286 slowest_step=91ms (no order in round 17) 24s OK
+MATCH 043 seed=5043 medium players=4 dominance normal rounds=121 orders=5463 winner=-1 cities=35 armies=33 buildings=888 slowest_step=221ms (no order in round 111) 210s OK
+MATCH 044 seed=5044 small players=3 classic hard rounds=49 orders=1612 winner=2 cities=17 armies=20 buildings=330 slowest_step=124ms (no order in round 36) 16s OK
+MATCH 045 seed=5045 medium players=4 dominance easy rounds=121 orders=6788 winner=-1 cities=36 armies=47 buildings=924 slowest_step=551ms (move_army in round 96) 213s OK
+MATCH 046 seed=5046 small players=3 classic normal rounds=25 orders=636 winner=2 cities=16 armies=9 buildings=81 slowest_step=31ms (move_army in round 24) 3s OK
+MATCH 047 seed=5047 large players=8 dominance hard rounds=121 orders=12774 winner=-1 cities=69 armies=70 buildings=1794 slowest_step=361ms (move_army in round 83) 694s OK
+MATCH 048 seed=5048 small players=2 classic easy rounds=121 orders=1968 winner=-1 cities=17 armies=20 buildings=421 slowest_step=160ms (move_army in round 39) 73s OK
+MATCH 049 seed=5049 medium players=5 dominance normal rounds=119 orders=6648 winner=1 cities=37 armies=23 buildings=899 slowest_step=187ms (no order in round 42) 177s OK
+MATCH 050 seed=5050 small players=2 classic hard rounds=43 orders=1565 winner=2 cities=19 armies=19 buildings=298 slowest_step=148ms (move_army in round 41) 12s OK
+MATCH 051 seed=5051 medium players=5 dominance easy rounds=121 orders=6847 winner=-1 cities=35 armies=47 buildings=949 slowest_step=300ms (no order in round 47) 166s OK
+MATCH 052 seed=5052 small players=2 classic normal rounds=46 orders=1391 winner=2 cities=17 armies=17 buildings=344 slowest_step=85ms (no order in round 38) 16s OK
+MATCH 053 seed=5053 large players=5 dominance hard rounds=121 orders=12712 winner=-1 cities=72 armies=86 buildings=1786 slowest_step=506ms (no order in round 116) 663s OK
+MATCH 054 seed=5054 small players=3 classic easy rounds=121 orders=1843 winner=-1 cities=15 armies=24 buildings=456 slowest_step=94ms (no order in round 70) 47s OK
+MATCH 055 seed=5055 medium players=3 dominance normal rounds=92 orders=4754 winner=2 cities=36 armies=28 buildings=780 slowest_step=159ms (build_on_tile in round 44) 129s OK
+MATCH 056 seed=5056 small players=3 classic hard rounds=121 orders=2222 winner=-1 cities=14 armies=17 buildings=462 slowest_step=135ms (move_army in round 115) 39s OK
+MATCH 057 seed=5057 medium players=3 dominance easy rounds=121 orders=6714 winner=-1 cities=36 armies=39 buildings=863 slowest_step=223ms (move_army in round 59) 217s OK
+MATCH 058 seed=5058 small players=3 classic normal rounds=51 orders=1934 winner=3 cities=18 armies=19 buildings=346 slowest_step=133ms (move_army in round 37) 27s OK
+MATCH 059 seed=5059 large players=6 dominance hard rounds=121 orders=12420 winner=-1 cities=69 armies=73 buildings=1725 slowest_step=310ms (no order in round 96) 594s OK
+SUMMARY matches=5 problems=0 decided=2 average_rounds=101 slowest_order_msec=310 seconds=1010
+SUMMARY matches=5 problems=0 decided=2 average_rounds=101 slowest_order_msec=551 seconds=1163
+SUMMARY matches=5 problems=0 decided=2 average_rounds=90 slowest_order_msec=506 seconds=907
+SUMMARY matches=5 problems=0 decided=3 average_rounds=78 slowest_order_msec=584 seconds=903

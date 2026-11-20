@@ -9,7 +9,7 @@ Keine Maschinengewehre, Panzer, Autos oder Flugzeuge. Keine Story, offline gegen
 - Konzept: `docs/konzept.pdf` · Roadmap: `docs/roadmap.pdf` · Entscheidungen: `docs/adr/`
 - Alle Regeln der Spielmechanik in einem Dokument: `docs/spielmechanik.pdf` (Quelle `docs/spielmechanik.html`). Bei jeder Entscheidung zur Spielmechanik mit aktualisieren.
 - **Beide PDFs sind in Teilen überholt.** Was nicht mehr gilt, steht in `docs/konzept-aenderungen.md`. Bei Widerspruch gelten die ADRs.
-- **Aktuelle Phase: 3 – Spielkreislauf (alle neun Schritte umgesetzt und danach poliert, auf dem Handy abgenommen am 2026-11-19; für den Abschluss fehlen noch die 100 Bot-Partien der Roadmap). Phase 2 – Gefechts-Prototyp ist abgenommen (2026-11-17). Sicherungsstände: Branches `stand/start-phase-2` und `stand/start-phase-3`, erster verworfener Prototyp unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
+- **Aktuelle Phase: 3 – Spielkreislauf (alle neun Schritte umgesetzt und danach poliert, auf dem Handy abgenommen am 2026-11-19, 100 Bot-Partien bestanden am 2026-11-20; der Abschluss der Phase wartet auf Philipps Freigabe). Phase 2 – Gefechts-Prototyp ist abgenommen (2026-11-17). Sicherungsstände: Branches `stand/start-phase-2` und `stand/start-phase-3`, erster verworfener Prototyp unter dem Tag `phase-2-prototyp`.** (diese Zeile bei jedem Phasenwechsel aktualisieren)
 - Plattformen in dieser Reihenfolge: **Android → iOS → Desktop (Windows/macOS/Linux)**
 
 Reihenfolge der Arbeit: zuerst Oberfläche, Gefechts-Prototyp und funktionierende Spiellogik.
