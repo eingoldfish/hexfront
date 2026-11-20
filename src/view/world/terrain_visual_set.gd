@@ -115,8 +115,9 @@ class DecorLayer:
 @abstract func forest_mesh(key: StringName = &"") -> Mesh
 
 
-## One river segment, lying along local X and as long as a tile edge.
-@abstract func river_mesh() -> Mesh
+## One river segment, lying along local X and as long as a tile edge. Where rivers lie
+## beside their edge (river_lies_on_lower_tile), an end can flare like a coast piece's.
+@abstract func river_mesh(left_flares: bool = false, right_flares: bool = false) -> Mesh
 
 
 ## Whether a river lies beside its edge, all of it on the lower of the two tiles (the mesh

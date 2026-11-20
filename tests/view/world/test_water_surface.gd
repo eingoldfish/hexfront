@@ -206,19 +206,70 @@ func test_the_map_view_tells_river_pieces_which_way_they_flow() -> void:
 	var view: WorldMapView = WorldMapView.new()
 	add_child_autofree(view)
 	view.show_map(map, _visuals)
-	var data: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_RIVERS)
-	assert_gt(data.base_colors.size(), 0)
 	var towards_plus: int = 0
-	for color: Color in data.base_colors:
-		assert_true(is_equal_approx(color.a, 1.0) or is_equal_approx(color.a, 0.5), "alpha is the direction")
-		assert_eq(Color(color.r, color.g, color.b), Color.WHITE, "the colour itself stays free for the dimming")
-		if color.a > 0.75:
-			towards_plus += 1
-	assert_between(towards_plus, 1, data.base_colors.size() - 1, "pieces point both ways")
+	var total: int = 0
+	var layers: Array[WorldMapView.LayerData] = []
+	for variant: int in 4:
+		var data: WorldMapView.LayerData = view.layer_data(WorldMapView.river_layer_name(variant))
+		if data == null:
+			continue
+		layers.append(data)
+		for color: Color in data.base_colors:
+			total += 1
+			assert_true(is_equal_approx(color.a, 1.0) or is_equal_approx(color.a, 0.5), "alpha is the direction")
+			assert_eq(Color(color.r, color.g, color.b), Color.WHITE, "the colour itself stays free for the dimming")
+			if color.a > 0.75:
+				towards_plus += 1
+	assert_gt(total, 0)
+	assert_between(towards_plus, 1, total - 1, "pieces point both ways")
 	# Dimming leaves the direction alone.
 	view.apply_visibility({} as Dictionary[Vector2i, bool], 0.45)
-	for i: int in data.colors.size():
-		assert_eq(data.colors[i].a, data.base_colors[i].a)
+	for data: WorldMapView.LayerData in layers:
+		for i: int in data.colors.size():
+			assert_eq(data.colors[i].a, data.base_colors[i].a)
+
+
+## A river that turns from one tile onto the next does not stop short of the corner: the
+## two pieces touch along the edge between their tiles.
+func test_river_pieces_reach_the_corner_where_the_river_goes_on() -> void:
+	var map: HexMap = _generated()
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(map, _visuals)
+	var width: float = (_visuals.river_bank_width * 2.0 + _visuals.river_water_width) * _visuals.hex_size
+	var half: float = _visuals.hex_size * 0.5
+	var flared_ends: int = 0
+	var cut_ends: int = 0
+	var edges: int = 0
+	for variant: int in 4:
+		var data: WorldMapView.LayerData = view.layer_data(WorldMapView.river_layer_name(variant))
+		if data == null:
+			continue
+		for piece: Transform3D in data.transforms:
+			edges += 1
+			var own: Vector2i = view.layout.from_world(piece * Vector3(0, 0, 0.1))
+			var across: Vector2i = view.layout.from_world(piece * Vector3(0, 0, -0.1))
+			var direction: int = HexMath.direction_to(own, across)
+			for side: int in [-1, 1]:
+				var flares: bool = variant & (WorldMapView.COAST_RIGHT_FLARES if side > 0 else WorldMapView.COAST_LEFT_FLARES) != 0
+				# The tile beside the piece at this end.
+				var beside: Vector2i = view.layout.from_world(piece * Vector3(side * (half + 0.3), 0, 0.3))
+				assert_eq(HexMath.distance(beside, own), 1)
+				assert_ne(beside, across)
+				var goes_on_here: bool = map.contains(beside) and map.has_river(own, beside) and view.layout.height_of(own) <= view.layout.height_of(beside)
+				assert_eq(flares, not goes_on_here, "piece on %s towards %s, end at %s" % [own, across, beside])
+				if flares:
+					flared_ends += 1
+					# The far corner of a flared end lies on the edge to the tile beside it.
+					var corner: Vector3 = piece * Vector3(side * (half + width * LowPolyMeshes.MITRE), 0, width)
+					var to_own: float = Vector2(corner.x, corner.z).distance_to(Vector2(view.layout.to_world(own).x, view.layout.to_world(own).z))
+					var to_beside: float = Vector2(corner.x, corner.z).distance_to(Vector2(view.layout.to_world(beside).x, view.layout.to_world(beside).z))
+					assert_almost_eq(to_own, to_beside, 0.001, "it reaches the edge between %s and %s" % [own, beside])
+				else:
+					cut_ends += 1
+	assert_gt(edges, 0)
+	assert_gt(flared_ends, 0)
+	assert_gt(cut_ends, 0, "bends on one tile are still cut to fit")
 
 
 # --- The strip of sand along the coast ---

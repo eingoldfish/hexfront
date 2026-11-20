@@ -169,7 +169,7 @@ func river_lies_on_lower_tile() -> bool:
 	return false
 
 
-func river_mesh() -> Mesh:
+func river_mesh(_left_flares: bool = false, _right_flares: bool = false) -> Mesh:
 	return _cached(&"river", func() -> Mesh:
 		return LowPolyMeshes.strip(hex_size, river_width * hex_size, 0.01, river_color))
 

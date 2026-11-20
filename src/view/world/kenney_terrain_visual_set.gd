@@ -485,8 +485,8 @@ func coast_mesh(left_flares: bool, right_flares: bool) -> Mesh:
 
 ## Bank, water, bank, from the edge into the tile. With running water the water is a
 ## surface of its own with the river shader.
-func river_mesh() -> Mesh:
-	var key: StringName = &"river_band"
+func river_mesh(left_flares: bool = false, right_flares: bool = false) -> Mesh:
+	var key: StringName = StringName("river_band_%s_%s" % [left_flares, right_flares])
 	if not _cache.has(key):
 		var bank: float = river_bank_width * hex_size
 		var widths: PackedFloat32Array = PackedFloat32Array([bank, river_water_width * hex_size, bank])
@@ -496,8 +496,8 @@ func river_mesh() -> Mesh:
 		var colors: PackedColorArray = PackedColorArray([river_bank_color, water_color, river_bank_color])
 		var mesh: ArrayMesh
 		if running:
-			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([0, 2]))
-			LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([1]), mesh)
+			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([0, 2]), null, left_flares, right_flares)
+			LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array([1]), mesh, left_flares, right_flares)
 			var water: ShaderMaterial = ShaderMaterial.new()
 			water.shader = river_shader
 			water.set_shader_parameter(&"water_color", river_water_color)
@@ -505,7 +505,7 @@ func river_mesh() -> Mesh:
 			water.set_shader_parameter(&"speed", river_speed)
 			mesh.surface_set_material(1, water)
 		else:
-			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors)
+			mesh = LowPolyMeshes.mitred_band(hex_size, widths, heights, colors, PackedInt32Array(), null, left_flares, right_flares)
 		mesh.surface_set_material(0, material())
 		_cache[key] = mesh
 	return _cache[key]

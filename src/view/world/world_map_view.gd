@@ -231,25 +231,60 @@ static func forest_layer_name(key: StringName) -> StringName:
 
 ## One strip per river edge, lying on the shared edge of the two tiles.
 func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
-	var transforms: Array[Transform3D] = []
-	var colors: PackedColorArray = []
-	var hexes: Array[Vector2i] = []
+	# One layer per shape of piece: the usual one always, the others where a set draws
+	# rivers beside their edge and their ends differ.
+	var transforms: Dictionary[int, Array] = {0: [] as Array[Transform3D]}
+	var colors: Dictionary[int, PackedColorArray] = {0: PackedColorArray()}
+	var hexes: Dictionary[int, Array] = {0: [] as Array[Vector2i]}
+	var beside_edge: bool = visuals.river_lies_on_lower_tile()
 	var flows: Dictionary[Vector3i, int] = RiverFlow.directions(map)
 	for hex: Vector2i in map.all_hexes():
 		for direction: int in HexMap.OWNED_EDGE_DIRECTIONS:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
 			if not map.contains(other) or not map.has_river(hex, other):
 				continue
-			var piece: Transform3D = _river_transform(hex, other, visuals.river_lies_on_lower_tile())
-			transforms.append(piece)
+			var piece: Transform3D = _river_transform(hex, other, beside_edge)
+			var variant: int = _river_ends(map, hex, other, piece) if beside_edge else 0
+			if not transforms.has(variant):
+				transforms[variant] = [] as Array[Transform3D]
+				colors[variant] = PackedColorArray()
+				hexes[variant] = [] as Array[Vector2i]
+			transforms[variant].append(piece)
 			# The alpha says which way the water flows along the piece: 1 towards its +X,
 			# 0.5 towards its -X. Only a set with running water reads it.
 			var downstream: Vector2i = RiverFlow.corner(hex, direction, flows[Vector3i(hex.x, hex.y, direction)])
 			var corner_at: Vector3 = (_ground(hex) + _ground(other) + _ground(downstream - hex - other)) / 3.0
 			var towards_plus: bool = (corner_at - piece.origin).dot(piece.basis.x) > 0.0
-			colors.append(Color(1.0, 1.0, 1.0, 1.0 if towards_plus else 0.5))
-			hexes.append(hex)
-	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
+			colors[variant].append(Color(1.0, 1.0, 1.0, 1.0 if towards_plus else 0.5))
+			hexes[variant].append(hex)
+	for variant: int in transforms:
+		var mesh: Mesh = visuals.river_mesh(variant & COAST_LEFT_FLARES != 0, variant & COAST_RIGHT_FLARES != 0)
+		_add_layer(river_layer_name(variant), mesh, transforms[variant], colors[variant], hexes[variant])
+
+
+## The layer of the river pieces with these ends (the bits of a coast piece's variant).
+static func river_layer_name(variant: int) -> StringName:
+	return LAYER_RIVERS if variant == 0 else StringName("%s_%d" % [LAYER_RIVERS, variant])
+
+
+## Which ends of a river piece beside its edge flare. A piece lies on the lower of its two
+## tiles. Where the river goes on along that tile's next edge, on the same tile, the two
+## pieces meet cut short. Everywhere else the end flares up to the tile's next edge: the
+## river goes on beyond that edge or behind it, and the pieces then touch along it instead
+## of ending in a gap before the corner.
+func _river_ends(map: HexMap, hex: Vector2i, other: Vector2i, piece: Transform3D) -> int:
+	var own: Vector2i = hex if layout.height_of(hex) <= layout.height_of(other) else other
+	var across: Vector2i = other if own == hex else hex
+	var direction: int = HexMath.direction_to(own, across)
+	var variant: int = 0
+	for turn: int in [-1, 1]:
+		var beside: Vector2i = HexMath.neighbor(own, posmod(direction + turn, HexMath.DIRECTION_COUNT))
+		var goes_on_here: bool = map.contains(beside) and map.has_river(own, beside) and layout.height_of(own) <= layout.height_of(beside)
+		if goes_on_here:
+			continue
+		var towards: Vector3 = _ground(beside) - _ground(own)
+		variant |= COAST_RIGHT_FLARES if Vector3(towards.x, 0.0, towards.z).dot(piece.basis.x) > 0.0 else COAST_LEFT_FLARES
+	return variant
 
 
 ## A strip of beach on every water tile along each of its edges to land, at the foot of the

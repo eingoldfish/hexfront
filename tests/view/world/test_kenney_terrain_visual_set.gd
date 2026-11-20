@@ -315,10 +315,14 @@ func test_rivers_lie_on_the_lower_tile_at_the_foot_of_the_step() -> void:
 	var state: GameState = GameSession.start(SEED, [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)] as Array[PlayerState], RADIUS).state
 	var view: WorldMapView = _map_view()
 	view.show_map(state.map, _visuals)
-	var data: WorldMapView.LayerData = view.layer_data(WorldMapView.LAYER_RIVERS)
-	assert_gt(data.transforms.size(), 0, "the map has rivers")
+	var pieces: Array[Transform3D] = []
+	for variant: int in 4:
+		var data: WorldMapView.LayerData = view.layer_data(WorldMapView.river_layer_name(variant))
+		if data != null:
+			pieces.append_array(data.transforms)
+	assert_gt(pieces.size(), 0, "the map has rivers")
 	var half_width: float = view.layout.hex_width() * 0.5
-	for piece: Transform3D in data.transforms:
+	for piece: Transform3D in pieces:
 		# The middle of the band, a little into the tile it lies on.
 		var inside: Vector3 = piece * Vector3(0, 0, 0.1)
 		var own: Vector2i = view.layout.from_world(inside)
