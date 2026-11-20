@@ -381,7 +381,8 @@ func _refresh_bars() -> void:
 ## Redraws clouds, dimming, cities and enemy visibility from the human player's point of view.
 func _refresh_fog() -> void:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
-	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
+	# The debug view of the whole map shows every tile in full light, as if all were in sight.
+	_world.apply_visibility(visible, 0.0 if _map_revealed else terrain_visuals.out_of_sight_dimming())
 	_world.apply_exploration(session.state, human_player_id, _map_revealed)
 	_fog.show_for(session.state, human_player_id)
 	_fog.visible = not _map_revealed
