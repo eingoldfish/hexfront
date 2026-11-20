@@ -13,7 +13,7 @@ func before_all() -> void:
 
 func _all_meshes() -> Dictionary[String, Mesh]:
 	var meshes: Dictionary[String, Mesh] = {
-		"tile": _visuals.tile_mesh(&""),
+		"tile": _visuals.tile_mesh(),
 		"forest": _visuals.forest_mesh(),
 		"river": _visuals.river_mesh(),
 		"base": _visuals.base_mesh(10.0),
@@ -39,7 +39,7 @@ func test_every_raised_relief_has_a_decoration() -> void:
 
 
 func test_meshes_are_cached() -> void:
-	assert_same(_visuals.tile_mesh(&""), _visuals.tile_mesh(&""))
+	assert_same(_visuals.tile_mesh(), _visuals.tile_mesh())
 	assert_same(_visuals.relief_mesh(&"mountains"), _visuals.relief_mesh(&"mountains"))
 
 
@@ -75,7 +75,7 @@ func test_every_triangle_faces_outward_and_is_wound_for_godot() -> void:
 
 
 func test_tile_top_faces_up() -> void:
-	var arrays: Array = _visuals.tile_mesh(&"").surface_get_arrays(0)
+	var arrays: Array = _visuals.tile_mesh().surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var top_faces: int = 0

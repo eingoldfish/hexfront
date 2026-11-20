@@ -10,9 +10,6 @@ const SQRT3: float = 1.7320508075688772
 
 ## Distance from a hex centre to one of its corners, in world units.
 var size: float = 1.0
-## How high each tile is drawn (TileHeights); tiles without an entry lie at 0. Everything
-## placed with to_world() stands on its tile's height.
-var heights: Dictionary[Vector2i, float] = {}
 
 
 func _init(hex_size: float = 1.0) -> void:
@@ -20,27 +17,13 @@ func _init(hex_size: float = 1.0) -> void:
 
 
 func to_world(hex: Vector2i) -> Vector3:
-	return Vector3(size * SQRT3 * (hex.x + hex.y * 0.5), heights.get(hex, 0.0), size * 1.5 * hex.y)
+	return Vector3(size * SQRT3 * (hex.x + hex.y * 0.5), 0.0, size * 1.5 * hex.y)
 
 
 func from_world(point: Vector3) -> Vector2i:
 	var q: float = (SQRT3 / 3.0 * point.x - point.z / 3.0) / size
 	var r: float = (2.0 / 3.0 * point.z) / size
 	return cube_round(q, r)
-
-
-func height_of(hex: Vector2i) -> float:
-	return heights.get(hex, 0.0)
-
-
-## Lowest and highest tile height; both 0 on a flat map.
-func height_range() -> Vector2:
-	var lowest: float = 0.0
-	var highest: float = 0.0
-	for hex: Vector2i in heights:
-		lowest = minf(lowest, heights[hex])
-		highest = maxf(highest, heights[hex])
-	return Vector2(lowest, highest)
 
 
 ## Width of one hex from flat side to flat side.

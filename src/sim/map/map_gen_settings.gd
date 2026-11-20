@@ -52,12 +52,7 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## sides, three tiles wide. The others are two tiles of mountains wide. The first chain of
 ## a map is always high, so every map has high mountains.
 @export var chain_high_percent: int = 0
-## Whether the land around a chain rises in steps, so hills ring the mountains. Without
-## it only the slopes of a high ridge are raised (to mountains) and a chain is bare rock.
-@export var mountain_foothills: bool = true
-## Elevation level of a pass: 1 for a pass of hills, 0 for a gap of flat land.
-@export_range(0, 1) var mountain_pass_level: int = 1
-## A pass crosses a chain every so many tiles, between these two numbers.
+## A pass of hills crosses a chain every so many tiles, between these two numbers.
 @export var mountain_pass_spacing_min: int = 0
 @export var mountain_pass_spacing_max: int = 0
 ## Chance for a plate boundary to become hill country.
@@ -85,12 +80,6 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## Latitude is |r| / radius in percent: 0 at the equator, 100 at the poles.
 @export var ice_latitude_percent: int = 0
 @export var tundra_latitude_percent: int = 0
-## The cold zones are not cut off along a straight line: along the map their edge lies up
-## to this many latitude percent nearer to the equator or to the pole: half of it for the
-## whole north or south of a map, half of it changing along the map. 0 keeps the straight line.
-@export var cold_shift_percent: int = 0
-## Tiles from one point where that shift is drawn to the next; in between it changes evenly.
-@export var cold_shift_span: int = 1
 @export var desert_latitude_min_percent: int = 0
 @export var desert_latitude_max_percent: int = 0
 @export var desert_min_coast_distance: int = 0

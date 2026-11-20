@@ -11,27 +11,8 @@ extends Resource
 ## MultiMesh colours, so a whole layer is drawn in a single draw call.
 
 
-## Which mesh draws the ground of this tile. Tiles with the same key share one mesh and one
-## draw call. A set with a single tile shape for everything returns an empty key.
-@abstract func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName
-
-
-## The tile mesh for a key from tile_key(); its ground lies at y = 0.
-@abstract func tile_mesh(key: StringName) -> Mesh
-
-
-## Whether this tile mesh stands up from the ground (a hill or mountain modelled into the
-## tile). Such tiles are not drawn under the clouds; the cloud hides the gap.
-@abstract func tile_is_tall(key: StringName) -> bool
-
-
-## Whether tiles are drawn a little smaller than their hex, so a thin gap outlines the grid.
-## Takes effect for meshes handed out afterwards: draw the map again after changing it.
-@abstract func set_tile_gaps(shown: bool) -> void
-
-
-## How high each tile of `map` is drawn, in world units; empty for a flat map.
-@abstract func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]
+## The tile itself; its top face lies at y = 0.
+@abstract func tile_mesh() -> Mesh
 
 
 ## Tint for a tile of this climate.
@@ -50,32 +31,11 @@ extends Resource
 @abstract func relief_color(relief_id: StringName, climate_id: StringName) -> Color
 
 
-## Which forest mesh stands on a tile of this climate; empty for the usual one. A set can
-## give cold or dry climates trees of their own.
-@abstract func forest_key(climate_id: StringName) -> StringName
-
-
-## How many trees stand on a forest tile; 0 if the set has no single trees to count.
-@abstract func forest_tree_count() -> int
-
-
-## Debug aid: draws forests with another number of trees and with trees of another size
-## (in percent of the set's own). Takes effect for meshes handed out afterwards: draw the
-## forests again after changing it. The set's own count and 100 percent undo it.
-@abstract func set_forest_look(tree_count: int, size_percent: int) -> void
-
-
-## The trees of one forest tile, for a key from forest_key().
-@abstract func forest_mesh(key: StringName = &"") -> Mesh
+@abstract func forest_mesh() -> Mesh
 
 
 ## One river segment, lying along local X and as long as a tile edge.
 @abstract func river_mesh() -> Mesh
-
-
-## Whether a river lies beside its edge, all of it on the lower of the two tiles (the mesh
-## then reaches from the edge, z = 0, into the tile towards +z), instead of on the edge.
-@abstract func river_lies_on_lower_tile() -> bool
 
 
 ## The shared material for every mesh of this set.

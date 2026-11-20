@@ -20,8 +20,6 @@ var _plate: PackedInt32Array = []
 var _land: PackedByteArray = []
 var _level: PackedInt32Array = []
 var _coast_distance: PackedInt32Array = []
-## Shift of the cold zones at points along the map, for the north [0] and the south [1].
-var _cold_shifts: Array = [[], []]
 ## Relief ids by elevation level, from the catalog.
 var _relief_by_level: Dictionary[int, StringName] = {}
 
@@ -175,11 +173,10 @@ const CHAIN_ATTEMPTS: int = 40
 ## Mountains stand only in a few mountain chains. A chain is a line drawn across the land:
 ## it may be long and stays narrow. A high chain is a one-tile ridge of high mountains whose
 ## slopes make it three tiles of mountains wide; the other chains are two tiles of mountains
-## side by side. Every few tiles a pass crosses the chain: hills or a gap of flat land.
-## Chains keep apart from each other. Hill country rises along some plate boundaries and
-## in scattered spots. Afterwards the slopes are raised: with foothills every land tile to
-## at most one step below its highest neighbour, so a ridge falls off in steps down to
-## flat land; without them only the mountains beside a high ridge.
+## side by side. Every few tiles a pass of hills crosses the chain. Chains keep apart from
+## each other. Hill country rises along some plate boundaries and in scattered spots.
+## Afterwards every land tile is raised to at most one step below its highest neighbour, so
+## a ridge falls off in steps down to flat land.
 func _build_mountains() -> void:
 	for i: int in _map.tile_count():
 		if _land[i] == 1:
@@ -289,7 +286,7 @@ func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
 
 ## Raises the tiles of a chain and returns every tile it stands on. A high chain is its
 ## line as a ridge of high mountains; the slopes around it are mountains. A plain chain is
-## its line and the tiles on one side of it as mountains. At a pass the chain is lower.
+## its line and the tiles on one side of it as mountains. At a pass the chain is hills.
 func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
 	# The second row of a plain chain runs beside the line, two directions off the way the
@@ -305,9 +302,9 @@ func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[V
 			until_pass = _rng.range_int(_settings.mountain_pass_spacing_min, _settings.mountain_pass_spacing_max)
 		else:
 			until_pass -= 1
-		var level: int = _settings.mountain_pass_level if is_pass else 3 if is_high else 2
+		var level: int = 1 if is_pass else 3 if is_high else 2
 		# Next to a pass a high ridge is only mountains, or its slope would close the pass.
-		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] < 2)
+		var beside_pass: bool = until_pass == 0 or (k > 0 and _level[_map.index_of(path[k - 1])] == 1)
 		# The first tile that can be a ridge is one, so a high chain is never without it.
 		# A long unbroken ridge would make the chain three wide all along: after a few ridge
 		# tiles in a row comes a saddle of mountains, where the chain is one tile wide.
@@ -338,10 +335,10 @@ func _raise_chain(path: Array[Vector2i], heading: int, is_high: bool) -> Array[V
 	return tiles
 
 
-## Sets a chain tile's level. A pass lowers what was there; mountains never lower it.
+## Sets a chain tile's level. A pass lowers hill country too; mountains never lower it.
 func _raise_to(hex: Vector2i, level: int) -> void:
 	var index: int = _map.index_of(hex)
-	_level[index] = level if level < 2 else maxi(_level[index], level)
+	_level[index] = level if level == 1 else maxi(_level[index], level)
 
 
 func _spread_slopes() -> void:
@@ -352,10 +349,8 @@ func _spread_slopes() -> void:
 			if _land[i] == 0:
 				continue
 			for n: int in _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] == 1):
-				# Without foothills only mountains are raised: the slopes of a high ridge.
-				var raised: int = _level[n] - 1
-				if raised > _level[i] and (_settings.mountain_foothills or raised >= 2):
-					_level[i] = raised
+				if _level[n] - 1 > _level[i]:
+					_level[i] = _level[n] - 1
 					changed = true
 
 
@@ -398,7 +393,6 @@ func _write_relief() -> void:
 
 
 func _write_climate() -> void:
-	_draw_cold_shifts()
 	for i: int in _map.tile_count():
 		var hex: Vector2i = _map.hex_at(i)
 		if _land[i] == 0:
@@ -412,10 +406,9 @@ func _write_climate() -> void:
 func _land_climate(index: int, hex: Vector2i) -> StringName:
 	@warning_ignore("integer_division")
 	var latitude: int = absi(hex.y) * 100 / maxi(1, _map.radius)
-	var cold_latitude: int = latitude + _cold_shift(hex)
-	if cold_latitude >= _settings.ice_latitude_percent:
+	if latitude >= _settings.ice_latitude_percent:
 		return _settings.ice_id
-	if cold_latitude >= _settings.tundra_latitude_percent:
+	if latitude >= _settings.tundra_latitude_percent:
 		return _settings.tundra_id
 	var in_desert_belt: bool = (
 		latitude >= _settings.desert_latitude_min_percent
@@ -428,47 +421,6 @@ func _land_climate(index: int, hex: Vector2i) -> StringName:
 	if _rng.chance(_settings.climate_noise_percent, 100):
 		wet = not wet
 	return _settings.grassland_id if wet else _settings.plains_id
-
-
-## Draws how far the cold reaches at points along the map, once for the north and once for
-## the south. From its own stream of numbers, so the rest of the map does not depend on it.
-func _draw_cold_shifts() -> void:
-	_cold_shifts = [[], []]
-	if _settings.cold_shift_percent <= 0:
-		return
-	var rng: GameRng = _rng.derive("cold zones")
-	@warning_ignore("integer_division")
-	var points: int = (4 * _map.radius) / _cold_span() + 2
-	# Half of the shift is one draw for the whole north or south, so maps differ in how
-	# much cold they have at all; the other half moves the edge up and down along the map.
-	@warning_ignore("integer_division")
-	var half_shift: int = _settings.cold_shift_percent / 2
-	for half: int in 2:
-		var whole: int = rng.range_int(-half_shift, half_shift)
-		for point: int in points:
-			_cold_shifts[half].append(whole + rng.range_int(-half_shift, half_shift))
-
-
-## Width of the stretch between two drawn points, in half tiles from west to east.
-func _cold_span() -> int:
-	return 2 * maxi(1, _settings.cold_shift_span)
-
-
-## By how many latitude percent the cold reaches further towards the equator at `hex`
-## (negative: less far). Changes evenly between the drawn points; whole numbers only.
-func _cold_shift(hex: Vector2i) -> int:
-	var shifts: Array = _cold_shifts[0 if hex.y < 0 else 1]
-	if shifts.is_empty():
-		return 0
-	# Position from west to east in half tiles, starting at 0 at the western corner.
-	var x: int = 2 * hex.x + hex.y + 2 * _map.radius
-	@warning_ignore("integer_division")
-	var point: int = x / _cold_span()
-	var into: int = x % _cold_span()
-	var from: int = shifts[point]
-	var to: int = shifts[point + 1]
-	@warning_ignore("integer_division")
-	return from + (to - from) * into / _cold_span()
 
 
 func _write_forest() -> void:

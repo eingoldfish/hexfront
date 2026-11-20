@@ -49,37 +49,12 @@ extends TerrainVisualSet
 const ROAD_LIFT: float = 0.012
 
 var _cache: Dictionary[StringName, Mesh] = {}
-var _gaps_shown: bool = true
 var _material: StandardMaterial3D
 
 
-func set_tile_gaps(shown: bool) -> void:
-	if shown == _gaps_shown:
-		return
-	_gaps_shown = shown
-	_cache.erase(&"tile")
-
-
-## Width of a tile as a share of its hex: all of it, or a little less to leave a gap.
-func tile_fill() -> float:
-	return tile_scale if _gaps_shown else 1.0
-
-
-func tile_heights(_map: HexMap) -> Dictionary[Vector2i, float]:
-	return {}
-
-
-func tile_key(_climate: TerrainClimate, _relief: TerrainRelief, _hex: Vector2i) -> StringName:
-	return &""
-
-
-func tile_is_tall(_key: StringName) -> bool:
-	return false
-
-
-func tile_mesh(_key: StringName) -> Mesh:
+func tile_mesh() -> Mesh:
 	return _cached(&"tile", func() -> Mesh:
-		return LowPolyMeshes.hex_prism(hex_size * tile_fill(), tile_thickness, Color.WHITE))
+		return LowPolyMeshes.hex_prism(hex_size * tile_scale, tile_thickness, Color.WHITE))
 
 
 func tile_color(climate_id: StringName) -> Color:
@@ -107,19 +82,7 @@ func relief_color(relief_id: StringName, climate_id: StringName) -> Color:
 	return Color.WHITE
 
 
-func forest_tree_count() -> int:
-	return 0
-
-
-func set_forest_look(_tree_count: int, _size_percent: int) -> void:
-	pass
-
-
-func forest_key(_climate_id: StringName) -> StringName:
-	return &""
-
-
-func forest_mesh(_key: StringName = &"") -> Mesh:
+func forest_mesh() -> Mesh:
 	return _cached(&"forest", func() -> Mesh:
 		var s: float = hex_size
 		var offsets: Array[Vector3] = [
@@ -127,10 +90,6 @@ func forest_mesh(_key: StringName = &"") -> Mesh:
 			Vector3(0.05 * s, 0, 0.3 * s), Vector3(-0.35 * s, 0, 0.35 * s),
 		]
 		return LowPolyMeshes.tree_group(offsets, s, crown_color, trunk_color))
-
-
-func river_lies_on_lower_tile() -> bool:
-	return false
 
 
 func river_mesh() -> Mesh:
@@ -179,7 +138,7 @@ func base_mesh(world_radius: float) -> Mesh:
 
 func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh:
 	# Nobody sees out there, so it wears the shade of water that is out of sight.
-	var color: Color = climate_colors.get(climate_id, Color.MAGENTA) * Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	var color: Color = tile_color(climate_id) * Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
 	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, color)
 	mesh.surface_set_material(0, material())
 	return mesh

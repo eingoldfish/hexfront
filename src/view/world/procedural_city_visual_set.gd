@@ -15,16 +15,9 @@ extends CityVisualSet
 @export var field_color: Color = Color(0.93, 0.8, 0.3)
 @export var building_roof_colors: Dictionary[StringName, Color] = {}
 @export var hut_roof_color: Color = Color(0.5, 0.42, 0.35)
-## Borders are a low wall of upright stripes in the owner's colour, alternating bright and
-## dark. Height and thickness are relative to the hex size.
-@export var border_height: float = 0.14
-@export var border_width: float = 0.06
-@export var border_inset_share: float = 0.07
-@export var border_alpha: float = 1.0
-## Stripes along one tile edge; even, so bright and dark keep alternating around a corner.
-@export var border_dashes: int = 6
-## Brightness of the dark stripes relative to the bright ones.
-@export_range(0.0, 1.0) var border_dark_share: float = 0.5
+@export var border_width: float = 0.07
+@export var border_inset_share: float = 0.09
+@export var border_alpha: float = 0.9
 
 const HOUSE_COUNT: int = 5
 ## Houses stand this far from the tile centre, relative to the hex size.
@@ -109,13 +102,8 @@ func border_mesh() -> Mesh:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.vertex_color_use_as_albedo = true
 		material.vertex_color_is_srgb = true
-		# Seen from inside and outside the territory alike.
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# A hex edge is as long as the hex size. The instance colour tints both kinds of stripe.
-		var dark: Color = Color(border_dark_share, border_dark_share, border_dark_share, 1.0)
-		var mesh: ArrayMesh = LowPolyMeshes.striped_wall(
-			hex_size, border_height * hex_size, border_width * hex_size, border_dashes, Color.WHITE, dark
-		)
+		# A hex edge is as long as the hex size; a little overlap closes the corners.
+		var mesh: ArrayMesh = LowPolyMeshes.strip(hex_size * 1.02, border_width * hex_size, BORDER_LIFT, Color.WHITE)
 		mesh.surface_set_material(0, material)
 		_border_mesh = mesh
 	return _border_mesh

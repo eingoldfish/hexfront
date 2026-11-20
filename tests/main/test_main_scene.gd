@@ -40,11 +40,9 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	var saved: Dictionary = session.state.to_dict()
 	assert_true(fog.visible)
 	assert_false(armies.figure(bot_army.id).visible, "starts are far apart")
-	assert_gt(_dimmed_instances(main), 0, "tiles out of sight are darkened")
 
 	button.button_pressed = true
 	assert_false(fog.visible, "clouds gone")
-	assert_eq(_dimmed_instances(main), 0, "every tile in full light, as if in sight")
 	assert_true(armies.figure(bot_army.id).visible, "bot armies shown")
 	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
 	assert_false(FogOfWar.is_explored(session.state, human_id, bot_army.hex), "nothing got explored")
@@ -56,21 +54,6 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	button.button_pressed = false
 	assert_true(fog.visible)
 	assert_false(armies.figure(bot_army.id).visible)
-	assert_gt(_dimmed_instances(main), 0, "darkened again")
-
-
-## How many instances of the world map (tiles and what stands on them) are drawn darkened.
-func _dimmed_instances(main: Node) -> int:
-	var world: WorldMapView = main.get_node("%WorldMap")
-	var dimmed: int = 0
-	for child: Node in world.get_children():
-		var data: WorldMapView.LayerData = world.layer_data(child.name)
-		if data == null:
-			continue
-		for i: int in data.colors.size():
-			if data.colors[i] != data.base_colors[i]:
-				dimmed += 1
-	return dimmed
 
 
 ## A map on which the bots of these tests are known to walk. The main scene on its own takes
@@ -585,70 +568,6 @@ func test_tapping_water_in_the_own_territory_offers_and_builds_a_fishery() -> vo
 	panel.press_offer(0)
 	assert_eq(session.state.buildings.get(water, &""), &"fishery")
 	assert_eq((main.get_node("%Buildings") as BuildingsView).shown(&"fishery"), [water] as Array[Vector2i], "and drawn on the water")
-
-
-func test_the_debug_switch_draws_the_tiles_with_or_without_gaps() -> void:
-	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
-	add_child_autofree(main)
-	await wait_process_frames(2)
-	var session: GameSession = main.get("session")
-	var world: WorldMapView = main.get_node("%WorldMap")
-	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.GAPS_TEXT)
-	var saved: Dictionary = session.state.to_dict()
-	var hex_width: float = world.layout.hex_width()
-	assert_almost_eq(_widest_tile(world), hex_width, 0.001, "no gaps to begin with: tiles fill their hex")
-	var dimmed: int = _dimmed_instances(main)
-	assert_gt(dimmed, 0)
-
-	toggle.button_pressed = true
-	assert_lt(_widest_tile(world), hex_width - 0.02, "a thin gap around every tile")
-	assert_eq(_dimmed_instances(main), dimmed, "the rebuilt map is darkened out of sight as before")
-	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
-
-	toggle.button_pressed = false
-	assert_almost_eq(_widest_tile(world), hex_width, 0.001)
-
-
-## Width of the widest tile mesh the world map draws.
-func _widest_tile(world: WorldMapView) -> float:
-	var widest: float = 0.0
-	for child: Node in world.get_children():
-		var layer: MultiMeshInstance3D = child as MultiMeshInstance3D
-		if layer != null and String(layer.name).begins_with(String(WorldMapView.LAYER_TILES)):
-			widest = maxf(widest, layer.multimesh.mesh.get_aabb().size.x)
-	return widest
-
-
-func test_the_debug_sliders_change_the_forests_on_screen_only() -> void:
-	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
-	add_child_autofree(main)
-	await wait_process_frames(2)
-	var session: GameSession = main.get("session")
-	var world: WorldMapView = main.get_node("%WorldMap")
-	var panel: ForestDebugPanel = main.get_node("%ForestDebugPanel")
-	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.FOREST_TEXT)
-	var saved: Dictionary = session.state.to_dict()
-	var forest: MultiMeshInstance3D = world.layer(WorldMapView.LAYER_FOREST)
-	var own_height: float = forest.multimesh.mesh.get_aabb().end.y
-	var forests: int = world.layer_data(WorldMapView.LAYER_FOREST).hexes.size()
-	var hidden: int = world.hidden_count(WorldMapView.LAYER_FOREST)
-	assert_gt(forests, 0)
-	assert_false(panel.visible)
-	toggle.button_pressed = true
-	assert_true(panel.visible)
-	assert_gt(panel.count_slider().value, 1.0, "the slider starts at the number of trees drawn")
-
-	panel.size_slider().value = 200.0
-	forest = world.layer(WorldMapView.LAYER_FOREST)
-	assert_almost_eq(forest.multimesh.mesh.get_aabb().end.y, own_height * 2.0, 0.01, "trees twice as high")
-	assert_eq(world.layer_data(WorldMapView.LAYER_FOREST).hexes.size(), forests, "the same forests")
-	assert_eq(world.hidden_count(WorldMapView.LAYER_FOREST), hidden, "still hidden under the clouds")
-	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
-
-	panel.reset_forest()
-	assert_almost_eq(world.layer(WorldMapView.LAYER_FOREST).multimesh.mesh.get_aabb().end.y, own_height, 0.001)
-	toggle.button_pressed = false
-	assert_false(panel.visible)
 
 
 func test_the_debug_sliders_tilt_and_turn_the_map_view_only() -> void:
