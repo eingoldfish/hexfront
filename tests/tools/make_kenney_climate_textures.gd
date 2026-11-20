@@ -1,12 +1,14 @@
 extends SceneTree
 ## Writes one copy of the Kenney palette texture per climate (the cold climates are drawn
 ## with the kit's own snow palette, variation-a.png, instead of theirs), with the cells for grass, sand
-## and water repainted in the colours of the procedural terrain set, plus one for the forest.
+## and water repainted in the colours of the procedural terrain set, plus the palettes of
+## the forest trees.
 ## Run again after changing a climate colour:
 ##   godot --headless --path . -s tests/tools/make_kenney_climate_textures.gd
 ## then `godot --headless --import`. The PNGs can also be edited by hand.
 
 const DIR: String = "res://assets/kenney_hexagon_kit/Textures/"
+const FOREST_DIR: String = "res://assets/kenney_mini_forest_kit/Textures/"
 const PALETTE: String = "res://assets/visual_sets/terrain_procedural.tres"
 ## The palette is a grid of 8 x 4 cells; each cell is one colour with a soft gradient.
 const COLUMNS: int = 8
@@ -14,7 +16,8 @@ const ROWS: int = 4
 const CELL_GRASS: Vector2i = Vector2i(2, 3)
 const CELL_SAND: Vector2i = Vector2i(1, 2)
 const CELL_WATER: Vector2i = Vector2i(1, 3)
-const CELL_TRUNK: Vector2i = Vector2i(0, 2)
+## The leaves of the Mini Forest kit's trees.
+const CELL_LEAVES: Vector2i = Vector2i(1, 3)
 const CELL_TAIGA_PLANTS: Vector2i = Vector2i(0, 3)
 const TAIGA_COLOR: Color = Color(0.72, 0.6, 0.42)
 
@@ -43,10 +46,15 @@ func _init() -> void:
 	# terrain_kenney.tres), the same green as the forests.
 	_repaint(taiga, CELL_TAIGA_PLANTS, palette.crown_color)
 	_save(taiga, "taiga.png")
-	var forest: Image = _source()
-	_repaint(forest, CELL_GRASS, palette.crown_color)
-	_repaint(forest, CELL_TRUNK, palette.trunk_color)
-	_save(forest, "forest.png")
+	# The trees come from the Mini Forest kit, which has a palette of its own with other
+	# cells: leaves in the forests' green for the usual trees and white for those in the snow.
+	var forest: Image = Image.load_from_file(ProjectSettings.globalize_path(FOREST_DIR + "colormap.png"))
+	_repaint(forest, CELL_LEAVES, palette.crown_color)
+	forest.save_png(ProjectSettings.globalize_path(FOREST_DIR + "forest.png"))
+	var snow_forest: Image = Image.load_from_file(ProjectSettings.globalize_path(FOREST_DIR + "colormap.png"))
+	_repaint(snow_forest, CELL_LEAVES, palette.snow_color)
+	snow_forest.save_png(ProjectSettings.globalize_path(FOREST_DIR + "forest_snow.png"))
+	print("wrote forest.png and forest_snow.png")
 	quit()
 
 

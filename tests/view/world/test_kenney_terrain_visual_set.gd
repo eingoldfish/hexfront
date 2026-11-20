@@ -95,7 +95,7 @@ func test_the_cold_climates_wear_the_kits_own_palettes() -> void:
 		var ground: Texture2D = _texture_of(_climate(climate_id))
 		assert_string_ends_with(ground.resource_path, palettes[climate_id], "ground of %s" % climate_id)
 	var snow_trees: StandardMaterial3D = _visuals.forest_mesh(_visuals.forest_key(&"ice")).surface_get_material(0)
-	assert_same(snow_trees.albedo_texture, _texture_of(_climate(&"ice")), "trees in the snow are white like the ground")
+	assert_string_ends_with(snow_trees.albedo_texture.resource_path, "forest_snow.png", "trees in the snow are white")
 	assert_ne(_visuals.forest_mesh(&"ice"), _visuals.forest_mesh(), "another mesh, as the material differs")
 	for climate_id: StringName in [&"tundra", &"grassland"]:
 		assert_eq(_visuals.forest_key(climate_id), &"", "the usual green trees in %s" % climate_id)
@@ -129,6 +129,37 @@ func _vertices_per_cell(mesh: Mesh) -> Dictionary[Vector2i, int]:
 		var cell: Vector2i = Vector2i(int(uv.x * _visuals.palette_columns), int(uv.y * _visuals.palette_rows))
 		counts[cell] = counts.get(cell, 0) + 1
 	return counts
+
+
+## Forests are a mix of the two trees of the Mini Forest kit.
+func test_a_forest_mixes_low_and_high_trees() -> void:
+	assert_eq(_visuals.tree_models.size(), 2)
+	var per_model: Dictionary[int, int] = {}
+	var longest_run: int = 0
+	var run: int = 0
+	var last: int = -1
+	for spot: int in _visuals.tree_spots.size():
+		var model: int = _visuals.tree_model_at(spot)
+		per_model[model] = per_model.get(model, 0) + 1
+		run = run + 1 if model == last else 1
+		longest_run = maxi(longest_run, run)
+		last = model
+	assert_eq(per_model.size(), 2, "both kinds of tree stand in a forest")
+	for model: int in per_model:
+		assert_gte(per_model[model], _visuals.tree_spots.size() / 4, "a real mix, not one odd tree")
+	assert_lte(longest_run, 4)
+	# The mesh holds all of them: as many vertices as its trees have together.
+	var expected: int = 0
+	for spot: int in _visuals.tree_spots.size():
+		var scene: PackedScene = _visuals.tree_models[_visuals.tree_model_at(spot)]
+		var root: Node = scene.instantiate()
+		expected += ((root.get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		root.free()
+	var drawn: PackedVector3Array = _visuals.forest_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	assert_eq(drawn.size(), expected)
+	# The high tree is clearly higher than a tile is thick, but no tower.
+	var top: float = _visuals.forest_mesh().get_aabb().end.y
+	assert_between(top, 0.4 * _visuals.hex_size, 0.9 * _visuals.hex_size)
 
 
 func test_forests_in_the_snow_get_a_layer_of_their_own() -> void:
