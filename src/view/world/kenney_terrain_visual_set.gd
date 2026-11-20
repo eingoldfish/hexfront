@@ -57,6 +57,12 @@ func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> 
 	return key
 
 
+func set_tile_gaps(shown: bool) -> void:
+	if shown != _gaps_shown:
+		_tile_meshes.clear()
+	super.set_tile_gaps(shown)
+
+
 func tile_mesh(key: StringName) -> Mesh:
 	return _tile_meshes.get(key)
 
@@ -94,8 +100,8 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 		return LowPolyMeshes.hex_prism(hex_size, tile_thickness, Color.MAGENTA)
 	var source: Mesh = _mesh_of(scene)
 	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width
-	# A little smaller than the hex, like the procedural tiles: the thin gap outlines the grid.
-	var across: float = scale * tile_scale
+	# With gaps: a little smaller than the hex, like the procedural tiles.
+	var across: float = scale * tile_fill()
 	# Water tiles are thinner than land tiles: their surface is their top.
 	var ground: float = minf(source.get_aabb().end.y, model_ground_height)
 	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))

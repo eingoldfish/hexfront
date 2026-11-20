@@ -49,7 +49,20 @@ extends TerrainVisualSet
 const ROAD_LIFT: float = 0.012
 
 var _cache: Dictionary[StringName, Mesh] = {}
+var _gaps_shown: bool = true
 var _material: StandardMaterial3D
+
+
+func set_tile_gaps(shown: bool) -> void:
+	if shown == _gaps_shown:
+		return
+	_gaps_shown = shown
+	_cache.erase(&"tile")
+
+
+## Width of a tile as a share of its hex: all of it, or a little less to leave a gap.
+func tile_fill() -> float:
+	return tile_scale if _gaps_shown else 1.0
 
 
 func tile_key(_climate: TerrainClimate, _relief: TerrainRelief, _hex: Vector2i) -> StringName:
@@ -62,7 +75,7 @@ func tile_is_tall(_key: StringName) -> bool:
 
 func tile_mesh(_key: StringName) -> Mesh:
 	return _cached(&"tile", func() -> Mesh:
-		return LowPolyMeshes.hex_prism(hex_size * tile_scale, tile_thickness, Color.WHITE))
+		return LowPolyMeshes.hex_prism(hex_size * tile_fill(), tile_thickness, Color.WHITE))
 
 
 func tile_color(climate_id: StringName) -> Color:

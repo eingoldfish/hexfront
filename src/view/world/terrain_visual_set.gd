@@ -25,6 +25,11 @@ extends Resource
 @abstract func tile_is_tall(key: StringName) -> bool
 
 
+## Whether tiles are drawn a little smaller than their hex, so a thin gap outlines the grid.
+## Takes effect for meshes handed out afterwards: draw the map again after changing it.
+@abstract func set_tile_gaps(shown: bool) -> void
+
+
 ## Tint for a tile of this climate.
 @abstract func tile_color(climate_id: StringName) -> Color
 

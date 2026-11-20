@@ -51,6 +51,16 @@ func test_tiles_fit_the_hex_grid_with_their_ground_at_zero() -> void:
 		assert_lt(bounds.position.y, -0.1, "%s tile has a body below the ground" % climate.id)
 
 
+func test_without_gaps_tiles_fill_their_hex() -> void:
+	var grassland: TerrainClimate = _climate(&"grassland")
+	var with_gap: Mesh = _visuals.tile_mesh(_key(grassland, _relief(&"flat")))
+	_visuals.set_tile_gaps(false)
+	var filled: Mesh = _visuals.tile_mesh(_key(grassland, _relief(&"flat")))
+	assert_ne(filled, with_gap, "the tile is built again")
+	assert_almost_eq(filled.get_aabb().size.x, HexLayout.new(_visuals.hex_size).hex_width(), 0.001)
+	assert_almost_eq(filled.get_aabb().size.y, with_gap.get_aabb().size.y, 0.001, "only the width changes")
+
+
 func test_reliefs_stand_up_on_land_and_never_on_water() -> void:
 	var grassland: TerrainClimate = _climate(&"grassland")
 	var ocean: TerrainClimate = _climate(&"deep_ocean")

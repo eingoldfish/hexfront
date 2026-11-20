@@ -64,6 +64,8 @@ func _ready() -> void:
 	human_player_id = _first_human(session.state)
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
+	# The set is shared between matches: start every one without gaps, as the switch shows.
+	terrain_visuals.set_tile_gaps(false)
 	_world.show_map(map, terrain_visuals)
 	_cities.setup(_world.layout, city_visuals)
 	_buildings.setup(_world.layout, city_visuals)
@@ -118,6 +120,7 @@ func _ready() -> void:
 	_game_menu.free_move_toggled.connect(_interaction.set_free_move)
 	_game_menu.unlimited_resources_toggled.connect(_on_unlimited_resources_toggled)
 	_game_menu.camera_sliders_toggled.connect(_camera_panel.set_shown)
+	_game_menu.tile_gaps_toggled.connect(_on_tile_gaps_toggled)
 	_camera_panel.setup(_camera.pitch_degrees, _camera.yaw_degrees)
 	_camera_panel.angles_changed.connect(_camera.set_angles)
 	_hud.show_state(session.state, human_player_id)
@@ -404,6 +407,14 @@ func _keep_stockpile_filled() -> void:
 	var fill: DebugFillStockpileCommand = DebugFillStockpileCommand.create(human_player_id)
 	if fill.validate(session.state):
 		session.submit(fill)
+
+
+## Debug: draws the tiles with or without the thin gap between them. The whole map is
+## built again, which is fine for a switch pressed by hand.
+func _on_tile_gaps_toggled(shown: bool) -> void:
+	terrain_visuals.set_tile_gaps(shown)
+	_world.show_map(session.state.map, terrain_visuals)
+	_refresh_fog()
 
 
 func _on_reveal_map_toggled(revealed: bool) -> void:
