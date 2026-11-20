@@ -15,6 +15,7 @@ const CELL_GRASS: Vector2i = Vector2i(2, 3)
 const CELL_SAND: Vector2i = Vector2i(1, 2)
 const CELL_WATER: Vector2i = Vector2i(1, 3)
 const CELL_TRUNK: Vector2i = Vector2i(0, 2)
+const TAIGA_COLOR: Color = Color(0.72, 0.6, 0.42)
 
 
 func _init() -> void:
@@ -33,6 +34,11 @@ func _init() -> void:
 	_repaint(desert_detail, CELL_SAND, palette.climate_colors[&"desert"])
 	_repaint(desert_detail, CELL_GRASS, palette.crown_color)
 	_save(desert_detail, "climate_desert_detail.png")
+	# The taiga: the kit's autumn palette, with its loud orange for ground and trees toned
+	# down to a dry, muted ochre.
+	var taiga: Image = Image.load_from_file(ProjectSettings.globalize_path(DIR + "variation-b.png"))
+	_repaint(taiga, CELL_GRASS, TAIGA_COLOR)
+	_save(taiga, "taiga.png")
 	var forest: Image = _source()
 	_repaint(forest, CELL_GRASS, palette.crown_color)
 	_repaint(forest, CELL_TRUNK, palette.trunk_color)

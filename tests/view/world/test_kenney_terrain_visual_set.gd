@@ -87,9 +87,10 @@ func test_climates_differ_by_their_palette_texture() -> void:
 		textures[texture] = climate.id
 
 
-## Snow wears the kit's white palette, the taiga its autumn one: ground and trees alike.
+## Snow wears the kit's white palette, the taiga its autumn one (toned down): ground and
+## trees alike.
 func test_the_cold_climates_wear_the_kits_own_palettes() -> void:
-	var palettes: Dictionary[StringName, String] = {&"ice": "variation-a.png", &"tundra": "variation-b.png"}
+	var palettes: Dictionary[StringName, String] = {&"ice": "variation-a.png", &"tundra": "taiga.png"}
 	for climate_id: StringName in palettes:
 		var ground: Texture2D = _texture_of(_climate(climate_id))
 		assert_string_ends_with(ground.resource_path, palettes[climate_id], "ground of %s" % climate_id)

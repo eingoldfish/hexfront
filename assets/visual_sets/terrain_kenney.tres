@@ -17,7 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/forest.png" id="t_forest"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/climate_desert_detail.png" id="t_desert_detail"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-a.png" id="t_snow"]
-[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-b.png" id="t_taiga"]
+[ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/taiga.png" id="t_taiga"]
 [ext_resource type="PackedScene" path="res://assets/kenney_hexagon_kit/sand-desert.glb" id="m_sand_desert"]
 
 [resource]
