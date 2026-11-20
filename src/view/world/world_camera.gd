@@ -88,13 +88,13 @@ func zoom_at(factor: float, screen_point: Vector2) -> void:
 	_apply()
 
 
-## The point on the ground plane (y = 0) under a screen position.
-func ground_point_at(screen_point: Vector2) -> Vector3:
+## The point under a screen position on the ground plane, or on a plane `height` above it.
+func ground_point_at(screen_point: Vector2, height: float = 0.0) -> Vector3:
 	var origin: Vector3 = project_ray_origin(screen_point)
 	var direction: Vector3 = project_ray_normal(screen_point)
 	if is_zero_approx(direction.y):
 		return focus
-	return origin + direction * (-origin.y / direction.y)
+	return origin + direction * ((height - origin.y) / direction.y)
 
 
 func _apply() -> void:

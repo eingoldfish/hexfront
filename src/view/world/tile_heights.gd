@@ -1,0 +1,81 @@
+class_name TileHeights
+extends RefCounted
+## How high each tile of the world map is drawn, so neighbouring tiles stand apart by a small
+## step instead of a gap. Purely a matter of looks: the game knows nothing of these heights.
+##
+## Every tile gets a level: water below land, deep water below shallow, and on land a few
+## broad regions a bit higher or lower, higher around hills and mountains. Within a level
+## the tiles alternate between three sub-steps in a pattern in which no two neighbours share
+## one. A level is three sub-steps high, so tiles of different levels never meet at the same
+## height either.
+
+## Sub-steps per level; a hex grid needs three so that no two neighbours are alike.
+const SUB_STEPS: int = 3
+const LEVEL_DEEP_WATER: int = -2
+const LEVEL_SHALLOW_WATER: int = -1
+## Tiles this far around a tile count towards how hilly its region is.
+const REGION_RADIUS: int = 2
+
+
+## Height of every tile of `map` in world units. `sub_step` is the height of the smallest
+## step between two neighbours, `max_land_level` the highest region level on land.
+static func compute(
+	map: HexMap, sub_step: float, max_land_level: int, region_size: float, relief_weight: float
+) -> Dictionary[Vector2i, float]:
+	var heights: Dictionary[Vector2i, float] = {}
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.seed = _map_number(map)
+	noise.frequency = 1.0 / maxf(region_size, 1.0)
+	for hex: Vector2i in map.all_hexes():
+		var level: int = level_of(map, hex, noise, max_land_level, relief_weight)
+		heights[hex] = (level * SUB_STEPS + sub_step_of(hex)) * sub_step
+	return heights
+
+
+## 0, 1 or 2; never the same for two neighbouring tiles.
+static func sub_step_of(hex: Vector2i) -> int:
+	return posmod(hex.x - hex.y, SUB_STEPS)
+
+
+static func level_of(map: HexMap, hex: Vector2i, noise: FastNoiseLite, max_land_level: int, relief_weight: float) -> int:
+	var climate: TerrainClimate = map.get_climate(hex)
+	if climate.is_water:
+		return LEVEL_SHALLOW_WATER if _touches_land(map, hex) or not _is_open_water(map, hex) else LEVEL_DEEP_WATER
+	# Broad regions from smooth noise, lifted where the land around is hilly.
+	var region: float = (noise.get_noise_2d(hex.x + hex.y * 0.5, hex.y * 0.866) + 1.0) * 0.5 * max_land_level
+	return clampi(int(region + _hilliness(map, hex) * relief_weight), 0, max_land_level)
+
+
+## Mean elevation level of the land tiles around `hex`.
+static func _hilliness(map: HexMap, hex: Vector2i) -> float:
+	var sum: int = 0
+	var count: int = 0
+	for other: Vector2i in HexMath.within(hex, REGION_RADIUS):
+		if map.contains(other) and not map.get_climate(other).is_water:
+			sum += map.get_relief(other).elevation_level
+			count += 1
+	return float(sum) / maxi(count, 1)
+
+
+static func _touches_land(map: HexMap, hex: Vector2i) -> bool:
+	for other: Vector2i in HexMath.neighbors(hex):
+		if map.contains(other) and not map.get_climate(other).is_water:
+			return true
+	return false
+
+
+## Water of the deeper kind: the climate draws the line, not the view.
+static func _is_open_water(map: HexMap, hex: Vector2i) -> bool:
+	return map.get_climate(hex).id == map.get_climate(Vector2i(map.radius, 0)).id
+
+
+## A number that differs from map to map, so every map gets its own regions. Not from
+## GameRng: the heights are never part of the game.
+static func _map_number(map: HexMap) -> int:
+	var number: int = map.radius
+	var step: int = maxi(map.tile_count() / 97, 1)
+	for index: int in range(0, map.tile_count(), step):
+		var hex: Vector2i = map.hex_at(index)
+		number = (number * 31 + map.get_relief(hex).elevation_level * 7 + (1 if map.has_forest(hex) else 0)) % 1000003
+	return number

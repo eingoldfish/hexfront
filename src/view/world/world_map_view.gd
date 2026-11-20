@@ -50,6 +50,8 @@ class LayerData:
 ## Rebuilds every layer for `map`. Called once per match, not per frame.
 func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 	_clear()
+	# The other views share this layout, so what stands on a tile follows its height.
+	layout.heights = visuals.tile_heights(map)
 	_add_base(map, visuals)
 	_add_tiles(map, visuals)
 	for relief: TerrainRelief in map.catalog.reliefs:
@@ -105,7 +107,7 @@ func _add_base(map: HexMap, visuals: TerrainVisualSet) -> void:
 	base.name = String(LAYER_BASE)
 	base.mesh = visuals.base_mesh(world_radius(map))
 	base.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
-	base.position = Vector3(0.0, BASE_DROP, 0.0)
+	base.position = Vector3(0.0, BASE_DROP + layout.height_range().x, 0.0)
 	add_child(base)
 	_add_open_sea(map, visuals)
 
@@ -118,7 +120,8 @@ func _add_open_sea(map: HexMap, visuals: TerrainVisualSet) -> void:
 	sea.name = String(LAYER_OPEN_SEA)
 	sea.mesh = visuals.open_sea_mesh(world_radius(map) - layout.hex_width(), edge_climate.id)
 	sea.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
-	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) - OPEN_SEA_DROP, 0.0)
+	# Under the lowest tile, so no tile at the edge sinks into it.
+	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) + layout.height_range().x - OPEN_SEA_DROP, 0.0)
 	add_child(sea)
 
 
@@ -193,6 +196,10 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 				continue
 			var a: Vector3 = _ground(hex)
 			var b: Vector3 = _ground(other)
+			# The river lies on the higher of its two tiles, where it is seen from above.
+			var top: float = maxf(a.y, b.y)
+			a.y = top
+			b.y = top
 			# The edge runs perpendicular to the line between the two tile centres.
 			var across: Vector3 = (b - a).normalized()
 			var along: Vector3 = Vector3(-across.z, 0, across.x)

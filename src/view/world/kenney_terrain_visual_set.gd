@@ -28,6 +28,19 @@ extends ProceduralTerrainVisualSet
 ## that armies can stand on are kept low, so the figures are not buried in the rock.
 @export var relief_height_scales: Dictionary[StringName, float] = {}
 
+@export_group("Tile heights")
+## Height of the smallest step between two neighbouring tiles; 0 draws a flat map.
+@export var height_sub_step: float = 0.04
+## Highest of the region levels on land (0 = all land on one level).
+@export_range(0, 6) var max_land_level: int = 3
+## Rough width of a higher or lower region, in tiles.
+@export var height_region_size: float = 12.0
+## How much hills and mountains lift the region around them.
+@export var height_relief_weight: float = 1.5
+## The body of a tile below its ground is stretched by this, so no gap opens under a tile
+## that stands high above its neighbour.
+@export var body_depth_scale: float = 2.5
+
 @export_group("Kenney forest")
 @export var tree_model: PackedScene
 @export var tree_texture: Texture2D
@@ -61,6 +74,12 @@ func set_tile_gaps(shown: bool) -> void:
 	if shown != _gaps_shown:
 		_tile_meshes.clear()
 	super.set_tile_gaps(shown)
+
+
+func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]:
+	if height_sub_step <= 0.0:
+		return {}
+	return TileHeights.compute(map, height_sub_step, max_land_level, height_region_size, height_relief_weight)
 
 
 func tile_mesh(key: StringName) -> Mesh:
@@ -106,8 +125,7 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	var ground: float = minf(source.get_aabb().end.y, model_ground_height)
 	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))
 	var squash: Transform3D = Transform3D(Basis.from_scale(Vector3(1, height_scale, 1)), Vector3.ZERO)
-	var mesh: ArrayMesh = ArrayMesh.new()
-	_append(mesh, source, squash * to_world)
+	var mesh: ArrayMesh = _reshaped(source, squash * to_world)
 	mesh.surface_set_material(0, _textured(climate_textures.get(climate_id)))
 	return mesh
 
@@ -130,10 +148,19 @@ func _build_forest() -> Mesh:
 	return mesh
 
 
-func _append(target: ArrayMesh, source: Mesh, transform: Transform3D) -> void:
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.append_from(source, 0, transform)
-	tool.commit(target)
+## A copy of `source` moved by `transform`, with everything below the ground stretched down.
+func _reshaped(source: Mesh, transform: Transform3D) -> ArrayMesh:
+	var arrays: Array = source.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i: int in vertices.size():
+		var vertex: Vector3 = transform * vertices[i]
+		if vertex.y < 0.0:
+			vertex.y *= body_depth_scale
+		vertices[i] = vertex
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _mesh_of(scene: PackedScene) -> Mesh:

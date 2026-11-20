@@ -65,6 +65,10 @@ func tile_fill() -> float:
 	return tile_scale if _gaps_shown else 1.0
 
 
+func tile_heights(_map: HexMap) -> Dictionary[Vector2i, float]:
+	return {}
+
+
 func tile_key(_climate: TerrainClimate, _relief: TerrainRelief, _hex: Vector2i) -> StringName:
 	return &""
 

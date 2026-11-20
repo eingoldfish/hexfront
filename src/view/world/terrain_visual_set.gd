@@ -30,6 +30,10 @@ extends Resource
 @abstract func set_tile_gaps(shown: bool) -> void
 
 
+## How high each tile of `map` is drawn, in world units; empty for a flat map.
+@abstract func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]
+
+
 ## Tint for a tile of this climate.
 @abstract func tile_color(climate_id: StringName) -> Color
 
