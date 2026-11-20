@@ -57,6 +57,8 @@ extends ProceduralTerrainVisualSet
 @export var edge_in_haze: bool = true
 ## Instead: the sea ends a little beyond the map and falls off the edge of the world.
 @export var edge_waterfall: bool = false
+## The trees of the forests sway in the wind.
+@export var tree_wind: bool = true
 
 @export_group("Variation")
 ## How much darker than its neighbours a tile can be (0 = none).
@@ -90,6 +92,12 @@ extends ProceduralTerrainVisualSet
 @export_range(0.0, 1.0) var water_glitter: float = 0.35
 ## How fast the water of a river runs, in world units per second.
 @export var river_speed: float = 0.35
+
+@export_group("Wind")
+@export var wind_shader: Shader
+## How far a point one world unit up a tree moves; it grows with the square of the height.
+@export var wind_strength: float = 0.09
+@export var wind_speed: float = 1.4
 
 @export_group("Map edge")
 ## The colour the sea fades into far from the map; the haze of the atmosphere.
@@ -157,6 +165,7 @@ const EFFECT_WATER: StringName = &"water"
 const EFFECT_COAST: StringName = &"coast"
 const EFFECT_EDGE: StringName = &"edge"
 const EFFECT_WATERFALL: StringName = &"waterfall"
+const EFFECT_WIND: StringName = &"wind"
 ## Salts for the fixed per-tile numbers, one per use, so they do not move together.
 const SALT_BRIGHTNESS: int = 11
 const SALT_WARMTH: int = 12
@@ -176,6 +185,7 @@ var _decor_meshes: Dictionary[PackedScene, Mesh] = {}
 ## The water material with foam (true) and without, for the open sea beyond the map (false).
 var _water_materials: Dictionary[bool, ShaderMaterial] = {}
 var _shore_texture: ImageTexture
+var _wind_materials: Dictionary[Texture2D, ShaderMaterial] = {}
 var _noise_texture: NoiseTexture2D
 var _map_radius: int = 1
 ## Effects switched while the game runs; without an entry the exported value holds.
@@ -206,7 +216,7 @@ func set_tile_gaps(shown: bool) -> void:
 
 
 func effect_keys() -> Array[StringName]:
-	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER, EFFECT_COAST, EFFECT_EDGE, EFFECT_WATERFALL]
+	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER, EFFECT_COAST, EFFECT_EDGE, EFFECT_WATERFALL, EFFECT_WIND]
 
 
 func is_effect_on(key: StringName) -> bool:
@@ -225,6 +235,8 @@ func is_effect_on(key: StringName) -> bool:
 			return edge_in_haze
 		EFFECT_WATERFALL:
 			return edge_waterfall and waterfall_shader != null
+		EFFECT_WIND:
+			return tree_wind and wind_shader != null
 	return false
 
 
@@ -246,6 +258,7 @@ func _forget_built() -> void:
 	_forests.clear()
 	_decor_meshes.clear()
 	_water_materials.clear()
+	_wind_materials.clear()
 	_cache.clear()
 
 
@@ -564,7 +577,6 @@ func _build_tile(climate_id: StringName, kind: StringName, is_water: bool = fals
 
 
 func _build_forest(texture: Texture2D) -> Mesh:
-	var mesh: ArrayMesh = ArrayMesh.new()
 	if tree_models.is_empty():
 		return super.forest_mesh()
 	var sources: Array[Mesh] = []
@@ -572,16 +584,51 @@ func _build_forest(texture: Texture2D) -> Mesh:
 		sources.append(_mesh_of(model))
 	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width * tree_scale * _tree_size_percent / 100.0
 	var spots: PackedVector2Array = forest_spots()
-	var merged: SurfaceTool = SurfaceTool.new()
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	# Where the tree a vertex belongs to stands: the wind gives every tree its own phase.
+	var tree_spots_of_vertices: PackedVector2Array = PackedVector2Array()
+	var indices: PackedInt32Array = PackedInt32Array()
 	for i: int in spots.size():
 		var spot: Vector3 = Vector3(spots[i].x, 0, spots[i].y) * hex_size
 		# Every tree a little different in size and turn, so a forest does not look stamped.
 		var size: float = scale * (0.8 + 0.1 * (i % 4))
-		var basis: Basis = Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size))
-		merged.append_from(sources[tree_model_at(i)], 0, Transform3D(basis, spot))
-	merged.commit(mesh)
-	mesh.surface_set_material(0, _textured(texture))
+		var place: Transform3D = Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size)), spot)
+		var arrays: Array = sources[tree_model_at(i)].surface_get_arrays(0)
+		var first: int = vertices.size()
+		for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			vertices.append(place * vertex)
+			tree_spots_of_vertices.append(Vector2(spot.x, spot.z))
+		for normal: Vector3 in arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array:
+			normals.append((place.basis * normal).normalized())
+		uvs.append_array(arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+		for index: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
+			indices.append(first + index)
+	var merged: Array = []
+	merged.resize(Mesh.ARRAY_MAX)
+	merged[Mesh.ARRAY_VERTEX] = vertices
+	merged[Mesh.ARRAY_NORMAL] = normals
+	merged[Mesh.ARRAY_TEX_UV] = uvs
+	merged[Mesh.ARRAY_TEX_UV2] = tree_spots_of_vertices
+	merged[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged)
+	mesh.surface_set_material(0, _swaying(texture) if is_effect_on(EFFECT_WIND) else _textured(texture))
 	return mesh
+
+
+## The material of trees in the wind, for one palette texture.
+func _swaying(texture: Texture2D) -> ShaderMaterial:
+	if not _wind_materials.has(texture):
+		var swaying: ShaderMaterial = ShaderMaterial.new()
+		swaying.shader = wind_shader
+		swaying.set_shader_parameter(&"albedo_texture", texture)
+		swaying.set_shader_parameter(&"use_texture", true)
+		swaying.set_shader_parameter(&"strength", wind_strength)
+		swaying.set_shader_parameter(&"speed", wind_speed)
+		_wind_materials[texture] = swaying
+	return _wind_materials[texture]
 
 
 ## Which of the tree models stands on spot `spot_index` of a forest tile: a fixed, uneven

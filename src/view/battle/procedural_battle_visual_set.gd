@@ -20,6 +20,12 @@ extends BattleVisualSet
 @export var crown_color: Color = Color(0.18, 0.49, 0.23)
 @export var trunk_color: Color = Color(0.42, 0.29, 0.17)
 @export var rock_color: Color = Color(0.55, 0.53, 0.51)
+## Trees sway in the wind (the same shader as the forests of the world map). Off for weak
+## devices or to compare.
+@export var tree_wind: bool = true
+## How far a point one metre up a tree moves; it grows with the square of the height.
+@export var wind_strength: float = 0.0035
+@export var wind_speed: float = 1.2
 ## Terrain keys that get trees on every cell.
 @export var wooded_terrains: Array[StringName] = []
 ## Obstacle keys drawn as a tree; every other obstacle is a rock.
@@ -43,6 +49,9 @@ extends BattleVisualSet
 @export var selected_tint: Color = Color(1, 0.85, 0.2, 0.9)
 @export var smoke_color: Color = Color(0.9, 0.9, 0.9)
 
+const WIND_SHADER: Shader = preload("res://assets/shaders/tree_wind.gdshader")
+
+var _tree_material: ShaderMaterial
 var _material: StandardMaterial3D
 var _meshes: Dictionary[StringName, Mesh] = {}
 
@@ -79,13 +88,13 @@ func ground_cover_mesh(terrain_key: StringName) -> Mesh:
 	if not wooded_terrains.has(terrain_key):
 		return null
 	return _cached(&"cover_tree", func() -> Mesh:
-		return _with_material(LowPolyMeshes.tree_group([Vector3.ZERO] as Array[Vector3], 5.5, crown_color, trunk_color)))
+		return _as_tree(LowPolyMeshes.tree_group([Vector3.ZERO] as Array[Vector3], 5.5, crown_color, trunk_color)))
 
 
 func obstacle_mesh(obstacle_key: StringName) -> Mesh:
 	if tree_obstacles.has(obstacle_key):
 		return _cached(&"lone_tree", func() -> Mesh:
-			return _with_material(LowPolyMeshes.tree_group([Vector3.ZERO] as Array[Vector3], 10.0, crown_color.lightened(0.12), trunk_color)))
+			return _as_tree(LowPolyMeshes.tree_group([Vector3.ZERO] as Array[Vector3], 10.0, crown_color.lightened(0.12), trunk_color)))
 	if house_obstacles.has(obstacle_key):
 		# About 4.5 m wide and 6 m to the ridge: clearly bigger than a figure.
 		return _cached(&"house", func() -> Mesh:
@@ -153,6 +162,21 @@ func _cached(key: StringName, build: Callable) -> Mesh:
 	if not _meshes.has(key):
 		_meshes[key] = build.call()
 	return _meshes[key]
+
+
+## Trees get the swaying material; without wind they are plain like everything else.
+func _as_tree(mesh: ArrayMesh) -> ArrayMesh:
+	if not tree_wind:
+		return _with_material(mesh)
+	if _tree_material == null:
+		_tree_material = ShaderMaterial.new()
+		_tree_material.shader = WIND_SHADER
+		# The trees carry their colours in their vertices.
+		_tree_material.set_shader_parameter(&"use_texture", false)
+		_tree_material.set_shader_parameter(&"strength", wind_strength)
+		_tree_material.set_shader_parameter(&"speed", wind_speed)
+	mesh.surface_set_material(0, _tree_material)
+	return mesh
 
 
 func _with_material(mesh: ArrayMesh) -> ArrayMesh:

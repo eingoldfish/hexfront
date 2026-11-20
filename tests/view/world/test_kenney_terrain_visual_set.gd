@@ -16,6 +16,8 @@ func before_each() -> void:
 	# These tests look at the tiles as the kit's textured models. The sea as one moving
 	# surface has tests of its own (test_water_surface.gd).
 	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_WATER, false)
+	# Likewise the forests as plain textured trees; the wind has tests of its own.
+	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_WIND, false)
 	_catalog = TerrainCatalog.load_default()
 
 
