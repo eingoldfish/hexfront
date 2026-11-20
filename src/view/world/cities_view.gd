@@ -34,6 +34,8 @@ func setup(layout: HexLayout, visuals: CityVisualSet) -> void:
 	_borders.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_borders.multimesh.use_colors = true
 	_borders.multimesh.mesh = visuals.border_mesh()
+	# Markings are no things in the world: they cast no shadow.
+	_borders.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_borders)
 
 

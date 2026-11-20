@@ -56,6 +56,11 @@ func _ready() -> void:
 
 
 ## Sets up the state's pending battle for the human player to play.
+## The camera of the battle view, so light and haze can be fitted to it.
+func camera() -> WorldCamera:
+	return _camera
+
+
 func start(state: GameState, human_player_id: int) -> void:
 	var battle: PendingBattle = state.pending_battle
 	var attacker: Army = state.find_army(battle.attacker_army_id)

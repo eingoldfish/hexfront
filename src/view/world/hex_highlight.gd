@@ -16,6 +16,8 @@ func setup(layout: HexLayout, mesh: Mesh) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = mesh
+	# Markings are no things in the world: they cast no shadow.
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Shows exactly these hexes with these colours; everything else is cleared.

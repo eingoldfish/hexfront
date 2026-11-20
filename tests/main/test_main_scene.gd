@@ -619,6 +619,35 @@ func _widest_tile(world: WorldMapView) -> float:
 	return widest
 
 
+func test_the_graphics_switches_change_light_and_shadows_only() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var menu: GameMenu = main.get_node("%GameMenu")
+	var sun: DirectionalLight3D = main.get_node("Sun")
+	var environment: Environment = (main.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var saved: Dictionary = session.state.to_dict()
+	assert_true(sun.shadow_enabled, "shadows are on to begin with")
+	assert_true(environment.fog_enabled, "and so is the haze")
+	assert_gt(sun.directional_shadow_max_distance, (main.get_node("%WorldCamera") as WorldCamera).distance, "fitted to the map camera")
+	menu.graphics_toggle(&"shadows").button_pressed = false
+	assert_false(sun.shadow_enabled)
+	menu.graphics_toggle(&"atmosphere").button_pressed = false
+	assert_false(environment.fog_enabled)
+	assert_eq(sun.light_color, Color.WHITE, "the plain light of before")
+	menu.graphics_toggle(&"shadows").button_pressed = true
+	menu.graphics_toggle(&"atmosphere").button_pressed = true
+	assert_true(sun.shadow_enabled)
+	assert_true(environment.fog_enabled)
+	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
+	# Markings and the clouds of the unknown cast no shadows.
+	for marker: String in ["%Highlight", "%Fog"]:
+		assert_eq((main.get_node(marker) as GeometryInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, marker)
+	var borders: GeometryInstance3D = main.get_node("%Cities").get_node("Borders")
+	assert_eq(borders.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
 func test_the_debug_sliders_change_the_forests_on_screen_only() -> void:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(main)

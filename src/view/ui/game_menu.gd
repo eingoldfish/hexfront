@@ -15,9 +15,15 @@ signal unlimited_resources_toggled(enabled: bool)
 signal camera_sliders_toggled(shown: bool)
 signal tile_gaps_toggled(shown: bool)
 signal forest_sliders_toggled(shown: bool)
+## A switch of the graphics page changed; `key` is the one given to add_graphics_toggle().
+signal graphics_toggled(key: StringName, on: bool)
 
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
+const PAGE_MAIN: int = 0
+const PAGE_DEBUG: int = 1
+const PAGE_GRAPHICS: int = 2
+const PAGE_TITLES: Array[String] = ["Menü", "Debug", "Grafik"]
 const STATUS_TEXT: String = "Statusanzeige"
 const REVEAL_TEXT: String = "Karte aufdecken"
 const FREE_MOVE_TEXT: String = "Frei bewegen"
@@ -30,6 +36,10 @@ var _title: Label
 var _round: Label
 var _main_page: VBoxContainer
 var _debug_page: VBoxContainer
+## Switches for the effects of the graphics trial, two side by side so the page stays short.
+var _graphics_page: VBoxContainer
+var _graphics_grid: GridContainer
+var _graphics_toggles: Dictionary[StringName, Button] = {}
 var _debug_button: Button
 var _status_toggle: Button
 var _gaps_toggle: Button
@@ -70,7 +80,7 @@ func _ready() -> void:
 	_round.add_theme_font_size_override(&"font_size", 22)
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_page.add_child(_round)
-	_debug_button = _button(_main_page, "Debug", func() -> void: _show_page(true))
+	_debug_button = _button(_main_page, "Debug", func() -> void: _show_page(PAGE_DEBUG))
 	# Release builds have no debug aids, so there is nothing to switch.
 	_debug_button.visible = OS.is_debug_build()
 	_button(_main_page, "Hauptmenü", func() -> void:
@@ -85,14 +95,22 @@ func _ready() -> void:
 	_camera_toggle = _toggle(CAMERA_TEXT, func(on: bool) -> void: camera_sliders_toggled.emit(on))
 	_gaps_toggle = _toggle(GAPS_TEXT, func(on: bool) -> void: tile_gaps_toggled.emit(on))
 	_forest_toggle = _toggle(FOREST_TEXT, func(on: bool) -> void: forest_sliders_toggled.emit(on))
-	_button(_debug_page, "Zurück", func() -> void: _show_page(false))
+	_button(_debug_page, "Grafik", func() -> void: _show_page(PAGE_GRAPHICS))
+	_button(_debug_page, "Zurück", func() -> void: _show_page(PAGE_MAIN))
+	_graphics_page = _page(column)
+	_graphics_grid = GridContainer.new()
+	_graphics_grid.columns = 2
+	_graphics_grid.add_theme_constant_override(&"h_separation", 8)
+	_graphics_grid.add_theme_constant_override(&"v_separation", 8)
+	_graphics_page.add_child(_graphics_grid)
+	_button(_graphics_page, "Zurück", func() -> void: _show_page(PAGE_DEBUG))
 	visible = false
 
 
 ## Opens on its first page with the round of `state`.
 func show_for(state: GameState) -> void:
 	_round.text = round_text(state)
-	_show_page(false)
+	_show_page(PAGE_MAIN)
 	visible = true
 
 
@@ -117,10 +135,15 @@ static func round_text(state: GameState) -> String:
 	return "Runde %d · %s" % [state.turn, state.current_player().display_name]
 
 
-func _show_page(is_debug: bool) -> void:
-	_title.text = "Debug" if is_debug else "Menü"
-	_main_page.visible = not is_debug
-	_debug_page.visible = is_debug
+func is_graphics_page_open() -> bool:
+	return visible and _graphics_page.visible
+
+
+func _show_page(page: int) -> void:
+	_title.text = PAGE_TITLES[page]
+	_main_page.visible = page == PAGE_MAIN
+	_debug_page.visible = page == PAGE_DEBUG
+	_graphics_page.visible = page == PAGE_GRAPHICS
 
 
 func _page(parent: Container) -> VBoxContainer:
@@ -142,8 +165,8 @@ func _button(page: Container, text: String, on_pressed: Callable) -> Button:
 
 
 ## A switch on the debug page; its text says whether it is on.
-func _toggle(text: String, on_toggled: Callable) -> Button:
-	var button: Button = _button(_debug_page, "", func() -> void: pass)
+func _toggle(text: String, on_toggled: Callable, page: Container = null) -> Button:
+	var button: Button = _button(_debug_page if page == null else page, "", func() -> void: pass)
 	button.toggle_mode = true
 	button.name = text.validate_node_name()
 	var update: Callable = func(on: bool) -> void: button.text = "%s: %s" % [text, "an" if on else "aus"]
@@ -152,6 +175,24 @@ func _toggle(text: String, on_toggled: Callable) -> Button:
 		update.call(on)
 		on_toggled.call(on))
 	return button
+
+
+## Adds a switch to the graphics page, shown as on or off to begin with. Flipping it emits
+## graphics_toggled with `key`.
+func add_graphics_toggle(key: StringName, text: String, on: bool) -> void:
+	var button: Button = _toggle(text, func(now_on: bool) -> void: graphics_toggled.emit(key, now_on), _graphics_grid)
+	button.set_pressed_no_signal(on)
+	button.text = "%s: %s" % [text, "an" if on else "aus"]
+	_graphics_toggles[key] = button
+
+
+## A switch of the graphics page by its key, or null (for tests).
+func graphics_toggle(key: StringName) -> Button:
+	return _graphics_toggles.get(key)
+
+
+func press_graphics() -> void:
+	_show_page(PAGE_GRAPHICS)
 
 
 ## The switches of the debug page by their text (for tests).

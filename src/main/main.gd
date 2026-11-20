@@ -54,10 +54,19 @@ var _battle_screen: BattleScreen
 @onready var _game_menu: GameMenu = %GameMenu
 @onready var _camera_panel: CameraDebugPanel = %CameraDebugPanel
 @onready var _forest_panel: ForestDebugPanel = %ForestDebugPanel
+@onready var _atmosphere: WorldAtmosphere = %Atmosphere
 @onready var _tech_dialog: TechDialog = %TechDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _match_end_dialog: MatchEndDialog = %MatchEndDialog
 @onready var _overlay: DebugOverlay = %DebugOverlay
+
+const GRAPHICS_SHADOWS: StringName = &"shadows"
+const GRAPHICS_ATMOSPHERE: StringName = &"atmosphere"
+## Texts of the switches on the graphics page, by key.
+const GRAPHICS_LABELS: Dictionary[StringName, String] = {
+	GRAPHICS_SHADOWS: "Schatten",
+	GRAPHICS_ATMOSPHERE: "Licht und Dunst",
+}
 
 
 func _ready() -> void:
@@ -68,6 +77,7 @@ func _ready() -> void:
 	# The set is shared between matches: start every one without gaps, as the switch shows.
 	terrain_visuals.set_tile_gaps(false)
 	terrain_visuals.set_forest_look(terrain_visuals.forest_tree_count(), 100)
+	terrain_visuals.reset_effects()
 	_world.show_map(map, terrain_visuals)
 	_cities.setup(_world.layout, city_visuals)
 	_buildings.setup(_world.layout, city_visuals)
@@ -77,6 +87,7 @@ func _ready() -> void:
 	_fog.setup(_world.layout, terrain_visuals)
 	_refresh_fog()
 	_camera.configure(_world.world_radius(map))
+	_atmosphere.follow(_camera)
 	_focus_on_own_army()
 	_input.setup(_camera, _world.layout, map)
 	_interaction.setup(session, _highlight, army_visuals, human_player_id)
@@ -126,6 +137,7 @@ func _ready() -> void:
 	_game_menu.forest_sliders_toggled.connect(_forest_panel.set_shown)
 	_forest_panel.setup(terrain_visuals.forest_tree_count())
 	_forest_panel.forest_changed.connect(_on_forest_look_changed)
+	_add_graphics_toggles()
 	_camera_panel.setup(_camera.pitch_degrees, _camera.yaw_degrees)
 	_camera_panel.angles_changed.connect(_camera.set_angles)
 	_hud.show_state(session.state, human_player_id)
@@ -212,11 +224,13 @@ func _on_battle_play_chosen() -> void:
 	add_child(_battle_screen)
 	_battle_screen.finished.connect(_on_battle_finished)
 	_battle_screen.start(session.state, human_player_id)
+	_atmosphere.follow(_battle_screen.camera())
 
 
 func _on_battle_finished(command: BattleResolvedCommand) -> void:
 	_battle_screen.queue_free()
 	_battle_screen = null
+	_atmosphere.follow(_camera)
 	_set_world_shown(true)
 	session.submit(command)
 
@@ -421,6 +435,30 @@ func _on_tile_gaps_toggled(shown: bool) -> void:
 	terrain_visuals.set_tile_gaps(shown)
 	_world.show_map(session.state.map, terrain_visuals)
 	_refresh_fog()
+
+
+## Switches for the effects of the graphics trial, to compare with and without on the device.
+func _add_graphics_toggles() -> void:
+	_game_menu.add_graphics_toggle(GRAPHICS_SHADOWS, GRAPHICS_LABELS[GRAPHICS_SHADOWS], _atmosphere.shadows_on())
+	_game_menu.add_graphics_toggle(GRAPHICS_ATMOSPHERE, GRAPHICS_LABELS[GRAPHICS_ATMOSPHERE], _atmosphere.look_on())
+	for key: StringName in terrain_visuals.effect_keys():
+		_game_menu.add_graphics_toggle(key, GRAPHICS_LABELS.get(key, String(key)), terrain_visuals.is_effect_on(key))
+	_game_menu.graphics_toggled.connect(_on_graphics_toggled)
+
+
+func _on_graphics_toggled(key: StringName, on: bool) -> void:
+	match key:
+		GRAPHICS_SHADOWS:
+			_atmosphere.set_shadows(on)
+		GRAPHICS_ATMOSPHERE:
+			_atmosphere.set_look(on)
+		_:
+			# An effect of the terrain: the whole map is built again, which is fine for a
+			# switch pressed by hand.
+			terrain_visuals.set_effect(key, on)
+			_world.show_map(session.state.map, terrain_visuals)
+			_fog.setup(_world.layout, terrain_visuals)
+			_refresh_fog()
 
 
 ## Debug: draws the forests with another number of trees or trees of another size.

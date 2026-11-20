@@ -11,6 +11,22 @@ extends Resource
 ## MultiMesh colours, so a whole layer is drawn in a single draw call.
 
 
+## The effects of this set that can be switched on and off while the game runs, by key (for
+## comparing on the device). A set without any returns an empty list.
+@abstract func effect_keys() -> Array[StringName]
+
+
+@abstract func is_effect_on(key: StringName) -> bool
+
+
+## Switches an effect; back to how the set was saved with reset_effects(). Takes effect
+## for what is built afterwards: draw the map again after changing it.
+@abstract func set_effect(key: StringName, on: bool) -> void
+
+
+@abstract func reset_effects() -> void
+
+
 ## Which mesh draws the ground of this tile. Tiles with the same key share one mesh and one
 ## draw call. A set with a single tile shape for everything returns an empty key.
 @abstract func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName

@@ -55,6 +55,8 @@ func setup(layout: HexLayout, visuals: TerrainVisualSet) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = visuals.cloud_mesh()
+	# The clouds stand for what is not known: they cast no shadow on what is.
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shown_player = -1
 	_shown_explored = -1
 

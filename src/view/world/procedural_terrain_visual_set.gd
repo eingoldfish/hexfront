@@ -65,6 +65,22 @@ func tile_fill() -> float:
 	return tile_scale if _gaps_shown else 1.0
 
 
+func effect_keys() -> Array[StringName]:
+	return []
+
+
+func is_effect_on(_key: StringName) -> bool:
+	return false
+
+
+func set_effect(_key: StringName, _on: bool) -> void:
+	pass
+
+
+func reset_effects() -> void:
+	pass
+
+
 func tile_heights(_map: HexMap) -> Dictionary[Vector2i, float]:
 	return {}
 

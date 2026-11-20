@@ -187,3 +187,19 @@ func test_a_tap_on_the_top_of_a_raised_tile_means_that_tile() -> void:
 	assert_eq(_input.hex_at(top_on_screen), hex)
 	_layout.heights = {}
 	assert_ne(_input.hex_at(top_on_screen), hex, "and without heights it is the other tile again")
+
+
+func test_the_near_plane_stays_just_in_front_of_the_ground_in_the_picture() -> void:
+	watch_signals(_camera)
+	_camera.set_view_size(10.0)
+	assert_signal_emitted(_camera, "view_changed")
+	var close: float = _camera.near
+	assert_almost_eq(close, _camera.distance - _camera.ground_depth_reach() - WorldCamera.NEAR_CLEARANCE, 0.001)
+	# The ground at the bottom edge of the screen, the nearest in the picture, is not cut off.
+	var size: Vector2 = _camera.get_viewport().get_visible_rect().size
+	var bottom: Vector3 = _camera.ground_point_at(Vector2(size.x * 0.5, size.y))
+	assert_gt(-(_camera.global_transform.affine_inverse() * bottom).z, close + 1.0)
+	_camera.set_view_size(_camera.max_view_size())
+	assert_lt(_camera.near, close, "more ground in the picture: the near plane moves towards the lens")
+	_camera.set_angles(WorldCamera.MIN_PITCH_DEGREES, 0.0)
+	assert_gt(_camera.near, 0.0, "never behind the lens, however flat the view")

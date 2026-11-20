@@ -78,3 +78,27 @@ func test_the_menu_never_changes_the_game() -> void:
 	_menu.press_debug()
 	_menu.debug_toggle(GameMenu.FREE_MOVE_TEXT).button_pressed = true
 	assert_eq(_state.to_dict(), before)
+
+
+func test_the_graphics_page_holds_the_switches_it_is_given() -> void:
+	_menu.add_graphics_toggle(&"shadows", "Schatten", true)
+	_menu.add_graphics_toggle(&"wind", "Wind", false)
+	_menu.show_for(_state)
+	assert_false(_menu.is_graphics_page_open())
+	_menu.press_debug()
+	_menu.press_graphics()
+	assert_true(_menu.is_graphics_page_open())
+	assert_false(_menu.is_debug_page_open())
+	var shadows: Button = _menu.graphics_toggle(&"shadows")
+	var wind: Button = _menu.graphics_toggle(&"wind")
+	assert_eq(shadows.text, "Schatten: an", "it starts as it was added")
+	assert_true(shadows.button_pressed)
+	assert_eq(wind.text, "Wind: aus")
+	assert_gte(shadows.custom_minimum_size.y, MIN_TOUCH_HEIGHT, "big enough for a thumb")
+	watch_signals(_menu)
+	shadows.button_pressed = false
+	assert_signal_emitted_with_parameters(_menu, "graphics_toggled", [&"shadows", false])
+	assert_eq(shadows.text, "Schatten: aus")
+	wind.button_pressed = true
+	assert_signal_emitted_with_parameters(_menu, "graphics_toggled", [&"wind", true])
+	assert_null(_menu.graphics_toggle(&"unknown"))

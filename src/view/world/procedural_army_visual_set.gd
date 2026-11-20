@@ -55,6 +55,8 @@ func highlight_mesh() -> Mesh:
 		_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_highlight_material.vertex_color_use_as_albedo = true
 		_highlight_material.vertex_color_is_srgb = true
+		# Markers stay readable in the haze of the distance.
+		_highlight_material.disable_fog = true
 		var mesh: ArrayMesh = LowPolyMeshes.hex_prism(hex_size * 0.9, 0.01, Color.WHITE)
 		mesh.surface_set_material(0, _highlight_material)
 		_highlight_mesh = mesh

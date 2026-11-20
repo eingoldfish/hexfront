@@ -111,6 +111,8 @@ func border_mesh() -> Mesh:
 		material.vertex_color_is_srgb = true
 		# Seen from inside and outside the territory alike.
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# Borders stay readable in the haze of the distance.
+		material.disable_fog = true
 		# A hex edge is as long as the hex size. The instance colour tints both kinds of stripe.
 		var dark: Color = Color(border_dark_share, border_dark_share, border_dark_share, 1.0)
 		var mesh: ArrayMesh = LowPolyMeshes.striped_wall(

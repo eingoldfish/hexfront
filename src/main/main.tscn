@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://src/view/ui/game_menu.gd" id="22_game_menu"]
 [ext_resource type="Script" path="res://src/view/ui/camera_debug_panel.gd" id="25_camera_panel"]
 [ext_resource type="Script" path="res://src/view/ui/forest_debug_panel.gd" id="26_forest_panel"]
+[ext_resource type="Script" path="res://src/view/world/world_atmosphere.gd" id="27_atmosphere"]
+[ext_resource type="Resource" path="res://assets/visual_sets/atmosphere.tres" id="28_atmosphere_settings"]
 [ext_resource type="Script" path="res://src/view/ui/tech_dialog.gd" id="23_tech_dialog"]
 [ext_resource type="Script" path="res://src/view/ui/match_end_dialog.gd" id="24_match_end"]
 
@@ -54,6 +56,13 @@ shadow_normal_bias = 0.6
 shadow_opacity = 0.85
 directional_shadow_mode = 0
 directional_shadow_max_distance = 220.0
+
+[node name="Atmosphere" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment")]
+unique_name_in_owner = true
+script = ExtResource("27_atmosphere")
+settings = ExtResource("28_atmosphere_settings")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
 
 [node name="WorldMap" type="Node3D" parent="."]
 unique_name_in_owner = true
