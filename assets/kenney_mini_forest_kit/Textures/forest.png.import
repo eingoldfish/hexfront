@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbaldpmahr1qn"
-path="res://.godot/imported/forest.png-b8551b60ab8f94ddf21343f317a98141.ctex"
+uid="uid://b37avo5i6ec4a"
+path="res://.godot/imported/forest.png-62eb470c56ba7fd16bcdfb5822d4fd63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/kenney_hexagon_kit/Textures/forest.png"
-dest_files=["res://.godot/imported/forest.png-b8551b60ab8f94ddf21343f317a98141.ctex"]
+source_file="res://assets/kenney_mini_forest_kit/Textures/forest.png"
+dest_files=["res://.godot/imported/forest.png-62eb470c56ba7fd16bcdfb5822d4fd63.ctex"]
 
 [params]
 

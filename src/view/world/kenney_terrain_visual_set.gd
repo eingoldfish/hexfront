@@ -57,7 +57,8 @@ extends ProceduralTerrainVisualSet
 @export var body_depth_scale: float = 2.5
 
 @export_group("Kenney forest")
-@export var tree_model: PackedScene
+## The trees a forest is made of; a forest tile mixes them.
+@export var tree_models: Array[PackedScene] = []
 @export var tree_texture: Texture2D
 ## Palette texture for the trees on tiles of a climate, where they differ from the usual
 ## ones (white in the snow). Optional per climate id.
@@ -159,9 +160,11 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 
 func _build_forest(texture: Texture2D) -> Mesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
-	if tree_model == null:
+	if tree_models.is_empty():
 		return super.forest_mesh()
-	var source: Mesh = _mesh_of(tree_model)
+	var sources: Array[Mesh] = []
+	for model: PackedScene in tree_models:
+		sources.append(_mesh_of(model))
 	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width * tree_scale
 	var merged: SurfaceTool = SurfaceTool.new()
 	for i: int in tree_spots.size():
@@ -169,10 +172,17 @@ func _build_forest(texture: Texture2D) -> Mesh:
 		# Every tree a little different in size and turn, so a forest does not look stamped.
 		var size: float = scale * (0.8 + 0.1 * (i % 4))
 		var basis: Basis = Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size))
-		merged.append_from(source, 0, Transform3D(basis, spot))
+		merged.append_from(sources[tree_model_at(i)], 0, Transform3D(basis, spot))
 	merged.commit(mesh)
 	mesh.surface_set_material(0, _textured(texture))
 	return mesh
+
+
+## Which of the tree models stands on spot `spot_index` of a forest tile: a fixed, uneven
+## mix, so the kinds of tree neither alternate in a row nor clump.
+func tree_model_at(spot_index: int) -> int:
+	@warning_ignore("integer_division")
+	return posmod(spot_index * 5 + spot_index / 3, maxi(tree_models.size(), 1))
 
 
 ## How far the plants of a tile of this climate move on the palette, in texture
