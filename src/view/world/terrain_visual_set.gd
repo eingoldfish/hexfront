@@ -11,6 +11,16 @@ extends Resource
 ## MultiMesh colours, so a whole layer is drawn in a single draw call.
 
 
+## One kind of small decoration and where its pieces lie.
+class DecorLayer:
+	extends RefCounted
+	var name: StringName
+	var mesh: Mesh
+	var transforms: Array[Transform3D] = []
+	## The tile each piece lies on.
+	var hexes: Array[Vector2i] = []
+
+
 ## The effects of this set that can be switched on and off while the game runs, by key (for
 ## comparing on the device). A set without any returns an empty list.
 @abstract func effect_keys() -> Array[StringName]
@@ -48,6 +58,21 @@ extends Resource
 
 ## How high each tile of `map` is drawn, in world units; empty for a flat map.
 @abstract func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]
+
+
+## A slight tint of its own for the tile at `hex`, multiplied onto tile_color(), so a wide
+## plain is not one flat colour. White for no tint.
+@abstract func tile_tint(climate: TerrainClimate, hex: Vector2i) -> Color
+
+
+## How the trees of the forest at `hex` are turned and sized beyond the usual, so forests
+## do not look stamped. The identity for no change.
+@abstract func forest_variation(hex: Vector2i) -> Basis
+
+
+## Small decoration scattered over the tiles of `map` (stones, tufts of grass, flowers): one
+## entry per kind, each drawn in one go. Empty for none.
+@abstract func decor_layers(map: HexMap, layout: HexLayout) -> Array[DecorLayer]
 
 
 ## Tint for a tile of this climate.

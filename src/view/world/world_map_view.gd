@@ -7,6 +7,7 @@ extends Node3D
 const LAYER_TILES: StringName = &"Tiles"
 const LAYER_FOREST: StringName = &"Forest"
 const LAYER_RIVERS: StringName = &"Rivers"
+const LAYER_DECOR: StringName = &"Decor"
 const LAYER_BASE: StringName = &"Base"
 const LAYER_OPEN_SEA: StringName = &"OpenSea"
 ## The open sea lies a hair under the tops of the water tiles: their sides vanish in it, and
@@ -59,6 +60,7 @@ func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 	for relief: TerrainRelief in map.catalog.reliefs:
 		_add_relief(map, visuals, relief.id)
 	_add_forest(map, visuals)
+	_add_decor(map, visuals)
 	_add_rivers(map, visuals)
 	_add_roads(map, visuals)
 
@@ -143,7 +145,7 @@ func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
 		# Tiles with a shape of their own are turned, so the same hill does not repeat.
 		var basis: Basis = _turned(hex) if visuals.tile_is_tall(key) else Basis.IDENTITY
 		transforms[key].append(Transform3D(basis, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
-		colors[key].append(visuals.tile_color(climate.id))
+		colors[key].append(visuals.tile_color(climate.id) * visuals.tile_tint(climate, hex))
 		hexes[key].append(hex)
 	for key: StringName in transforms:
 		var layer_name: StringName = tile_layer_name(key)
@@ -184,7 +186,7 @@ func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
 		if not transforms.has(key):
 			transforms[key] = [] as Array[Transform3D]
 			hexes[key] = [] as Array[Vector2i]
-		transforms[key].append(Transform3D(_turned(hex), _ground(hex)))
+		transforms[key].append(Transform3D(_turned(hex) * visuals.forest_variation(hex), _ground(hex)))
 		hexes[key].append(hex)
 	_forest_layers.clear()
 	for key: StringName in transforms:
@@ -195,6 +197,20 @@ func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
 		_add_layer(layer_name, visuals.forest_mesh(key), transforms[key], colors, hexes[key])
 		_mark_tall(layer_name)
 		_forest_layers.append(layer_name)
+
+
+## Small decoration, one layer per kind. It lies low, so it is not hidden under the clouds:
+## they cover it.
+func _add_decor(map: HexMap, visuals: TerrainVisualSet) -> void:
+	for decor: TerrainVisualSet.DecorLayer in visuals.decor_layers(map, layout):
+		var colors: PackedColorArray = PackedColorArray()
+		colors.resize(decor.transforms.size())
+		colors.fill(Color.WHITE)
+		_add_layer(decor_layer_name(decor.name), decor.mesh, decor.transforms, colors, decor.hexes)
+
+
+static func decor_layer_name(key: StringName) -> StringName:
+	return StringName("%s_%s" % [LAYER_DECOR, key])
 
 
 ## The layer that holds the forests of one forest key.

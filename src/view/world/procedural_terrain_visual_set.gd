@@ -81,6 +81,18 @@ func reset_effects() -> void:
 	pass
 
 
+func tile_tint(_climate: TerrainClimate, _hex: Vector2i) -> Color:
+	return Color.WHITE
+
+
+func forest_variation(_hex: Vector2i) -> Basis:
+	return Basis.IDENTITY
+
+
+func decor_layers(_map: HexMap, _layout: HexLayout) -> Array[DecorLayer]:
+	return []
+
+
 func tile_heights(_map: HexMap) -> Dictionary[Vector2i, float]:
 	return {}
 

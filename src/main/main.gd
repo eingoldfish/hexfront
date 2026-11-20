@@ -66,6 +66,8 @@ const GRAPHICS_ATMOSPHERE: StringName = &"atmosphere"
 const GRAPHICS_LABELS: Dictionary[StringName, String] = {
 	GRAPHICS_SHADOWS: "Schatten",
 	GRAPHICS_ATMOSPHERE: "Licht und Dunst",
+	&"variation": "Feld-Abwechslung",
+	&"decor": "Kleine Deko",
 }
 
 

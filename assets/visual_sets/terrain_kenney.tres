@@ -21,6 +21,115 @@
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/variation-a.png" id="t_snow"]
 [ext_resource type="Texture2D" path="res://assets/kenney_hexagon_kit/Textures/taiga.png" id="t_taiga"]
 [ext_resource type="PackedScene" path="res://assets/kenney_hexagon_kit/sand-desert.glb" id="m_sand_desert"]
+[ext_resource type="Script" path="res://src/view/world/decor_rule.gd" id="s_decor"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/grass_leafs.glb" id="d_grass_leafs"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/plant_bushSmall.glb" id="d_plant_bushSmall"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/flower_redA.glb" id="d_flower_redA"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/flower_yellowA.glb" id="d_flower_yellowA"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/flower_purpleA.glb" id="d_flower_purpleA"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/stone_smallA.glb" id="d_stone_smallA"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/stone_smallD.glb" id="d_stone_smallD"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/log.glb" id="d_log"]
+[ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/stump_round.glb" id="d_stump_round"]
+
+[sub_resource type="Resource" id="rule_0"]
+script = ExtResource("s_decor")
+model = ExtResource("d_grass_leafs")
+climates = Array[StringName]([&"grassland", &"plains", &"tundra"])
+percent = 65
+count_min = 1
+count_max = 3
+scale_min = 1.0
+scale_max = 1.6
+in_forest = false
+
+[sub_resource type="Resource" id="rule_1"]
+script = ExtResource("s_decor")
+model = ExtResource("d_plant_bushSmall")
+climates = Array[StringName]([&"grassland", &"plains"])
+percent = 22
+count_min = 1
+count_max = 1
+scale_min = 0.7
+scale_max = 1.1
+in_forest = false
+
+[sub_resource type="Resource" id="rule_2"]
+script = ExtResource("s_decor")
+model = ExtResource("d_flower_redA")
+climates = Array[StringName]([&"grassland"])
+percent = 12
+count_min = 1
+count_max = 2
+scale_min = 0.9
+scale_max = 1.3
+in_forest = false
+
+[sub_resource type="Resource" id="rule_3"]
+script = ExtResource("s_decor")
+model = ExtResource("d_flower_yellowA")
+climates = Array[StringName]([&"grassland", &"plains"])
+percent = 14
+count_min = 1
+count_max = 2
+scale_min = 0.9
+scale_max = 1.3
+in_forest = false
+
+[sub_resource type="Resource" id="rule_4"]
+script = ExtResource("s_decor")
+model = ExtResource("d_flower_purpleA")
+climates = Array[StringName]([&"grassland", &"tundra"])
+percent = 10
+count_min = 1
+count_max = 2
+scale_min = 0.9
+scale_max = 1.3
+in_forest = false
+
+[sub_resource type="Resource" id="rule_5"]
+script = ExtResource("s_decor")
+model = ExtResource("d_stone_smallA")
+climates = Array[StringName]([&"grassland", &"plains", &"desert", &"tundra", &"ice"])
+percent = 18
+count_min = 1
+count_max = 2
+scale_min = 0.45
+scale_max = 0.8
+in_forest = true
+
+[sub_resource type="Resource" id="rule_6"]
+script = ExtResource("s_decor")
+model = ExtResource("d_stone_smallD")
+climates = Array[StringName]([&"plains", &"desert", &"tundra", &"ice"])
+percent = 16
+count_min = 1
+count_max = 1
+scale_min = 0.45
+scale_max = 0.75
+in_forest = false
+
+[sub_resource type="Resource" id="rule_7"]
+script = ExtResource("s_decor")
+model = ExtResource("d_log")
+climates = Array[StringName]([&"grassland", &"tundra"])
+percent = 6
+count_min = 1
+count_max = 1
+scale_min = 0.55
+scale_max = 0.7
+in_forest = false
+
+[sub_resource type="Resource" id="rule_8"]
+script = ExtResource("s_decor")
+model = ExtResource("d_stump_round")
+climates = Array[StringName]([&"grassland", &"tundra"])
+percent = 7
+count_min = 1
+count_max = 1
+scale_min = 0.5
+scale_max = 0.7
+in_forest = false
 
 [resource]
 script = ExtResource("1_script")
@@ -62,6 +171,16 @@ height_sub_step = 0.06
 max_land_level = 2
 plant_cells = Dictionary[StringName, Vector2i]({
 &"tundra": Vector2i(0, 3)
+})
+decor_rules = Array[DecorRule]([SubResource("rule_0"), SubResource("rule_1"), SubResource("rule_2"), SubResource("rule_3"), SubResource("rule_4"), SubResource("rule_5"), SubResource("rule_6"), SubResource("rule_7"), SubResource("rule_8")])
+decor_colors = Dictionary[StringName, Color]({
+&"grass": Color(0.27, 0.56, 0.24, 1),
+&"stone": Color(0.66, 0.68, 0.75, 1),
+&"woodBark": Color(0.5, 0.35, 0.22, 1),
+&"woodInner": Color(0.85, 0.72, 0.5, 1),
+&"colorRed": Color(0.86, 0.25, 0.25, 1),
+&"colorYellow": Color(0.98, 0.8, 0.2, 1),
+&"colorPurple": Color(0.62, 0.45, 0.85, 1)
 })
 tree_models = Array[PackedScene]([ExtResource("m_tree"), ExtResource("m_tree_high")])
 tree_texture = ExtResource("t_forest")

@@ -41,6 +41,33 @@ extends ProceduralTerrainVisualSet
 ## instead, where they should not look like the ground (green trees on the taiga's ochre).
 @export var plant_cells: Dictionary[StringName, Vector2i] = {}
 
+@export_group("Effects")
+## The effects of the graphics trial; each has a switch on the debug menu's graphics page.
+## Every tile of land a little lighter or darker, warmer or cooler, and forests turned and
+## sized a little differently.
+@export var tile_variation: bool = true
+## Small decoration on the tiles (decor_rules).
+@export var tile_decor: bool = true
+
+@export_group("Variation")
+## How much darker than its neighbours a tile can be (0 = none).
+@export_range(0.0, 0.3) var brightness_variation: float = 0.09
+## How far a tile can lean towards warm or cool (0 = none).
+@export_range(0.0, 0.2) var warmth_variation: float = 0.04
+## Forests are sized between these two factors.
+@export var forest_size_min: float = 0.9
+@export var forest_size_max: float = 1.08
+
+@export_group("Decoration")
+@export var decor_rules: Array[DecorRule] = []
+## Colour per material name of the decoration models, replacing the kit's own pastels with
+## the colours of this map. Materials without an entry keep their own colour.
+@export var decor_colors: Dictionary[StringName, Color] = {}
+## Decoration keeps this far from the tile centre, where cities and armies stand, and from
+## the edge, in hex sizes.
+@export var decor_ring_min: float = 0.38
+@export var decor_ring_max: float = 0.76
+
 @export_group("Rivers")
 ## A river is a channel of water between two banks, lying along a tile edge on the lower
 ## of its two tiles. Widths are relative to the hex size.
@@ -83,6 +110,16 @@ const PLANT_CLEARANCE: float = 0.01
 ## Trees spread by the debug aid stand within this distance of the tile centre, in hex sizes.
 const SPREAD_RADIUS: float = 0.72
 const GOLDEN_ANGLE: float = 2.399963229728653
+const EFFECT_VARIATION: StringName = &"variation"
+const EFFECT_DECOR: StringName = &"decor"
+## Salts for the fixed per-tile numbers, one per use, so they do not move together.
+const SALT_BRIGHTNESS: int = 11
+const SALT_WARMTH: int = 12
+const SALT_FOREST_SIZE: int = 13
+const SALT_FOREST_TURN: int = 14
+const SALT_DECOR: int = 100
+## Decoration reaches at most this share of the height of the clouds.
+const DECOR_UNDER_CLOUDS: float = 0.85
 const KIND_FLAT: StringName = &"flat"
 const KIND_DETAIL: String = "detail"
 
@@ -90,6 +127,9 @@ var _tile_meshes: Dictionary[StringName, Mesh] = {}
 var _tall_keys: Dictionary[StringName, bool] = {}
 var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
 var _forests: Dictionary[StringName, Mesh] = {}
+var _decor_meshes: Dictionary[PackedScene, Mesh] = {}
+## Effects switched while the game runs; without an entry the exported value holds.
+var _effect_overrides: Dictionary[StringName, bool] = {}
 ## Debug overrides of the forests' look (set_forest_look); -1 and 100 are the set's own.
 var _tree_count_override: int = -1
 var _tree_size_percent: int = 100
@@ -113,6 +153,135 @@ func set_tile_gaps(shown: bool) -> void:
 	if shown != _gaps_shown:
 		_tile_meshes.clear()
 	super.set_tile_gaps(shown)
+
+
+func effect_keys() -> Array[StringName]:
+	return [EFFECT_VARIATION, EFFECT_DECOR]
+
+
+func is_effect_on(key: StringName) -> bool:
+	if _effect_overrides.has(key):
+		return _effect_overrides[key]
+	match key:
+		EFFECT_VARIATION:
+			return tile_variation
+		EFFECT_DECOR:
+			return tile_decor
+	return false
+
+
+func set_effect(key: StringName, on: bool) -> void:
+	_effect_overrides[key] = on
+	_forget_built()
+
+
+func reset_effects() -> void:
+	if not _effect_overrides.is_empty():
+		_effect_overrides.clear()
+		_forget_built()
+
+
+## Everything built so far is built again when asked for next.
+func _forget_built() -> void:
+	_tile_meshes.clear()
+	_tall_keys.clear()
+	_forests.clear()
+	_decor_meshes.clear()
+	_cache.clear()
+
+
+func tile_tint(climate: TerrainClimate, hex: Vector2i) -> Color:
+	# Water keeps one colour, so the sea runs on beyond the map without a seam.
+	if climate.is_water or not is_effect_on(EFFECT_VARIATION):
+		return Color.WHITE
+	var shade: float = 1.0 - brightness_variation * TileNoise.value(hex, SALT_BRIGHTNESS)
+	var warmth: float = warmth_variation * (TileNoise.value(hex, SALT_WARMTH) * 2.0 - 1.0)
+	# Warm takes a little blue away, cool a little red.
+	return Color(shade * (1.0 - maxf(-warmth, 0.0)), shade, shade * (1.0 - maxf(warmth, 0.0)))
+
+
+func forest_variation(hex: Vector2i) -> Basis:
+	if not is_effect_on(EFFECT_VARIATION):
+		return Basis.IDENTITY
+	var size: float = TileNoise.between(hex, SALT_FOREST_SIZE, forest_size_min, forest_size_max)
+	return Basis(Vector3.UP, TileNoise.value(hex, SALT_FOREST_TURN) * TAU).scaled(Vector3(size, size, size))
+
+
+func decor_layers(map: HexMap, layout: HexLayout) -> Array[DecorLayer]:
+	var layers: Array[DecorLayer] = []
+	if not is_effect_on(EFFECT_DECOR):
+		return layers
+	for index: int in decor_rules.size():
+		var rule: DecorRule = decor_rules[index]
+		var layer: DecorLayer = DecorLayer.new()
+		layer.name = StringName(rule.model.resource_path.get_file().get_basename())
+		layer.mesh = _decor_mesh(rule.model)
+		for hex: Vector2i in map.all_hexes():
+			if _takes_decor(map, hex, rule, index):
+				_scatter(layer, layout, hex, rule, index)
+		if not layer.transforms.is_empty():
+			layers.append(layer)
+	return layers
+
+
+## Decoration lies on flat land of the rule's climates; tiles with a relief are full already.
+func _takes_decor(map: HexMap, hex: Vector2i, rule: DecorRule, index: int) -> bool:
+	var climate: TerrainClimate = map.get_climate(hex)
+	if climate.is_water or not rule.climates.has(climate.id) or relief_models.has(map.get_relief(hex).id):
+		return false
+	if map.has_forest(hex) and not rule.in_forest:
+		return false
+	return TileNoise.value(hex, SALT_DECOR + index * 16) * 100.0 < rule.percent
+
+
+func _scatter(layer: DecorLayer, layout: HexLayout, hex: Vector2i, rule: DecorRule, index: int) -> void:
+	var salt: int = SALT_DECOR + index * 16
+	var count: int = rule.count_min + int(TileNoise.value(hex, salt + 1) * (rule.count_max - rule.count_min + 1))
+	for piece: int in mini(count, rule.count_max):
+		var angle: float = TileNoise.value(hex, salt + 2 + piece * 3) * TAU
+		var distance: float = TileNoise.between(hex, salt + 3 + piece * 3, decor_ring_min, decor_ring_max) * hex_size
+		var size: float = TileNoise.between(hex, salt + 4 + piece * 3, rule.scale_min, rule.scale_max)
+		# Never so high that it shows above the clouds of an unexplored tile.
+		size = minf(size, cloud_top * DECOR_UNDER_CLOUDS / maxf(layer.mesh.get_aabb().end.y, 0.001))
+		var basis: Basis = Basis(Vector3.UP, angle * 1.7).scaled(Vector3(size, size, size))
+		layer.transforms.append(Transform3D(basis, layout.to_world(hex) + Vector3(cos(angle), 0.0, sin(angle)) * distance))
+		layer.hexes.append(hex)
+
+
+## The model as one mesh that carries its colours in its vertices: all decoration then
+## shares the one plain material of this set.
+func _decor_mesh(scene: PackedScene) -> Mesh:
+	if _decor_meshes.has(scene):
+		return _decor_meshes[scene]
+	var root: Node = scene.instantiate()
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_colored(tool, root, Transform3D.IDENTITY)
+	root.free()
+	var mesh: ArrayMesh = tool.commit()
+	mesh.surface_set_material(0, material())
+	_decor_meshes[scene] = mesh
+	return mesh
+
+
+func _add_colored(tool: SurfaceTool, node: Node, parent: Transform3D) -> void:
+	var spatial: Node3D = node as Node3D
+	var transform: Transform3D = parent * spatial.transform if spatial != null else parent
+	var instance: MeshInstance3D = node as MeshInstance3D
+	if instance != null and instance.mesh != null:
+		for surface: int in instance.mesh.get_surface_count():
+			var arrays: Array = instance.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var own: BaseMaterial3D = instance.mesh.surface_get_material(surface) as BaseMaterial3D
+			var color: Color = decor_colors.get(StringName(own.resource_name), own.albedo_color) if own != null else Color.WHITE
+			tool.set_color(color)
+			for i: int in indices.size():
+				tool.set_normal((transform.basis * normals[indices[i]]).normalized())
+				tool.add_vertex(transform * vertices[indices[i]])
+	for child: Node in node.get_children():
+		_add_colored(tool, child, transform)
 
 
 func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]:
