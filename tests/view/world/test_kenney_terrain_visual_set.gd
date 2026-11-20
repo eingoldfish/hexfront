@@ -87,7 +87,7 @@ func test_tiles_are_built_once() -> void:
 
 func test_forest_is_a_group_of_trees_inside_the_tile() -> void:
 	var bounds: AABB = _visuals.forest_mesh().get_aabb()
-	assert_gt(_visuals.tree_spots.size(), 3, "a forest is more than a few trees")
+	assert_gte(_visuals.tree_spots.size(), 20, "many small trees make a tile look big")
 	assert_gt(bounds.size.y, 0.3)
 	assert_lt(maxf(absf(bounds.position.x), absf(bounds.end.x)), HexLayout.new(_visuals.hex_size).hex_width() * 0.5)
 	assert_almost_eq(bounds.position.y, 0.0, 0.01, "trees stand on the ground")
