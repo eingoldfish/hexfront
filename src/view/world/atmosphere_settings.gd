@@ -31,6 +31,13 @@ extends Resource
 @export var haze_begin: float = 0.1
 @export var haze_end: float = 0.6
 
+@export_group("Backdrop")
+## Behind everything a gradient from one colour at the top of the screen to another at the
+## bottom, instead of one flat colour. Seen where no sea or ground fills the picture.
+@export var backdrop: bool = true
+@export var backdrop_top: Color = Color(0.62, 0.74, 0.9)
+@export var backdrop_bottom: Color = Color(0.07, 0.11, 0.22)
+
 @export_group("Shadows")
 @export var shadow_bias: float = 0.03
 @export var shadow_normal_bias: float = 0.6

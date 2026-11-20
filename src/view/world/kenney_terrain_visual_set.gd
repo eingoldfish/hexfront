@@ -53,6 +53,10 @@ extends ProceduralTerrainVisualSet
 @export var water_surface: bool = true
 ## A narrow strip of sand in the water along every coast.
 @export var coast_strip: bool = true
+## The sea beyond the map fades into the haze, so the map has no visible edge.
+@export var edge_in_haze: bool = true
+## Instead: the sea ends a little beyond the map and falls off the edge of the world.
+@export var edge_waterfall: bool = false
 
 @export_group("Variation")
 ## How much darker than its neighbours a tile can be (0 = none).
@@ -86,6 +90,18 @@ extends ProceduralTerrainVisualSet
 @export_range(0.0, 1.0) var water_glitter: float = 0.35
 ## How fast the water of a river runs, in world units per second.
 @export var river_speed: float = 0.35
+
+@export_group("Map edge")
+## The colour the sea fades into far from the map; the haze of the atmosphere.
+@export var edge_fade_color: Color = Color(0.72, 0.8, 0.9)
+## Where the fading begins and where the sea is all haze, in map radii from the middle.
+@export var edge_fade_begin: float = 1.15
+@export var edge_fade_end: float = 2.6
+@export var waterfall_shader: Shader
+## How far beyond the map the sea reaches before it falls, in hex sizes, and how far down
+## the fall hangs, in world units.
+@export var waterfall_rim: float = 3.0
+@export var waterfall_depth: float = 16.0
 
 @export_group("Coast")
 ## Width of the strip of sand, in hex sizes, and its height above the water.
@@ -139,6 +155,8 @@ const EFFECT_VARIATION: StringName = &"variation"
 const EFFECT_DECOR: StringName = &"decor"
 const EFFECT_WATER: StringName = &"water"
 const EFFECT_COAST: StringName = &"coast"
+const EFFECT_EDGE: StringName = &"edge"
+const EFFECT_WATERFALL: StringName = &"waterfall"
 ## Salts for the fixed per-tile numbers, one per use, so they do not move together.
 const SALT_BRIGHTNESS: int = 11
 const SALT_WARMTH: int = 12
@@ -188,7 +206,7 @@ func set_tile_gaps(shown: bool) -> void:
 
 
 func effect_keys() -> Array[StringName]:
-	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER, EFFECT_COAST]
+	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER, EFFECT_COAST, EFFECT_EDGE, EFFECT_WATERFALL]
 
 
 func is_effect_on(key: StringName) -> bool:
@@ -203,6 +221,10 @@ func is_effect_on(key: StringName) -> bool:
 			return water_surface and water_shader != null
 		EFFECT_COAST:
 			return coast_strip
+		EFFECT_EDGE:
+			return edge_in_haze
+		EFFECT_WATERFALL:
+			return edge_waterfall and waterfall_shader != null
 	return false
 
 
@@ -345,6 +367,12 @@ func prepare_map(map: HexMap, layout: HexLayout) -> void:
 		water.set_shader_parameter(&"map_radius", float(map.radius))
 		water.set_shader_parameter(&"hex_size", layout.size)
 		water.set_shader_parameter(&"edge_dirs", edge_dirs)
+		# A sea that falls off the edge has no far distance to fade into.
+		var world_radius: float = layout.hex_width() * (map.radius + 1)
+		water.set_shader_parameter(&"use_fade", is_effect_on(EFFECT_EDGE) and not is_effect_on(EFFECT_WATERFALL))
+		water.set_shader_parameter(&"fade_color", edge_fade_color)
+		water.set_shader_parameter(&"fade_begin", world_radius * edge_fade_begin)
+		water.set_shader_parameter(&"fade_end", world_radius * edge_fade_end)
 
 
 func _water_material(with_foam: bool) -> ShaderMaterial:
@@ -383,13 +411,26 @@ func _noise() -> NoiseTexture2D:
 
 
 ## The open sea beyond the map is the same water, without foam: there is no coast out there.
+## It reaches beyond every view, or with the waterfall only a little way and then falls.
 func open_sea_mesh(inner_radius: float, climate_id: StringName) -> Mesh:
 	if not is_effect_on(EFFECT_WATER):
 		return super.open_sea_mesh(inner_radius, climate_id)
 	# Nobody sees out there: it carries the shade of water out of sight as its colour.
 	var shade: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
-	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, shade)
+	if not is_effect_on(EFFECT_WATERFALL):
+		var endless: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, inner_radius * open_sea_reach, shade)
+		endless.surface_set_material(0, _water_material(false))
+		return endless
+	var rim: float = inner_radius + waterfall_rim * hex_size
+	var mesh: ArrayMesh = LowPolyMeshes.hex_ring(inner_radius, rim, shade)
 	mesh.surface_set_material(0, _water_material(false))
+	LowPolyMeshes.hex_skirt(rim, waterfall_depth, shade, mesh)
+	var fall: ShaderMaterial = ShaderMaterial.new()
+	fall.shader = waterfall_shader
+	fall.set_shader_parameter(&"water_color", climate_colors.get(climate_id, Color.NAVY_BLUE))
+	fall.set_shader_parameter(&"foam_color", foam_color)
+	fall.set_shader_parameter(&"noise", _noise())
+	mesh.surface_set_material(1, fall)
 	return mesh
 
 

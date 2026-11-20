@@ -92,11 +92,11 @@ void fragment() {
 		color = mix(color, foam_color, clamp(foam, 0.0, 1.0) * foam_strength);
 	}
 
+	// The instance colour darkens water out of sight, like every other layer.
+	color *= pow(min(COLOR.rgb * lighten, vec3(1.0)), vec3(2.2));
 	if (use_fade) {
 		color = mix(color, fade_color, smoothstep(fade_begin, fade_end, length(world_position.xz)));
 	}
-
-	// The instance colour darkens water out of sight, like every other layer.
-	ALBEDO = color * pow(min(COLOR.rgb * lighten, vec3(1.0)), vec3(2.2));
+	ALBEDO = color;
 	ROUGHNESS = 1.0;
 }

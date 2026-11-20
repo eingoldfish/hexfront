@@ -305,3 +305,59 @@ func test_the_beach_can_be_switched_off_and_moves_the_foam() -> void:
 	view.show_map(map, _visuals)
 	for variant: int in 4:
 		assert_null(view.layer(WorldMapView.coast_layer_name(variant)))
+
+
+# --- The edge of the map ---
+
+
+func _open_sea_materials(map: HexMap) -> Mesh:
+	var layout: HexLayout = HexLayout.new()
+	layout.heights = _visuals.tile_heights(map)
+	_visuals.prepare_map(map, layout)
+	return _visuals.open_sea_mesh(layout.hex_width() * map.radius, &"deep_ocean")
+
+
+func test_the_sea_beyond_the_map_fades_into_the_haze() -> void:
+	var map: HexMap = _island()
+	var sea: Mesh = _open_sea_materials(map)
+	assert_eq(sea.get_surface_count(), 1, "one endless surface, no wall")
+	var water: ShaderMaterial = sea.surface_get_material(0)
+	assert_true(water.get_shader_parameter(&"use_fade"))
+	var world_radius: float = HexLayout.new().hex_width() * (map.radius + 1)
+	assert_gt(water.get_shader_parameter(&"fade_begin"), world_radius, "nothing on the map itself fades")
+	assert_gt(water.get_shader_parameter(&"fade_end"), water.get_shader_parameter(&"fade_begin"))
+	assert_gt(maxf(sea.get_aabb().size.x, sea.get_aabb().size.z), world_radius * 20.0, "the sea reaches beyond every view")
+	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_EDGE, false)
+	water = _open_sea_materials(map).surface_get_material(0)
+	assert_false(water.get_shader_parameter(&"use_fade"), "the fading has its own switch")
+
+
+func test_with_the_waterfall_the_sea_ends_a_little_beyond_the_map_and_falls() -> void:
+	assert_false(_visuals.is_effect_on(KenneyTerrainVisualSet.EFFECT_WATERFALL), "off unless asked for")
+	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_WATERFALL, true)
+	var map: HexMap = _island()
+	var inner: float = HexLayout.new().hex_width() * map.radius
+	var sea: Mesh = _open_sea_materials(map)
+	assert_eq(sea.get_surface_count(), 2, "the rim of the sea and the wall of falling water")
+	var rim: float = inner + _visuals.waterfall_rim * _visuals.hex_size
+	assert_almost_eq(maxf(sea.get_aabb().size.x, sea.get_aabb().size.z), rim * 2.0, 0.01, "the sea ends at the rim, corner to corner")
+	assert_almost_eq(sea.get_aabb().position.y, -_visuals.waterfall_depth, 0.001, "the fall hangs down from it")
+	var water: ShaderMaterial = sea.surface_get_material(0)
+	assert_false(water.get_shader_parameter(&"use_fade"), "a sea that falls has no distance to fade into")
+	var fall: ShaderMaterial = sea.surface_get_material(1) as ShaderMaterial
+	assert_not_null(fall)
+	assert_eq(fall.shader, _visuals.waterfall_shader)
+	# The wall faces away from the middle, so it is seen from outside and not from the map.
+	var arrays: Array = sea.surface_get_arrays(1)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for triangle: int in vertices.size() / 3:
+		var a: Vector3 = vertices[triangle * 3]
+		var b: Vector3 = vertices[triangle * 3 + 1]
+		var c: Vector3 = vertices[triangle * 3 + 2]
+		# Godot's front faces are wound clockwise: their normal is (c - a) x (b - a).
+		var facing: Vector3 = (c - a).cross(b - a)
+		var outwards: Vector3 = Vector3(a.x + b.x + c.x, 0.0, a.z + b.z + c.z)
+		assert_gt(facing.dot(outwards), 0.0, "triangle %d faces outwards" % triangle)
+	for i: int in vertices.size():
+		assert_almost_eq(uvs[i].y, 0.0 if is_zero_approx(vertices[i].y) else 1.0, 0.001, "UV.y runs from the rim down")

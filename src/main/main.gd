@@ -70,6 +70,8 @@ const GRAPHICS_LABELS: Dictionary[StringName, String] = {
 	&"decor": "Kleine Deko",
 	&"water": "Wasserfläche",
 	&"coast": "Sandstreifen",
+	&"edge": "Kartenrand im Dunst",
+	&"waterfall": "Wasserfall am Rand",
 }
 
 

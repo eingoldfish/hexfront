@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="ProceduralBattleVisualSet" format=3]
+[gd_resource type="Resource" script_class="ProceduralBattleVisualSet" format=3 uid="uid://843rm8brur7p"]
 
-[ext_resource type="Script" path="res://src/view/battle/procedural_battle_visual_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://xgkw77337am7" path="res://src/view/battle/procedural_battle_visual_set.gd" id="1_set"]
 
 [resource]
 script = ExtResource("1_set")

@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://src/view/world/decor_rule.gd" id="s_decor"]
 [ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="sh_water"]
 [ext_resource type="Shader" path="res://assets/shaders/river.gdshader" id="sh_river"]
+[ext_resource type="Shader" path="res://assets/shaders/waterfall.gdshader" id="sh_waterfall"]
 [ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/grass_leafs.glb" id="d_grass_leafs"]
 [ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/plant_bushSmall.glb" id="d_plant_bushSmall"]
 [ext_resource type="PackedScene" path="res://assets/kenney_nature_kit/flower_redA.glb" id="d_flower_redA"]
@@ -176,6 +177,7 @@ plant_cells = Dictionary[StringName, Vector2i]({
 })
 water_shader = ExtResource("sh_water")
 river_shader = ExtResource("sh_river")
+waterfall_shader = ExtResource("sh_waterfall")
 decor_rules = Array[DecorRule]([SubResource("rule_0"), SubResource("rule_1"), SubResource("rule_2"), SubResource("rule_3"), SubResource("rule_4"), SubResource("rule_5"), SubResource("rule_6"), SubResource("rule_7"), SubResource("rule_8")])
 decor_colors = Dictionary[StringName, Color]({
 &"grass": Color(0.27, 0.56, 0.24, 1),

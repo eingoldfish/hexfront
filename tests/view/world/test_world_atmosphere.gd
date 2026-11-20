@@ -99,3 +99,20 @@ func test_it_follows_another_camera_when_told() -> void:
 	assert_eq(_sun.directional_shadow_max_distance, before, "the old camera is no longer followed")
 	battle.set_view_size(30.0)
 	assert_ne(_sun.directional_shadow_max_distance, before)
+
+
+func test_the_backdrop_is_a_gradient_behind_everything() -> void:
+	var environment: Environment = _environment.environment
+	var backdrop: CanvasLayer = _atmosphere.get_node("Backdrop")
+	assert_eq(environment.background_mode, Environment.BG_CANVAS)
+	assert_eq(environment.background_canvas_max_layer, WorldAtmosphere.BACKDROP_LAYER)
+	assert_true(backdrop.visible)
+	assert_lt(backdrop.layer, 0, "below the game's own 2D layers")
+	var picture: TextureRect = backdrop.get_child(0)
+	var gradient: GradientTexture2D = picture.texture
+	assert_eq(gradient.gradient.get_color(0), _settings.backdrop_top)
+	assert_eq(gradient.gradient.get_color(1), _settings.backdrop_bottom)
+	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps go through to the map")
+	_atmosphere.set_look(false)
+	assert_false(backdrop.visible)
+	assert_ne(environment.background_mode, Environment.BG_CANVAS, "the scene's plain background again")

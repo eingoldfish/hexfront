@@ -7,6 +7,9 @@ extends Node
 ##
 ## Looks only. Nothing here runs per frame: the fit follows the camera's view_changed.
 
+## The canvas layer of the backdrop: below everything else that is drawn in 2D.
+const BACKDROP_LAYER: int = -100
+
 @export var settings: AtmosphereSettings
 @export var sun: DirectionalLight3D
 @export var world_environment: WorldEnvironment
@@ -20,6 +23,9 @@ var _plain_sun_energy: float
 var _plain_ambient_color: Color
 var _plain_ambient_energy: float
 var _plain_tonemap: Environment.ToneMapper
+var _plain_background: Environment.BGMode
+## The gradient behind everything, on a canvas layer below all others.
+var _backdrop: CanvasLayer
 
 
 func _ready() -> void:
@@ -29,6 +35,8 @@ func _ready() -> void:
 	_plain_ambient_color = environment.ambient_light_color
 	_plain_ambient_energy = environment.ambient_light_energy
 	_plain_tonemap = environment.tonemap_mode
+	_plain_background = environment.background_mode
+	_build_backdrop()
 	_shadows_on = settings.shadows
 	_look_on = settings.enabled
 	_apply()
@@ -63,6 +71,28 @@ func follow(camera: WorldCamera) -> void:
 	_fit()
 
 
+func _build_backdrop() -> void:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, settings.backdrop_top)
+	gradient.set_color(1, settings.backdrop_bottom)
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.0, 0.0)
+	texture.fill_to = Vector2(0.0, 1.0)
+	texture.width = 4
+	texture.height = 128
+	var picture: TextureRect = TextureRect.new()
+	picture.texture = texture
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop = CanvasLayer.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.layer = BACKDROP_LAYER
+	_backdrop.add_child(picture)
+	add_child(_backdrop)
+
+
 func _apply() -> void:
 	var environment: Environment = world_environment.environment
 	sun.shadow_enabled = _shadows_on
@@ -84,6 +114,10 @@ func _apply() -> void:
 	environment.fog_light_color = settings.haze_color
 	environment.fog_density = settings.haze_strength
 	environment.fog_sun_scatter = 0.0
+	var with_backdrop: bool = _look_on and settings.backdrop
+	_backdrop.visible = with_backdrop
+	environment.background_mode = Environment.BG_CANVAS if with_backdrop else _plain_background
+	environment.background_canvas_max_layer = BACKDROP_LAYER
 	_fit()
 
 

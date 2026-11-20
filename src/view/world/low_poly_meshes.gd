@@ -38,6 +38,30 @@ static func hex_ring(inner_radius: float, outer_radius: float, color: Color) -> 
 	return st.commit()
 
 
+## A wall hanging down from a hexagon of `radius` at y = 0 to y = -`depth`, facing outwards,
+## turned like hex_ring(). UV.x runs along the wall in world units, UV.y from 0 at the top to
+## 1 at the bottom. Added to `into` as one more surface if given.
+static func hex_skirt(radius: float, depth: float, color: Color, into: ArrayMesh = null) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	for i: int in HEX_SIDES:
+		var from: Vector3 = _hex_corner(radius, i)
+		var to: Vector3 = _hex_corner(radius, (i + 1) % HEX_SIDES)
+		var down: Vector3 = Vector3(0.0, -depth, 0.0)
+		var normal: Vector3 = (from + to).normalized()
+		# Wound so the wall faces away from the middle.
+		var corners: Array[Vector3] = [from, to + down, to, from, from + down, to + down]
+		var uvs: Array[Vector2] = [
+			Vector2(i * radius, 0.0), Vector2((i + 1) * radius, 1.0), Vector2((i + 1) * radius, 0.0),
+			Vector2(i * radius, 0.0), Vector2(i * radius, 1.0), Vector2((i + 1) * radius, 1.0),
+		]
+		for corner: int in corners.size():
+			st.set_color(color)
+			st.set_normal(normal)
+			st.set_uv(uvs[corner])
+			st.add_vertex(corners[corner])
+	return st.commit(into)
+
+
 ## A cone with `sides` faces; `cap_from` (0..1 of the height) starts the cap colour band.
 static func cone(
 	radius: float, height: float, sides: int, base_color: Color, cap_color: Color, cap_from: float
