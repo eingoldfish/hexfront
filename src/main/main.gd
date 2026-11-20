@@ -69,6 +69,7 @@ const GRAPHICS_LABELS: Dictionary[StringName, String] = {
 	&"variation": "Feld-Abwechslung",
 	&"decor": "Kleine Deko",
 	&"water": "Wasserfläche",
+	&"coast": "Sandstreifen",
 }
 
 

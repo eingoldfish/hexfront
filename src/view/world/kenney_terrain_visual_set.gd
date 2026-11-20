@@ -51,6 +51,8 @@ extends ProceduralTerrainVisualSet
 ## The sea as one moving surface with foam at the coast instead of flat tiles at stepped
 ## heights, and rivers with running water.
 @export var water_surface: bool = true
+## A narrow strip of sand in the water along every coast.
+@export var coast_strip: bool = true
 
 @export_group("Variation")
 ## How much darker than its neighbours a tile can be (0 = none).
@@ -84,6 +86,12 @@ extends ProceduralTerrainVisualSet
 @export_range(0.0, 1.0) var water_glitter: float = 0.35
 ## How fast the water of a river runs, in world units per second.
 @export var river_speed: float = 0.35
+
+@export_group("Coast")
+## Width of the strip of sand, in hex sizes, and its height above the water.
+@export var coast_width: float = 0.13
+@export var coast_height: float = 0.02
+@export var coast_color: Color = Color(0.93, 0.86, 0.66)
 
 @export_group("Rivers")
 ## A river is a channel of water between two banks, lying along a tile edge on the lower
@@ -130,6 +138,7 @@ const GOLDEN_ANGLE: float = 2.399963229728653
 const EFFECT_VARIATION: StringName = &"variation"
 const EFFECT_DECOR: StringName = &"decor"
 const EFFECT_WATER: StringName = &"water"
+const EFFECT_COAST: StringName = &"coast"
 ## Salts for the fixed per-tile numbers, one per use, so they do not move together.
 const SALT_BRIGHTNESS: int = 11
 const SALT_WARMTH: int = 12
@@ -179,7 +188,7 @@ func set_tile_gaps(shown: bool) -> void:
 
 
 func effect_keys() -> Array[StringName]:
-	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER]
+	return [EFFECT_VARIATION, EFFECT_DECOR, EFFECT_WATER, EFFECT_COAST]
 
 
 func is_effect_on(key: StringName) -> bool:
@@ -192,6 +201,8 @@ func is_effect_on(key: StringName) -> bool:
 			return tile_decor
 		EFFECT_WATER:
 			return water_surface and water_shader != null
+		EFFECT_COAST:
+			return coast_strip
 	return false
 
 
@@ -345,6 +356,8 @@ func _water_material(with_foam: bool) -> ShaderMaterial:
 		water.set_shader_parameter(&"foam_color", foam_color)
 		water.set_shader_parameter(&"noise", _noise())
 		water.set_shader_parameter(&"use_foam", with_foam)
+		# The foam begins where the beach ends.
+		water.set_shader_parameter(&"foam_offset", coast_width * hex_size if is_effect_on(EFFECT_COAST) else 0.0)
 		water.set_shader_parameter(&"foam_width", foam_width * hex_size)
 		water.set_shader_parameter(&"foam_strength", foam_strength)
 		water.set_shader_parameter(&"patch_strength", water_patch_strength)
@@ -400,6 +413,20 @@ func relief_mesh(_relief_id: StringName) -> Mesh:
 
 func river_lies_on_lower_tile() -> bool:
 	return true
+
+
+func coast_mesh(left_flares: bool, right_flares: bool) -> Mesh:
+	if not is_effect_on(EFFECT_COAST):
+		return null
+	var key: StringName = StringName("coast_%s_%s" % [left_flares, right_flares])
+	if not _cache.has(key):
+		var mesh: ArrayMesh = LowPolyMeshes.mitred_band(
+			hex_size, PackedFloat32Array([coast_width * hex_size]), PackedFloat32Array([coast_height]),
+			PackedColorArray([coast_color]), PackedInt32Array(), null, left_flares, right_flares
+		)
+		mesh.surface_set_material(0, material())
+		_cache[key] = mesh
+	return _cache[key]
 
 
 ## Bank, water, bank, from the edge into the tile. With running water the water is a

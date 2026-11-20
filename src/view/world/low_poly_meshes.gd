@@ -246,20 +246,25 @@ static func striped_wall(length: float, height: float, thickness: float, stripes
 ## `length` long at the edge and gets shorter further in, cut off at 60 degrees at both
 ## ends: two such bands on neighbouring edges of one hexagon meet without overlapping.
 ## With `only`, just the stripes with these indices are built (the others leave their
-## place empty); with `into`, they are added to that mesh as one more surface.
+## place empty); with `into`, they are added to that mesh as one more surface. An end that
+## flares gets longer further in instead: it then follows the hexagon's next edge, where
+## the band goes on beyond that edge on the neighbouring tile.
 static func mitred_band(
 	length: float, widths: PackedFloat32Array, heights: PackedFloat32Array, colors: PackedColorArray,
-	only: PackedInt32Array = [], into: ArrayMesh = null
+	only: PackedInt32Array = [], into: ArrayMesh = null, left_flares: bool = false, right_flares: bool = false
 ) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
 	var near: float = 0.0
+	var left: float = MITRE if left_flares else -MITRE
+	var right: float = MITRE if right_flares else -MITRE
 	for i: int in widths.size():
 		var far: float = near + widths[i]
 		if only.is_empty() or only.has(i):
-			var near_half: float = length * 0.5 - near * MITRE
-			var far_half: float = length * 0.5 - far * MITRE
 			var y: float = heights[i]
-			_quad(st, Vector3(-near_half, y, near), Vector3(-far_half, y, far), Vector3(far_half, y, far), Vector3(near_half, y, near), colors[i])
+			_quad(
+				st, Vector3(-length * 0.5 - near * left, y, near), Vector3(-length * 0.5 - far * left, y, far),
+				Vector3(length * 0.5 + far * right, y, far), Vector3(length * 0.5 + near * right, y, near), colors[i]
+			)
 		near = far
 	return st.commit(into)
 

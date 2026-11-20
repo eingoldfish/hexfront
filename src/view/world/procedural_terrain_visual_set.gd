@@ -161,6 +161,10 @@ func forest_mesh(_key: StringName = &"") -> Mesh:
 		return LowPolyMeshes.tree_group(offsets, s, crown_color, trunk_color))
 
 
+func coast_mesh(_left_flares: bool, _right_flares: bool) -> Mesh:
+	return null
+
+
 func river_lies_on_lower_tile() -> bool:
 	return false
 

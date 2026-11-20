@@ -219,3 +219,89 @@ func test_the_map_view_tells_river_pieces_which_way_they_flow() -> void:
 	view.apply_visibility({} as Dictionary[Vector2i, bool], 0.45)
 	for i: int in data.colors.size():
 		assert_eq(data.colors[i].a, data.base_colors[i].a)
+
+
+# --- The strip of sand along the coast ---
+
+
+func test_a_strip_of_sand_lies_in_the_water_along_every_edge_to_land() -> void:
+	var map: HexMap = _island()
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(map, _visuals)
+	var expected: int = 0
+	for hex: Vector2i in map.all_hexes():
+		if map.get_climate(hex).is_water:
+			for other: Vector2i in HexMath.neighbors(hex):
+				if map.contains(other) and not map.get_climate(other).is_water:
+					expected += 1
+	var pieces: int = 0
+	var half_width: float = view.layout.hex_width() * 0.5
+	for variant: int in 4:
+		var data: WorldMapView.LayerData = view.layer_data(WorldMapView.coast_layer_name(variant))
+		if data == null:
+			continue
+		for i: int in data.transforms.size():
+			pieces += 1
+			var piece: Transform3D = data.transforms[i]
+			var own: Vector2i = view.layout.from_world(piece * Vector3(0, 0, 0.1))
+			var beyond: Vector2i = view.layout.from_world(piece * Vector3(0, 0, -0.1))
+			assert_eq(own, data.hexes[i], "the strip belongs to the tile it lies on")
+			assert_true(map.get_climate(own).is_water, "it lies in the water")
+			assert_false(map.get_climate(beyond).is_water, "along an edge to land")
+			assert_almost_eq(piece.origin.y, view.layout.height_of(own), 0.0001, "on the height of the water")
+			var centre: Vector3 = view.layout.to_world(own)
+			assert_almost_eq(Vector2(piece.origin.x - centre.x, piece.origin.z - centre.z).length(), half_width, 0.001)
+	assert_eq(pieces, expected)
+	assert_gt(expected, 10)
+
+
+func test_the_strips_of_neighbouring_tiles_meet_without_a_gap() -> void:
+	# Around the island every water tile at the coast has a water tile beside it at both
+	# ends of its strips or a second strip of its own: ends flare or are cut short to fit.
+	var map: HexMap = _island()
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(map, _visuals)
+	var width: float = _visuals.coast_width * _visuals.hex_size
+	var inner_ends: Array[Vector3] = []
+	for variant: int in 4:
+		var data: WorldMapView.LayerData = view.layer_data(WorldMapView.coast_layer_name(variant))
+		if data == null:
+			continue
+		var bounds: AABB = _visuals.coast_mesh(variant & WorldMapView.COAST_LEFT_FLARES != 0, variant & WorldMapView.COAST_RIGHT_FLARES != 0).get_aabb()
+		assert_almost_eq(bounds.size.z, width, 0.001)
+		for piece: Transform3D in data.transforms:
+			# The two corners of the strip's far side, where it meets the next strip.
+			var left_flares: bool = variant & WorldMapView.COAST_LEFT_FLARES != 0
+			var right_flares: bool = variant & WorldMapView.COAST_RIGHT_FLARES != 0
+			var half: float = _visuals.hex_size * 0.5
+			var reach: float = width * LowPolyMeshes.MITRE
+			inner_ends.append(piece * Vector3(-half - (reach if left_flares else -reach), 0, width))
+			inner_ends.append(piece * Vector3(half + (reach if right_flares else -reach), 0, width))
+	for i: int in inner_ends.size():
+		var partners: int = 0
+		for j: int in inner_ends.size():
+			if i != j and Vector2(inner_ends[i].x - inner_ends[j].x, inner_ends[i].z - inner_ends[j].z).length() < 0.001:
+				partners += 1
+		assert_eq(partners, 1, "end %d of the beach meets exactly one other strip" % i)
+
+
+func test_the_beach_can_be_switched_off_and_moves_the_foam() -> void:
+	var map: HexMap = _island()
+	var layout: HexLayout = HexLayout.new()
+	_visuals.prepare_map(map, layout)
+	var key: StringName = _visuals.tile_key(_climate(&"deep_ocean"), _flat(), Vector2i(3, 0))
+	var water: ShaderMaterial = _visuals.tile_mesh(key).surface_get_material(0)
+	assert_almost_eq(water.get_shader_parameter(&"foam_offset"), _visuals.coast_width * _visuals.hex_size, 0.0001, "the foam begins where the beach ends")
+	_visuals.set_effect(KenneyTerrainVisualSet.EFFECT_COAST, false)
+	assert_null(_visuals.coast_mesh(false, false))
+	_visuals.prepare_map(map, layout)
+	key = _visuals.tile_key(_climate(&"deep_ocean"), _flat(), Vector2i(3, 0))
+	water = _visuals.tile_mesh(key).surface_get_material(0)
+	assert_eq(water.get_shader_parameter(&"foam_offset"), 0.0, "without a beach the foam lies at the edge")
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(map, _visuals)
+	for variant: int in 4:
+		assert_null(view.layer(WorldMapView.coast_layer_name(variant)))

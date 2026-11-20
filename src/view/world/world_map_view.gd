@@ -8,6 +8,10 @@ const LAYER_TILES: StringName = &"Tiles"
 const LAYER_FOREST: StringName = &"Forest"
 const LAYER_RIVERS: StringName = &"Rivers"
 const LAYER_DECOR: StringName = &"Decor"
+const LAYER_COAST: StringName = &"Coast"
+## Bits of the variant of a coast piece: which of its ends flares.
+const COAST_LEFT_FLARES: int = 1
+const COAST_RIGHT_FLARES: int = 2
 const LAYER_BASE: StringName = &"Base"
 const LAYER_OPEN_SEA: StringName = &"OpenSea"
 ## The open sea lies a hair under the tops of the water tiles: their sides vanish in it, and
@@ -65,6 +69,7 @@ func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 		_add_relief(map, visuals, relief.id)
 	_add_forest(map, visuals)
 	_add_decor(map, visuals)
+	_add_coast(map, visuals)
 	_add_rivers(map, visuals)
 	_add_roads(map, visuals)
 
@@ -245,6 +250,50 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 			colors.append(Color(1.0, 1.0, 1.0, 1.0 if towards_plus else 0.5))
 			hexes.append(hex)
 	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
+
+
+## A strip of beach on every water tile along each of its edges to land, at the foot of the
+## land. Four layers, by whether each end of a strip flares or is cut short.
+func _add_coast(map: HexMap, visuals: TerrainVisualSet) -> void:
+	if visuals.coast_mesh(false, false) == null:
+		return
+	var transforms: Dictionary[int, Array] = {}
+	var hexes: Dictionary[int, Array] = {}
+	for hex: Vector2i in map.all_hexes():
+		if not map.get_climate(hex).is_water:
+			continue
+		for direction: int in HexMath.DIRECTION_COUNT:
+			if not _is_land(map, HexMath.neighbor(hex, direction)):
+				continue
+			var piece: Transform3D = _river_transform(hex, HexMath.neighbor(hex, direction), true)
+			# An end flares where the tile beside it there is water too: the coast then
+			# goes on along that tile.
+			var variant: int = 0
+			for turn: int in [-1, 1]:
+				var beside: Vector2i = HexMath.neighbor(hex, posmod(direction + turn, HexMath.DIRECTION_COUNT))
+				if _is_land(map, beside):
+					continue
+				var towards: Vector3 = _ground(beside) - _ground(hex)
+				variant |= COAST_RIGHT_FLARES if Vector3(towards.x, 0.0, towards.z).dot(piece.basis.x) > 0.0 else COAST_LEFT_FLARES
+			if not transforms.has(variant):
+				transforms[variant] = [] as Array[Transform3D]
+				hexes[variant] = [] as Array[Vector2i]
+			transforms[variant].append(piece)
+			hexes[variant].append(hex)
+	for variant: int in transforms:
+		var colors: PackedColorArray = PackedColorArray()
+		colors.resize(transforms[variant].size())
+		colors.fill(Color.WHITE)
+		var mesh: Mesh = visuals.coast_mesh(variant & COAST_LEFT_FLARES != 0, variant & COAST_RIGHT_FLARES != 0)
+		_add_layer(coast_layer_name(variant), mesh, transforms[variant], colors, hexes[variant])
+
+
+static func coast_layer_name(variant: int) -> StringName:
+	return StringName("%s_%d" % [LAYER_COAST, variant])
+
+
+func _is_land(map: HexMap, hex: Vector2i) -> bool:
+	return map.contains(hex) and not map.get_climate(hex).is_water
 
 
 ## Where the river piece on the edge between two tiles lies. On the edge it lies on the

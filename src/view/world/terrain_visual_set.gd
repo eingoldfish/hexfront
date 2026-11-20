@@ -124,6 +124,13 @@ class DecorLayer:
 @abstract func river_lies_on_lower_tile() -> bool
 
 
+## A strip of beach along one edge of a water tile to land, or null for no beaches. Like a
+## river beside its edge it reaches from the edge (z = 0) into the water tile towards +z.
+## An end flares where the coast goes on along the neighbouring water tile, and is cut
+## short where it turns along this tile's next edge.
+@abstract func coast_mesh(left_flares: bool, right_flares: bool) -> Mesh
+
+
 ## The shared material for every mesh of this set.
 @abstract func material() -> Material
 
