@@ -69,6 +69,9 @@ extends ProceduralTerrainVisualSet
 
 ## A model vertex this far above the ground belongs to something standing on it.
 const PLANT_CLEARANCE: float = 0.01
+## Trees spread by the debug aid stand within this distance of the tile centre, in hex sizes.
+const SPREAD_RADIUS: float = 0.72
+const GOLDEN_ANGLE: float = 2.399963229728653
 const KIND_FLAT: StringName = &"flat"
 const KIND_DETAIL: String = "detail"
 
@@ -76,6 +79,9 @@ var _tile_meshes: Dictionary[StringName, Mesh] = {}
 var _tall_keys: Dictionary[StringName, bool] = {}
 var _materials: Dictionary[Texture2D, StandardMaterial3D] = {}
 var _forests: Dictionary[StringName, Mesh] = {}
+## Debug overrides of the forests' look (set_forest_look); -1 and 100 are the set's own.
+var _tree_count_override: int = -1
+var _tree_size_percent: int = 100
 
 
 func tile_key(climate: TerrainClimate, relief: TerrainRelief, hex: Vector2i) -> StringName:
@@ -122,6 +128,32 @@ func relief_mesh(_relief_id: StringName) -> Mesh:
 	return null
 
 
+func forest_tree_count() -> int:
+	return tree_spots.size()
+
+
+func set_forest_look(tree_count: int, size_percent: int) -> void:
+	var count: int = -1 if tree_count == tree_spots.size() else maxi(tree_count, 0)
+	if count == _tree_count_override and size_percent == _tree_size_percent:
+		return
+	_tree_count_override = count
+	_tree_size_percent = size_percent
+	_forests.clear()
+
+
+## Where the trees of a forest tile stand, in hex sizes from the tile centre: the set's own
+## spots, or for another number of trees an even spread over the tile.
+func forest_spots() -> PackedVector2Array:
+	if _tree_count_override < 0:
+		return tree_spots
+	var spots: PackedVector2Array = PackedVector2Array()
+	for i: int in _tree_count_override:
+		# A sunflower's pattern: every next tree a golden angle on and a little further out.
+		var distance: float = SPREAD_RADIUS * sqrt((i + 0.5) / _tree_count_override)
+		spots.append(Vector2.from_angle(i * GOLDEN_ANGLE) * distance)
+	return spots
+
+
 func forest_key(climate_id: StringName) -> StringName:
 	return climate_id if forest_textures.has(climate_id) else &""
 
@@ -165,10 +197,11 @@ func _build_forest(texture: Texture2D) -> Mesh:
 	var sources: Array[Mesh] = []
 	for model: PackedScene in tree_models:
 		sources.append(_mesh_of(model))
-	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width * tree_scale
+	var scale: float = hex_size * HexLayout.SQRT3 / model_hex_width * tree_scale * _tree_size_percent / 100.0
+	var spots: PackedVector2Array = forest_spots()
 	var merged: SurfaceTool = SurfaceTool.new()
-	for i: int in tree_spots.size():
-		var spot: Vector3 = Vector3(tree_spots[i].x, 0, tree_spots[i].y) * hex_size
+	for i: int in spots.size():
+		var spot: Vector3 = Vector3(spots[i].x, 0, spots[i].y) * hex_size
 		# Every tree a little different in size and turn, so a forest does not look stamped.
 		var size: float = scale * (0.8 + 0.1 * (i % 4))
 		var basis: Basis = Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size, size))

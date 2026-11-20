@@ -162,6 +162,53 @@ func test_a_forest_mixes_low_and_high_trees() -> void:
 	assert_between(top, 0.4 * _visuals.hex_size, 0.9 * _visuals.hex_size)
 
 
+func _tree_vertices(spots: int) -> int:
+	var total: int = 0
+	for spot: int in spots:
+		var root: Node = _visuals.tree_models[_visuals.tree_model_at(spot)].instantiate()
+		total += ((root.get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		root.free()
+	return total
+
+
+## The debug sliders: another number of trees, trees of another size.
+func test_the_forest_can_be_drawn_with_more_or_fewer_and_bigger_or_smaller_trees() -> void:
+	var own: Mesh = _visuals.forest_mesh()
+	var own_count: int = _visuals.forest_tree_count()
+	assert_eq(own_count, _visuals.tree_spots.size())
+	var half_width: float = HexLayout.new(_visuals.hex_size).hex_width() * 0.5
+
+	_visuals.set_forest_look(40, 100)
+	var many: Mesh = _visuals.forest_mesh()
+	assert_ne(many, own, "the forest is built again")
+	assert_eq(_visuals.forest_spots().size(), 40)
+	assert_eq((many.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), _tree_vertices(40))
+	assert_almost_eq(many.get_aabb().end.y, own.get_aabb().end.y, 0.05, "the same size of tree")
+	for spot: Vector2 in _visuals.forest_spots():
+		assert_lt(spot.length() * _visuals.hex_size, half_width, "every tree stands on the tile")
+	# No two trees on the same spot.
+	var spots: PackedVector2Array = _visuals.forest_spots()
+	for i: int in spots.size():
+		for j: int in range(i + 1, spots.size()):
+			assert_gt(spots[i].distance_to(spots[j]), 0.05)
+
+	_visuals.set_forest_look(40, 50)
+	var small: Mesh = _visuals.forest_mesh()
+	assert_almost_eq(small.get_aabb().end.y, many.get_aabb().end.y * 0.5, 0.01, "half as high")
+	assert_eq(_visuals.forest_mesh(&"ice").get_aabb().end.y, small.get_aabb().end.y, "forests in the snow follow")
+
+	_visuals.set_forest_look(1, 100)
+	assert_eq(_visuals.forest_spots().size(), 1)
+	var lone_tree: float = _visuals.forest_mesh().get_aabb().end.y
+	_visuals.set_forest_look(1, 200)
+	assert_almost_eq(_visuals.forest_mesh().get_aabb().end.y, lone_tree * 2.0, 0.01, "twice as high")
+
+	# The set's own count and size bring back its own, hand-placed forest.
+	_visuals.set_forest_look(own_count, 100)
+	assert_eq(_visuals.forest_spots(), _visuals.tree_spots)
+	assert_eq(_visuals.forest_mesh().get_aabb(), own.get_aabb())
+
+
 func test_forests_in_the_snow_get_a_layer_of_their_own() -> void:
 	var map: HexMap = HexMap.create(3, _catalog)
 	for hex: Vector2i in map.all_hexes():

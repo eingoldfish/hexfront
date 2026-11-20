@@ -107,6 +107,14 @@ func relief_color(relief_id: StringName, climate_id: StringName) -> Color:
 	return Color.WHITE
 
 
+func forest_tree_count() -> int:
+	return 0
+
+
+func set_forest_look(_tree_count: int, _size_percent: int) -> void:
+	pass
+
+
 func forest_key(_climate_id: StringName) -> StringName:
 	return &""
 

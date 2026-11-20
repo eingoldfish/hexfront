@@ -619,6 +619,38 @@ func _widest_tile(world: WorldMapView) -> float:
 	return widest
 
 
+func test_the_debug_sliders_change_the_forests_on_screen_only() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var session: GameSession = main.get("session")
+	var world: WorldMapView = main.get_node("%WorldMap")
+	var panel: ForestDebugPanel = main.get_node("%ForestDebugPanel")
+	var toggle: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.FOREST_TEXT)
+	var saved: Dictionary = session.state.to_dict()
+	var forest: MultiMeshInstance3D = world.layer(WorldMapView.LAYER_FOREST)
+	var own_height: float = forest.multimesh.mesh.get_aabb().end.y
+	var forests: int = world.layer_data(WorldMapView.LAYER_FOREST).hexes.size()
+	var hidden: int = world.hidden_count(WorldMapView.LAYER_FOREST)
+	assert_gt(forests, 0)
+	assert_false(panel.visible)
+	toggle.button_pressed = true
+	assert_true(panel.visible)
+	assert_gt(panel.count_slider().value, 1.0, "the slider starts at the number of trees drawn")
+
+	panel.size_slider().value = 200.0
+	forest = world.layer(WorldMapView.LAYER_FOREST)
+	assert_almost_eq(forest.multimesh.mesh.get_aabb().end.y, own_height * 2.0, 0.01, "trees twice as high")
+	assert_eq(world.layer_data(WorldMapView.LAYER_FOREST).hexes.size(), forests, "the same forests")
+	assert_eq(world.hidden_count(WorldMapView.LAYER_FOREST), hidden, "still hidden under the clouds")
+	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
+
+	panel.reset_forest()
+	assert_almost_eq(world.layer(WorldMapView.LAYER_FOREST).multimesh.mesh.get_aabb().end.y, own_height, 0.001)
+	toggle.button_pressed = false
+	assert_false(panel.visible)
+
+
 func test_the_debug_sliders_tilt_and_turn_the_map_view_only() -> void:
 	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(main)
