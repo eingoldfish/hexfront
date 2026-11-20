@@ -5,6 +5,7 @@ extends GutTest
 const SEED: int = 20261120
 const RADIUS: int = 16
 const SUB_STEP: float = 0.06
+const SEA_STEP: float = 0.02
 const MAX_LEVEL: int = 2
 
 var _map: HexMap
@@ -13,7 +14,7 @@ var _heights: Dictionary[Vector2i, float]
 
 func before_all() -> void:
 	_map = GameSession.start(SEED, [PlayerState.create(1, "A", false), PlayerState.create(2, "B", true)] as Array[PlayerState], RADIUS).state.map
-	_heights = TileHeights.compute(_map, SUB_STEP, MAX_LEVEL, 12.0, 1.5)
+	_heights = TileHeights.compute(_map, SUB_STEP, SEA_STEP, MAX_LEVEL, 12.0, 1.5)
 
 
 func test_every_tile_has_a_height() -> void:
@@ -29,10 +30,30 @@ func test_no_two_neighbours_share_a_height() -> void:
 				continue
 			var step: float = absf(_heights[hex] - _heights[other])
 			smallest = minf(smallest, step)
-			if step < SUB_STEP * 0.5:
+			if step < SEA_STEP * 0.5:
 				alike += 1
 	assert_eq(alike, 0, "every tile stands apart from all its neighbours")
-	assert_almost_eq(smallest, SUB_STEP, 0.0001, "by at least the smallest step")
+	assert_almost_eq(smallest, SEA_STEP, 0.0001, "by at least the smallest step, the one of the sea")
+
+
+func test_steps_on_the_sea_are_subtler_than_on_land() -> void:
+	var sea: Dictionary[Vector2i, bool] = TileHeights._sea_tiles(_map)
+	var smallest_on_land: float = 100.0
+	var biggest_on_sea: float = 0.0
+	for hex: Vector2i in _map.all_hexes():
+		for other: Vector2i in HexMath.neighbors(hex):
+			if not _map.contains(other):
+				continue
+			var step: float = absf(_heights[hex] - _heights[other])
+			if sea.has(hex) and sea.has(other):
+				biggest_on_sea = maxf(biggest_on_sea, step)
+			elif not _map.get_climate(hex).is_water and not _map.get_climate(other).is_water:
+				smallest_on_land = minf(smallest_on_land, step)
+	assert_almost_eq(smallest_on_land, SUB_STEP, 0.0001)
+	# Two tiles of the sea differ by five small steps at most: from the top of the shallow
+	# water to the bottom of the deep.
+	assert_lte(biggest_on_sea, SEA_STEP * 5 + 0.0001)
+	assert_lt(biggest_on_sea, SUB_STEP * 2)
 
 
 func test_the_sea_lies_below_all_land() -> void:
@@ -70,7 +91,7 @@ func test_a_lake_lies_just_below_its_shore() -> void:
 	for hex: Vector2i in lake:
 		map.set_climate(hex, &"shallow_water")
 		map.set_relief(hex, &"flat")
-	var heights: Dictionary[Vector2i, float] = TileHeights.compute(map, SUB_STEP, MAX_LEVEL, 12.0, 1.5)
+	var heights: Dictionary[Vector2i, float] = TileHeights.compute(map, SUB_STEP, SEA_STEP, MAX_LEVEL, 12.0, 1.5)
 	var level: float = SUB_STEP * TileHeights.SUB_STEPS
 	var lowest_shore: float = 100.0
 	for hex: Vector2i in lake:
@@ -105,7 +126,7 @@ func test_open_sea_lies_below_the_water_at_the_coast() -> void:
 			open_count += 1
 	assert_gt(coast_count, 0)
 	assert_gt(open_count, 0)
-	assert_lt(open_sum / open_count, coast_sum / coast_count - SUB_STEP)
+	assert_lt(open_sum / open_count, coast_sum / coast_count - SEA_STEP * 2)
 
 
 func test_land_has_higher_and_lower_regions_and_mountains_lie_high() -> void:
@@ -147,7 +168,7 @@ func test_regions_are_broad_not_speckled() -> void:
 
 
 func test_the_same_map_gets_the_same_heights() -> void:
-	assert_eq(TileHeights.compute(_map, SUB_STEP, MAX_LEVEL, 12.0, 1.5), _heights)
+	assert_eq(TileHeights.compute(_map, SUB_STEP, SEA_STEP, MAX_LEVEL, 12.0, 1.5), _heights)
 
 
 func test_everything_on_a_tile_stands_on_its_height() -> void:

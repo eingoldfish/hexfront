@@ -31,6 +31,8 @@ extends ProceduralTerrainVisualSet
 @export_group("Tile heights")
 ## Height of the smallest step between two neighbouring tiles; 0 draws a flat map.
 @export var height_sub_step: float = 0.04
+## The same between two tiles of the sea, where a subtler step is enough.
+@export var sea_height_sub_step: float = 0.02
 ## Highest of the region levels on land (0 = all land on one level).
 @export_range(0, 6) var max_land_level: int = 3
 ## Rough width of a higher or lower region, in tiles.
@@ -79,7 +81,7 @@ func set_tile_gaps(shown: bool) -> void:
 func tile_heights(map: HexMap) -> Dictionary[Vector2i, float]:
 	if height_sub_step <= 0.0:
 		return {}
-	return TileHeights.compute(map, height_sub_step, max_land_level, height_region_size, height_relief_weight)
+	return TileHeights.compute(map, height_sub_step, sea_height_sub_step, max_land_level, height_region_size, height_relief_weight)
 
 
 func tile_mesh(key: StringName) -> Mesh:

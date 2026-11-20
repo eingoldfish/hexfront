@@ -19,9 +19,11 @@ const REGION_RADIUS: int = 2
 
 
 ## Height of every tile of `map` in world units. `sub_step` is the height of the smallest
-## step between two neighbours, `max_land_level` the highest region level on land.
+## step between two neighbours on land, `sea_sub_step` the same on the sea, where the steps
+## can be subtler. `max_land_level` is the highest region level on land.
 static func compute(
-	map: HexMap, sub_step: float, max_land_level: int, region_size: float, relief_weight: float
+	map: HexMap, sub_step: float, sea_sub_step: float, max_land_level: int, region_size: float,
+	relief_weight: float
 ) -> Dictionary[Vector2i, float]:
 	var heights: Dictionary[Vector2i, float] = {}
 	var noise: FastNoiseLite = FastNoiseLite.new()
@@ -31,9 +33,16 @@ static func compute(
 	var levels: Dictionary[Vector2i, int] = {}
 	for hex: Vector2i in map.all_hexes():
 		levels[hex] = level_of(map, hex, noise, max_land_level, relief_weight)
-	_raise_lakes(map, levels)
+	var sea: Dictionary[Vector2i, bool] = _sea_tiles(map)
+	_raise_lakes(map, levels, sea)
 	for hex: Vector2i in levels:
-		heights[hex] = (levels[hex] * SUB_STEPS + sub_step_of(hex)) * sub_step
+		if sea.has(hex):
+			# The highest sea tile lies one land step below the lowest land; from there the
+			# sea goes down in its own, smaller steps.
+			var below_top: int = (LEVEL_SHALLOW_WATER - levels[hex] + 1) * SUB_STEPS - 1 - sub_step_of(hex)
+			heights[hex] = -sub_step - below_top * sea_sub_step
+		else:
+			heights[hex] = (levels[hex] * SUB_STEPS + sub_step_of(hex)) * sub_step
 	return heights
 
 
@@ -54,8 +63,7 @@ static func level_of(map: HexMap, hex: Vector2i, noise: FastNoiseLite, max_land_
 ## Water that is not connected to the sea at the map's edge is a lake. It does not lie on
 ## sea level but one level below the lowest land on its shore: still lower than everything
 ## around it, without a deep pit in high land.
-static func _raise_lakes(map: HexMap, levels: Dictionary[Vector2i, int]) -> void:
-	var sea: Dictionary[Vector2i, bool] = _sea_tiles(map)
+static func _raise_lakes(map: HexMap, levels: Dictionary[Vector2i, int], sea: Dictionary[Vector2i, bool]) -> void:
 	var done: Dictionary[Vector2i, bool] = {}
 	for start: Vector2i in map.all_hexes():
 		if not map.get_climate(start).is_water or sea.has(start) or done.has(start):
