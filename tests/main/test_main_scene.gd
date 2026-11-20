@@ -40,9 +40,11 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	var saved: Dictionary = session.state.to_dict()
 	assert_true(fog.visible)
 	assert_false(armies.figure(bot_army.id).visible, "starts are far apart")
+	assert_gt(_dimmed_instances(main), 0, "tiles out of sight are darkened")
 
 	button.button_pressed = true
 	assert_false(fog.visible, "clouds gone")
+	assert_eq(_dimmed_instances(main), 0, "every tile in full light, as if in sight")
 	assert_true(armies.figure(bot_army.id).visible, "bot armies shown")
 	assert_eq(session.state.to_dict(), saved, "the game itself is untouched")
 	assert_false(FogOfWar.is_explored(session.state, human_id, bot_army.hex), "nothing got explored")
@@ -54,6 +56,21 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	button.button_pressed = false
 	assert_true(fog.visible)
 	assert_false(armies.figure(bot_army.id).visible)
+	assert_gt(_dimmed_instances(main), 0, "darkened again")
+
+
+## How many instances of the world map (tiles and what stands on them) are drawn darkened.
+func _dimmed_instances(main: Node) -> int:
+	var world: WorldMapView = main.get_node("%WorldMap")
+	var dimmed: int = 0
+	for child: Node in world.get_children():
+		var data: WorldMapView.LayerData = world.layer_data(child.name)
+		if data == null:
+			continue
+		for i: int in data.colors.size():
+			if data.colors[i] != data.base_colors[i]:
+				dimmed += 1
+	return dimmed
 
 
 ## A map on which the bots of these tests are known to walk. The main scene on its own takes
