@@ -29,7 +29,8 @@ const NEUTRAL: int = -1
 @abstract func max_drawn_building_level() -> int
 
 
-## One piece of border, lying along local X on a tile edge; tinted per instance.
+## One piece of border, standing along local X on a tile edge and as long as the edge (the
+## hex size); tinted per instance.
 @abstract func border_mesh() -> Mesh
 
 

@@ -222,6 +222,24 @@ static func strip(length: float, width: float, height: float, color: Color) -> A
 	return st.commit()
 
 
+## A low wall standing along X, from y = 0 up to `height` and `thickness` wide, cut into
+## `stripes` upright pieces of equal length that alternate between two colours, starting
+## with `color` at the -X end. It has both long sides and a top, no ends and no underside.
+static func striped_wall(length: float, height: float, thickness: float, stripes: int, color: Color, other_color: Color) -> ArrayMesh:
+	var st: SurfaceTool = _begin()
+	var z: float = thickness * 0.5
+	var piece: float = length / maxi(stripes, 1)
+	for i: int in maxi(stripes, 1):
+		var from: float = -length * 0.5 + piece * i
+		var to: float = from + piece
+		var shade: Color = color if i % 2 == 0 else other_color
+		# Top, then the side towards +Z and the side towards -Z.
+		_quad(st, Vector3(from, height, -z), Vector3(from, height, z), Vector3(to, height, z), Vector3(to, height, -z), shade)
+		_quad(st, Vector3(from, height, z), Vector3(from, 0, z), Vector3(to, 0, z), Vector3(to, height, z), shade)
+		_quad(st, Vector3(to, height, -z), Vector3(to, 0, -z), Vector3(from, 0, -z), Vector3(from, height, -z), shade)
+	return st.commit()
+
+
 static func _begin() -> SurfaceTool:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
