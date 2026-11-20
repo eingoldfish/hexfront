@@ -222,19 +222,21 @@ static func strip(length: float, width: float, height: float, color: Color) -> A
 	return st.commit()
 
 
-## A flat strip along X like strip(), cut into `dashes` pieces of equal length that
-## alternate between two colours, starting with `color` at the -X end.
-static func dashed_strip(length: float, width: float, height: float, dashes: int, color: Color, other_color: Color) -> ArrayMesh:
+## A low wall standing along X, from y = 0 up to `height` and `thickness` wide, cut into
+## `stripes` upright pieces of equal length that alternate between two colours, starting
+## with `color` at the -X end. It has both long sides and a top, no ends and no underside.
+static func striped_wall(length: float, height: float, thickness: float, stripes: int, color: Color, other_color: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var z: float = width * 0.5
-	var piece: float = length / maxi(dashes, 1)
-	for i: int in maxi(dashes, 1):
+	var z: float = thickness * 0.5
+	var piece: float = length / maxi(stripes, 1)
+	for i: int in maxi(stripes, 1):
 		var from: float = -length * 0.5 + piece * i
 		var to: float = from + piece
-		_quad(
-			st, Vector3(from, height, -z), Vector3(from, height, z), Vector3(to, height, z), Vector3(to, height, -z),
-			color if i % 2 == 0 else other_color
-		)
+		var shade: Color = color if i % 2 == 0 else other_color
+		# Top, then the side towards +Z and the side towards -Z.
+		_quad(st, Vector3(from, height, -z), Vector3(from, height, z), Vector3(to, height, z), Vector3(to, height, -z), shade)
+		_quad(st, Vector3(from, height, z), Vector3(from, 0, z), Vector3(to, 0, z), Vector3(to, height, z), shade)
+		_quad(st, Vector3(to, height, -z), Vector3(to, 0, -z), Vector3(from, 0, -z), Vector3(from, height, -z), shade)
 	return st.commit()
 
 

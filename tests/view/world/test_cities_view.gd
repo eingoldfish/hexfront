@@ -78,7 +78,7 @@ func test_the_border_runs_around_the_territory() -> void:
 	assert_eq((_view.get_node("Borders") as MultiMeshInstance3D).multimesh.instance_count, 18)
 
 
-func test_the_border_is_a_band_of_bright_and_dark_dashes() -> void:
+func test_the_border_is_a_low_wall_of_upright_bright_and_dark_stripes() -> void:
 	var set: ProceduralCityVisualSet = _visuals
 	var arrays: Array = _visuals.border_mesh().surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
@@ -103,11 +103,15 @@ func test_the_border_is_a_band_of_bright_and_dark_dashes() -> void:
 		assert_almost_eq(by_dash[dash], 1.0 if dash % 2 == 0 else set.border_dark_share, 0.01, "dash %d" % dash)
 	var bounds: AABB = _visuals.border_mesh().get_aabb()
 	assert_almost_eq(bounds.size.x, set.hex_size, 0.001, "as long as a tile edge")
-	assert_gt(bounds.size.z, 0.1 * set.hex_size, "a band, not a hairline")
+	assert_almost_eq(bounds.position.y, 0.0, 0.001, "it stands on the tile")
+	assert_almost_eq(bounds.size.y, set.border_height * set.hex_size, 0.001, "upright stripes")
+	assert_gt(bounds.size.y, bounds.size.z, "taller than thick: stripes standing up, not lying down")
 	assert_lte(bounds.size.z * 0.5, _visuals.border_inset() + 0.001, "all of it on its own tile")
+	# Every stripe is as wide as high or narrower, so it reads as an upright bar.
+	assert_lte(set.hex_size / set.border_dashes, bounds.size.y * 1.3)
 
 
-func test_every_piece_of_border_lies_flat_on_its_own_tile() -> void:
+func test_every_piece_of_border_stands_on_its_own_tile() -> void:
 	# Tiles at different heights, as the world map draws them.
 	var heights: Dictionary[Vector2i, float] = {}
 	for hex: Vector2i in _state.map.all_hexes():
@@ -130,6 +134,38 @@ func test_every_piece_of_border_lies_flat_on_its_own_tile() -> void:
 		var their: Vector3 = _layout.to_world(other)
 		assert_lt(flat.distance_to(own), flat.distance_to(Vector3(their.x, 0, their.z)))
 	_layout.heights = {}
+
+
+## Both ends of every piece, on the ground.
+func _piece_ends(piece: Transform3D) -> Array[Vector3]:
+	var half: Vector3 = piece.basis.x * (_layout.size * 0.5)
+	var middle: Vector3 = Vector3(piece.origin.x, 0, piece.origin.z)
+	return [middle - Vector3(half.x, 0, half.z), middle + Vector3(half.x, 0, half.z)]
+
+
+func test_the_pieces_of_a_border_join_into_one_unbroken_line() -> void:
+	# A second city of mine right next to the first: the outline then has corners that
+	# turn outward and corners that turn inward.
+	_state.add_city(Vector2i(2, -1), ME, false)
+	FogOfWar.reveal_all(_state, ME)
+	_view.sync(_state, ME)
+	var edges: Array[Vector3i] = _view.border_edges()
+	var transforms: Array[Transform3D] = _view.border_transforms()
+	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(_state)
+	var checked: int = 0
+	for i: int in edges.size():
+		var city_id: int = owners[Vector2i(edges[i].x, edges[i].y)]
+		for end: Vector3 in _piece_ends(transforms[i]):
+			var joined: int = 0
+			for j: int in edges.size():
+				if j == i or owners[Vector2i(edges[j].x, edges[j].y)] != city_id:
+					continue
+				for other_end: Vector3 in _piece_ends(transforms[j]):
+					if end.distance_to(other_end) < 0.001:
+						joined += 1
+			assert_eq(joined, 1, "end of piece %s meets exactly one other piece of its border" % edges[i])
+			checked += 1
+	assert_gt(checked, 40)
 
 
 func test_borders_of_unexplored_territory_are_not_drawn() -> void:
