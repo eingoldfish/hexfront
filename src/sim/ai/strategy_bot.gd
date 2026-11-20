@@ -41,6 +41,12 @@ var player_id: int = 0
 ## Armies that are finished for the current turn (moved as far as useful, or nothing to do).
 var _finished: Dictionary[int, bool] = {}
 var _turn: int = -1
+## True once nothing is left to spend on this turn; then spending is not looked at again
+## before every order of an army.
+var _spending_done: bool = false
+## True if the last next_step() found no order but the turn is not over: there is more to
+## think about.
+var _thinking: bool = false
 
 
 func _init(bot_player_id: int) -> void:
@@ -48,15 +54,62 @@ func _init(bot_player_id: int) -> void:
 
 
 ## The next order for this bot, or null if it is not its turn or the match is over. Ends
-## with an EndTurnCommand. Every army is marked finished before its order goes out, so an
-## order that achieves nothing (an unseen army stood in the way) is never retried in a loop.
+## with an EndTurnCommand. Thinks until it has an order, however long that takes; a caller
+## that must not block (the game, between frames) uses next_step() instead.
 func next_command(state: GameState) -> Command:
+	var order: Command = next_step(state)
+	while order == null and _thinking:
+		order = next_step(state)
+	return order
+
+
+## One piece of the bot's thinking: everything there is to spend on, or one army. Returns the
+## order it led to, or null. After a null, is_thinking() tells whether to ask again (that
+## piece had no order, the next may have) or whether it is not this bot's turn at all.
+##
+## Late in a match a bot has dozens of armies, most with nothing to do; found in the run of
+## 100 bot matches: looking at them all in one go took seconds, and the game froze.
+##
+## Every army is marked finished before its order goes out, so an order that achieves
+## nothing (an unseen army stood in the way) is never retried in a loop.
+func next_step(state: GameState) -> Command:
+	_thinking = false
 	if state.players.is_empty() or state.is_over or state.current_player().id != player_id:
 		return null
 	if state.turn != _turn:
 		_turn = state.turn
 		_finished.clear()
+		_spending_done = false
 	var profile: BotProfile = state.rules.bots.profile_of(state, player_id)
+	if not _spending_done:
+		var spending: Command = _spending_order(state, profile)
+		if spending != null:
+			return spending
+		# Nothing left to pay for. The armies' orders bring no new resources this turn, so
+		# this is not looked at again before each of them.
+		_spending_done = true
+		_thinking = true
+		return null
+	for army: Army in state.armies_of(player_id):
+		if _finished.has(army.id) or army.is_militia:
+			continue
+		_finished[army.id] = true
+		var order: Command = _army_order(state, army, profile)
+		if order == null:
+			_thinking = true
+		return order
+	return EndTurnCommand.create(player_id)
+
+
+## True if the last next_step() returned null only because that piece of thinking led to no
+## order: there is more to look at this turn.
+func is_thinking() -> bool:
+	return _thinking
+
+
+## What the bot spends on next: an improvement a city is owed, then its ways of spending in
+## the order of its bent. Null if there is nothing it can pay for.
+func _spending_order(state: GameState, profile: BotProfile) -> Command:
 	var order: Command = _improvement_order(state, profile)
 	if order != null:
 		return order
@@ -64,14 +117,7 @@ func next_command(state: GameState) -> Command:
 		order = _spend(state, spend_id)
 		if order != null:
 			return order
-	for army: Army in state.armies_of(player_id):
-		if _finished.has(army.id) or army.is_militia:
-			continue
-		_finished[army.id] = true
-		order = _army_order(state, army, profile)
-		if order != null:
-			return order
-	return EndTurnCommand.create(player_id)
+	return null
 
 
 ## The order this bot tries its ways of spending in: its bent's first, then the rest.

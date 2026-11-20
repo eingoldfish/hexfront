@@ -6,7 +6,9 @@ extends RefCounted
 ## would freeze until the last bot is done. So the caller asks for one slice per frame and
 ## says when its time is up; the runner continues where it stopped.
 ##
-## Bots give the same commands as a human, through the session (CLAUDE.md rule 3).
+## Bots give the same commands as a human, through the session (CLAUDE.md rule 3). A bot
+## thinks in pieces (StrategyBot.next_step), so the caller's time is checked between armies
+## and not only between orders.
 ##
 ## A battle between two bots is computed right here (ADR 0012). A battle a human is part of
 ## waits for that player's choice: the runner has no work until its result is in.
@@ -44,6 +46,12 @@ func run_slice(out_of_time: Callable) -> int:
 	while has_work():
 		var bot: StrategyBot = _bots[_session.state.current_player().id]
 		var command: Command = _next_command(bot)
+		if command == null and bot.is_thinking():
+			# That piece of thinking led to no order; the next is for another frame if this
+			# one's time is up.
+			if out_of_time.call():
+				break
+			continue
 		if command == null or _commands_since_human >= _max_commands:
 			push_error("BotRunner: bot %d does not finish its turn; bots stopped." % bot.player_id)
 			_stuck = true
@@ -62,4 +70,4 @@ func run_slice(out_of_time: Callable) -> int:
 func _next_command(bot: StrategyBot) -> Command:
 	if _session.state.pending_battle != null:
 		return AutoResolve.resolve(_session.state)
-	return bot.next_command(_session.state)
+	return bot.next_step(_session.state)
