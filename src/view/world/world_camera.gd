@@ -17,10 +17,6 @@ extends Camera3D
 ## Largest orthographic height relative to the map's world radius (most zoomed out).
 @export var max_view_size_factor: float = 1.6
 
-## Nothing closer to the camera than this far in front of its focus is drawn. Enough for
-## the tallest things on the map at the flattest view.
-const NEAR_CLEARANCE: float = 60.0
-
 ## The flattest pitch set_angles allows.
 const MIN_PITCH_DEGREES: float = 15.0
 
@@ -32,9 +28,7 @@ var _max_view_size: float = 30.0
 
 func _ready() -> void:
 	projection = PROJECTION_ORTHOGONAL
-	# Close to the terrain rather than at the lens: shadows are spread over the depth seen,
-	# and an empty stretch in front of the camera would only blur them.
-	near = maxf(0.05, distance - NEAR_CLEARANCE)
+	near = 0.05
 	far = distance * 3.0
 	_apply()
 
@@ -94,13 +88,13 @@ func zoom_at(factor: float, screen_point: Vector2) -> void:
 	_apply()
 
 
-## The point under a screen position on the ground plane, or on a plane `height` above it.
-func ground_point_at(screen_point: Vector2, height: float = 0.0) -> Vector3:
+## The point on the ground plane (y = 0) under a screen position.
+func ground_point_at(screen_point: Vector2) -> Vector3:
 	var origin: Vector3 = project_ray_origin(screen_point)
 	var direction: Vector3 = project_ray_normal(screen_point)
 	if is_zero_approx(direction.y):
 		return focus
-	return origin + direction * ((height - origin.y) / direction.y)
+	return origin + direction * (-origin.y / direction.y)
 
 
 func _apply() -> void:

@@ -53,7 +53,6 @@ var _battle_screen: BattleScreen
 @onready var _improvement_dialog: ImprovementDialog = %ImprovementDialog
 @onready var _game_menu: GameMenu = %GameMenu
 @onready var _camera_panel: CameraDebugPanel = %CameraDebugPanel
-@onready var _forest_panel: ForestDebugPanel = %ForestDebugPanel
 @onready var _tech_dialog: TechDialog = %TechDialog
 @onready var _battle_dialog: BattleDialog = %BattleDialog
 @onready var _match_end_dialog: MatchEndDialog = %MatchEndDialog
@@ -65,9 +64,6 @@ func _ready() -> void:
 	human_player_id = _first_human(session.state)
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
-	# The set is shared between matches: start every one without gaps, as the switch shows.
-	terrain_visuals.set_tile_gaps(false)
-	terrain_visuals.set_forest_look(terrain_visuals.forest_tree_count(), 100)
 	_world.show_map(map, terrain_visuals)
 	_cities.setup(_world.layout, city_visuals)
 	_buildings.setup(_world.layout, city_visuals)
@@ -122,10 +118,6 @@ func _ready() -> void:
 	_game_menu.free_move_toggled.connect(_interaction.set_free_move)
 	_game_menu.unlimited_resources_toggled.connect(_on_unlimited_resources_toggled)
 	_game_menu.camera_sliders_toggled.connect(_camera_panel.set_shown)
-	_game_menu.tile_gaps_toggled.connect(_on_tile_gaps_toggled)
-	_game_menu.forest_sliders_toggled.connect(_forest_panel.set_shown)
-	_forest_panel.setup(terrain_visuals.forest_tree_count())
-	_forest_panel.forest_changed.connect(_on_forest_look_changed)
 	_camera_panel.setup(_camera.pitch_degrees, _camera.yaw_degrees)
 	_camera_panel.angles_changed.connect(_camera.set_angles)
 	_hud.show_state(session.state, human_player_id)
@@ -228,7 +220,6 @@ func _set_world_shown(shown: bool) -> void:
 	for control: Control in [_hud, _resource_bar, _tile_panel]:
 		control.visible = shown
 	_camera_panel.set_shown(shown and _game_menu.debug_toggle(GameMenu.CAMERA_TEXT).button_pressed)
-	_forest_panel.set_shown(shown and _game_menu.debug_toggle(GameMenu.FOREST_TEXT).button_pressed)
 	if not shown:
 		_improvement_dialog.close()
 		_game_menu.close()
@@ -390,8 +381,7 @@ func _refresh_bars() -> void:
 ## Redraws clouds, dimming, cities and enemy visibility from the human player's point of view.
 func _refresh_fog() -> void:
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(session.state, human_player_id)
-	# The debug view of the whole map shows every tile in full light, as if all were in sight.
-	_world.apply_visibility(visible, 0.0 if _map_revealed else terrain_visuals.out_of_sight_dimming())
+	_world.apply_visibility(visible, terrain_visuals.out_of_sight_dimming())
 	_world.apply_exploration(session.state, human_player_id, _map_revealed)
 	_fog.show_for(session.state, human_player_id)
 	_fog.visible = not _map_revealed
@@ -413,21 +403,6 @@ func _keep_stockpile_filled() -> void:
 	var fill: DebugFillStockpileCommand = DebugFillStockpileCommand.create(human_player_id)
 	if fill.validate(session.state):
 		session.submit(fill)
-
-
-## Debug: draws the tiles with or without the thin gap between them. The whole map is
-## built again, which is fine for a switch pressed by hand.
-func _on_tile_gaps_toggled(shown: bool) -> void:
-	terrain_visuals.set_tile_gaps(shown)
-	_world.show_map(session.state.map, terrain_visuals)
-	_refresh_fog()
-
-
-## Debug: draws the forests with another number of trees or trees of another size.
-func _on_forest_look_changed(tree_count: int, size_percent: int) -> void:
-	terrain_visuals.set_forest_look(tree_count, size_percent)
-	_world.refresh_forest(session.state.map, terrain_visuals)
-	_refresh_fog()
 
 
 func _on_reveal_map_toggled(revealed: bool) -> void:

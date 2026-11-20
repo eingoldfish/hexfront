@@ -222,47 +222,6 @@ static func strip(length: float, width: float, height: float, color: Color) -> A
 	return st.commit()
 
 
-## A low wall standing along X, from y = 0 up to `height` and `thickness` wide, cut into
-## `stripes` upright pieces of equal length that alternate between two colours, starting
-## with `color` at the -X end. It has both long sides and a top, no ends and no underside.
-static func striped_wall(length: float, height: float, thickness: float, stripes: int, color: Color, other_color: Color) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	var z: float = thickness * 0.5
-	var piece: float = length / maxi(stripes, 1)
-	for i: int in maxi(stripes, 1):
-		var from: float = -length * 0.5 + piece * i
-		var to: float = from + piece
-		var shade: Color = color if i % 2 == 0 else other_color
-		# Top, then the side towards +Z and the side towards -Z.
-		_quad(st, Vector3(from, height, -z), Vector3(from, height, z), Vector3(to, height, z), Vector3(to, height, -z), shade)
-		_quad(st, Vector3(from, height, z), Vector3(from, 0, z), Vector3(to, 0, z), Vector3(to, height, z), shade)
-		_quad(st, Vector3(to, height, -z), Vector3(to, 0, -z), Vector3(from, 0, -z), Vector3(from, height, -z), shade)
-	return st.commit()
-
-
-## A flat band along X made of stripes lying side by side, for something that runs along a
-## hex edge on one tile: the edge is the line z = 0, the stripes follow each other towards
-## +z, each `widths[i]` wide, `heights[i]` above the ground and in `colors[i]`. The band is
-## `length` long at the edge and gets shorter further in, cut off at 60 degrees at both
-## ends: two such bands on neighbouring edges of one hexagon meet without overlapping.
-static func mitred_band(length: float, widths: PackedFloat32Array, heights: PackedFloat32Array, colors: PackedColorArray) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	var near: float = 0.0
-	for i: int in widths.size():
-		var far: float = near + widths[i]
-		var near_half: float = length * 0.5 - near * MITRE
-		var far_half: float = length * 0.5 - far * MITRE
-		var y: float = heights[i]
-		_quad(st, Vector3(-near_half, y, near), Vector3(-far_half, y, far), Vector3(far_half, y, far), Vector3(near_half, y, near), colors[i])
-		near = far
-	return st.commit()
-
-
-## Tangent of 30 degrees: how much a line set in by 1 from a hexagon's edge is shorter at
-## each end.
-const MITRE: float = 0.5773502691896257
-
-
 static func _begin() -> SurfaceTool:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

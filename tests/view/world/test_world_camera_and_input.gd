@@ -175,15 +175,3 @@ func test_the_game_looks_at_the_map_at_forty_degrees() -> void:
 	assert_eq(camera.yaw_degrees, 0.0)
 	assert_almost_eq(camera.rotation_degrees.x, -40.0, 0.01)
 
-
-
-func test_a_tap_on_the_top_of_a_raised_tile_means_that_tile() -> void:
-	var hex: Vector2i = Vector2i(1, 1)
-	_camera.focus_on(_layout.to_world(hex))
-	_layout.heights = {hex: 0.6}
-	# A point on the tile's top, near its far edge: on the flat ground the tile behind it.
-	var top_on_screen: Vector2 = _camera.unproject_position(_layout.to_world(hex) + Vector3(0, 0, -0.6))
-	assert_ne(_layout.from_world(_camera.ground_point_at(top_on_screen)), hex, "on the flat ground this is another tile")
-	assert_eq(_input.hex_at(top_on_screen), hex)
-	_layout.heights = {}
-	assert_ne(_input.hex_at(top_on_screen), hex, "and without heights it is the other tile again")

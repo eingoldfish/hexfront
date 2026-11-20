@@ -31,8 +31,6 @@ var visibility_pass_count: int = 0
 ## Layers that stand up from their tile (hills, mountains, forest). They are drawn only on
 ## explored tiles, so the clouds over the rest can lie low without a peak poking through.
 var _tall_layers: Array[StringName] = []
-## The forest layers drawn, one per kind of forest of the visual set.
-var _forest_layers: Array[StringName] = []
 ## What apply_exploration() last drew, to skip the pass when nothing changed.
 var _exploration_key: String = ""
 ## Instances a layer hides because their tile is unexplored (for tests).
@@ -52,8 +50,6 @@ class LayerData:
 ## Rebuilds every layer for `map`. Called once per match, not per frame.
 func show_map(map: HexMap, visuals: TerrainVisualSet) -> void:
 	_clear()
-	# The other views share this layout, so what stands on a tile follows its height.
-	layout.heights = visuals.tile_heights(map)
 	_add_base(map, visuals)
 	_add_tiles(map, visuals)
 	for relief: TerrainRelief in map.catalog.reliefs:
@@ -73,7 +69,7 @@ func refresh_roads(map: HexMap, visuals: TerrainVisualSet) -> void:
 ## Rebuilds only the forest layer, after a forest was cleared or planted. The caller
 ## re-applies fog dimming afterwards.
 func refresh_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
-	_drop_layers(_forest_layers)
+	_drop_layers([LAYER_FOREST])
 	_add_forest(map, visuals)
 
 
@@ -109,7 +105,7 @@ func _add_base(map: HexMap, visuals: TerrainVisualSet) -> void:
 	base.name = String(LAYER_BASE)
 	base.mesh = visuals.base_mesh(world_radius(map))
 	base.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
-	base.position = Vector3(0.0, BASE_DROP + layout.height_range().x, 0.0)
+	base.position = Vector3(0.0, BASE_DROP, 0.0)
 	add_child(base)
 	_add_open_sea(map, visuals)
 
@@ -122,39 +118,20 @@ func _add_open_sea(map: HexMap, visuals: TerrainVisualSet) -> void:
 	sea.name = String(LAYER_OPEN_SEA)
 	sea.mesh = visuals.open_sea_mesh(world_radius(map) - layout.hex_width(), edge_climate.id)
 	sea.rotation = Vector3(0.0, deg_to_rad(30.0), 0.0)
-	# Under the lowest tile, so no tile at the edge sinks into it.
-	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) + layout.height_range().x - OPEN_SEA_DROP, 0.0)
+	sea.position = Vector3(0.0, visuals.tile_offset(edge_climate) - OPEN_SEA_DROP, 0.0)
 	add_child(sea)
 
 
-## One layer per tile mesh of the visual set (tile_key). A set with a single tile shape gets
-## the one layer LAYER_TILES.
 func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
-	var transforms: Dictionary[StringName, Array] = {}
-	var colors: Dictionary[StringName, PackedColorArray] = {}
-	var hexes: Dictionary[StringName, Array] = {}
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		var climate: TerrainClimate = map.get_climate(hex)
-		var key: StringName = visuals.tile_key(climate, map.get_relief(hex), hex)
-		if not transforms.has(key):
-			transforms[key] = [] as Array[Transform3D]
-			colors[key] = PackedColorArray()
-			hexes[key] = [] as Array[Vector2i]
-		# Tiles with a shape of their own are turned, so the same hill does not repeat.
-		var basis: Basis = _turned(hex) if visuals.tile_is_tall(key) else Basis.IDENTITY
-		transforms[key].append(Transform3D(basis, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
-		colors[key].append(visuals.tile_color(climate.id))
-		hexes[key].append(hex)
-	for key: StringName in transforms:
-		var layer_name: StringName = tile_layer_name(key)
-		_add_layer(layer_name, visuals.tile_mesh(key), transforms[key], colors[key], hexes[key])
-		if visuals.tile_is_tall(key):
-			_mark_tall(layer_name)
-
-
-## The layer that holds the tiles of one tile key.
-static func tile_layer_name(key: StringName) -> StringName:
-	return LAYER_TILES if key == &"" else StringName("%s_%s" % [LAYER_TILES, key])
+		transforms.append(Transform3D(Basis.IDENTITY, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
+		colors.append(visuals.tile_color(climate.id))
+		hexes.append(hex)
+	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors, hexes)
 
 
 func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) -> void:
@@ -174,32 +151,16 @@ func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) 
 
 
 func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
-	# The usual forest layer always exists, also without a forest of its kind on the map.
-	var transforms: Dictionary[StringName, Array] = {&"": [] as Array[Transform3D]}
-	var hexes: Dictionary[StringName, Array] = {&"": [] as Array[Vector2i]}
+	var transforms: Array[Transform3D] = []
+	var colors: PackedColorArray = []
+	var hexes: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
-		if not map.has_forest(hex):
-			continue
-		var key: StringName = visuals.forest_key(map.get_climate(hex).id)
-		if not transforms.has(key):
-			transforms[key] = [] as Array[Transform3D]
-			hexes[key] = [] as Array[Vector2i]
-		transforms[key].append(Transform3D(_turned(hex), _ground(hex)))
-		hexes[key].append(hex)
-	_forest_layers.clear()
-	for key: StringName in transforms:
-		var layer_name: StringName = forest_layer_name(key)
-		var colors: PackedColorArray = PackedColorArray()
-		colors.resize(transforms[key].size())
-		colors.fill(Color.WHITE)
-		_add_layer(layer_name, visuals.forest_mesh(key), transforms[key], colors, hexes[key])
-		_mark_tall(layer_name)
-		_forest_layers.append(layer_name)
-
-
-## The layer that holds the forests of one forest key.
-static func forest_layer_name(key: StringName) -> StringName:
-	return LAYER_FOREST if key == &"" else StringName("%s_%s" % [LAYER_FOREST, key])
+		if map.has_forest(hex):
+			transforms.append(Transform3D(_turned(hex), _ground(hex)))
+			colors.append(Color.WHITE)
+			hexes.append(hex)
+	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors, hexes)
+	_mark_tall(LAYER_FOREST)
 
 
 ## One strip per river edge, lying on the shared edge of the two tiles.
@@ -212,31 +173,16 @@ func _add_rivers(map: HexMap, visuals: TerrainVisualSet) -> void:
 			var other: Vector2i = HexMath.neighbor(hex, direction)
 			if not map.contains(other) or not map.has_river(hex, other):
 				continue
-			transforms.append(_river_transform(hex, other, visuals.river_lies_on_lower_tile()))
+			var a: Vector3 = _ground(hex)
+			var b: Vector3 = _ground(other)
+			# The edge runs perpendicular to the line between the two tile centres.
+			var across: Vector3 = (b - a).normalized()
+			var along: Vector3 = Vector3(-across.z, 0, across.x)
+			# -across keeps the basis right-handed; a mirrored basis would flip the faces.
+			transforms.append(Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5))
 			colors.append(Color.WHITE)
 			hexes.append(hex)
 	_add_layer(LAYER_RIVERS, visuals.river_mesh(), transforms, colors, hexes)
-
-
-## Where the river piece on the edge between two tiles lies. On the edge it lies on the
-## higher of the two tiles, where it is seen from above. Beside the edge it lies at the
-## foot of the step, on the lower tile and at its height, reaching from the edge into it.
-func _river_transform(hex: Vector2i, other: Vector2i, on_lower_tile: bool) -> Transform3D:
-	var a: Vector3 = _ground(hex)
-	var b: Vector3 = _ground(other)
-	if on_lower_tile and b.y < a.y:
-		var swap: Vector3 = a
-		a = b
-		b = swap
-	var height: float = a.y if on_lower_tile else maxf(a.y, b.y)
-	a.y = height
-	b.y = height
-	# The edge runs perpendicular to the line between the two tile centres.
-	var across: Vector3 = (b - a).normalized()
-	var along: Vector3 = Vector3(-across.z, 0, across.x)
-	# -across keeps the basis right-handed; a mirrored basis would flip the faces. Its
-	# local +z points from the edge into the tile at `a`.
-	return Transform3D(Basis(along, Vector3.UP, -across), (a + b) * 0.5)
 
 
 ## A hub on every road tile and a piece from centre to centre between neighbouring road tiles.
@@ -369,5 +315,3 @@ func _clear() -> void:
 		child.free()
 	_layers.clear()
 	_layer_data.clear()
-	_tall_layers.clear()
-	_hidden_counts.clear()
