@@ -58,6 +58,9 @@ climate_textures = Dictionary[StringName, Texture2D]({
 water_drop = 0.0
 height_sub_step = 0.06
 max_land_level = 2
+plant_cells = Dictionary[StringName, Vector2i]({
+&"tundra": Vector2i(0, 3)
+})
 tree_model = ExtResource("m_tree")
 tree_texture = ExtResource("t_forest")
 forest_textures = Dictionary[StringName, Texture2D]({

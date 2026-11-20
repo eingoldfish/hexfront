@@ -101,6 +101,36 @@ func test_the_cold_climates_wear_the_kits_own_palettes() -> void:
 		assert_eq(_visuals.forest_key(climate_id), &"", "the usual green trees in %s" % climate_id)
 
 
+## The trees modelled into the taiga's hill tile are green, not ochre like its ground.
+func test_trees_on_the_hills_of_the_taiga_are_green() -> void:
+	var hills: TerrainRelief = _relief(&"hills")
+	var taiga: Dictionary[Vector2i, int] = _vertices_per_cell(_visuals.tile_mesh(_key(_climate(&"tundra"), hills)))
+	var grassland: Dictionary[Vector2i, int] = _vertices_per_cell(_visuals.tile_mesh(_key(_climate(&"grassland"), hills)))
+	var ground: Vector2i = _visuals.ground_cell
+	var plants: Vector2i = _visuals.plant_cells[&"tundra"]
+	assert_false(grassland.has(plants), "elsewhere the plants keep the cell of the ground")
+	assert_gt(taiga.get(plants, 0), 0, "the taiga's plants moved to their own cell")
+	assert_gt(taiga.get(ground, 0), 0, "its ground stayed")
+	assert_eq(taiga.get(plants, 0) + taiga.get(ground, 0), grassland[ground], "nothing else changed colour")
+	# The cell the plants moved to holds the green of the forests in the taiga's texture.
+	var image: Image = _texture_of(_climate(&"tundra")).get_image()
+	var cell: Vector2i = Vector2i(image.get_width() / _visuals.palette_columns, image.get_height() / _visuals.palette_rows)
+	var green: Color = image.get_pixel(plants.x * cell.x + cell.x / 2, plants.y * cell.y + 2)
+	assert_gt(green.g, green.r + 0.15, "green")
+	assert_gt(green.g, green.b + 0.15, "green")
+	# The flat taiga tile has no plants and is untouched.
+	assert_false(_vertices_per_cell(_visuals.tile_mesh(_key(_climate(&"tundra"), _relief(&"flat")))).has(plants))
+
+
+func _vertices_per_cell(mesh: Mesh) -> Dictionary[Vector2i, int]:
+	var counts: Dictionary[Vector2i, int] = {}
+	var uvs: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	for uv: Vector2 in uvs:
+		var cell: Vector2i = Vector2i(int(uv.x * _visuals.palette_columns), int(uv.y * _visuals.palette_rows))
+		counts[cell] = counts.get(cell, 0) + 1
+	return counts
+
+
 func test_forests_in_the_snow_get_a_layer_of_their_own() -> void:
 	var map: HexMap = HexMap.create(3, _catalog)
 	for hex: Vector2i in map.all_hexes():

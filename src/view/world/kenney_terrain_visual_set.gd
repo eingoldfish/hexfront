@@ -31,6 +31,16 @@ extends ProceduralTerrainVisualSet
 ## that armies can stand on are kept low, so the figures are not buried in the rock.
 @export var relief_height_scales: Dictionary[StringName, float] = {}
 
+@export_group("Palette cells")
+## The palette texture is a grid of cells, one colour each.
+@export var palette_columns: int = 8
+@export var palette_rows: int = 4
+## The cell the kit paints both the ground and the plants on it with.
+@export var ground_cell: Vector2i = Vector2i(2, 3)
+## Per climate id: the cell the plants modelled into a relief tile take their colour from
+## instead, where they should not look like the ground (green trees on the taiga's ochre).
+@export var plant_cells: Dictionary[StringName, Vector2i] = {}
+
 @export_group("Tile heights")
 ## Height of the smallest step between two neighbouring tiles; 0 draws a flat map.
 @export var height_sub_step: float = 0.04
@@ -56,6 +66,8 @@ extends ProceduralTerrainVisualSet
 @export var tree_spots: PackedVector2Array = []
 @export var tree_scale: float = 1.0
 
+## A model vertex this far above the ground belongs to something standing on it.
+const PLANT_CLEARANCE: float = 0.01
 const KIND_FLAT: StringName = &"flat"
 const KIND_DETAIL: String = "detail"
 
@@ -140,7 +152,7 @@ func _build_tile(climate_id: StringName, kind: StringName) -> Mesh:
 	var ground: float = minf(source.get_aabb().end.y, model_ground_height)
 	var to_world: Transform3D = Transform3D(Basis.from_scale(Vector3(across, scale, across)), Vector3(0, -ground * scale, 0))
 	var squash: Transform3D = Transform3D(Basis.from_scale(Vector3(1, height_scale, 1)), Vector3.ZERO)
-	var mesh: ArrayMesh = _reshaped(source, squash * to_world)
+	var mesh: ArrayMesh = _reshaped(source, squash * to_world, _plant_shift(climate_id))
 	mesh.surface_set_material(0, _textured(texture))
 	return mesh
 
@@ -163,19 +175,38 @@ func _build_forest(texture: Texture2D) -> Mesh:
 	return mesh
 
 
+## How far the plants of a tile of this climate move on the palette, in texture
+## coordinates; zero where they keep the colour of the ground.
+func _plant_shift(climate_id: StringName) -> Vector2:
+	if not plant_cells.has(climate_id):
+		return Vector2.ZERO
+	var cells: Vector2i = plant_cells[climate_id] - ground_cell
+	return Vector2(float(cells.x) / palette_columns, float(cells.y) / palette_rows)
+
+
 ## A copy of `source` moved by `transform`, with everything below the ground stretched down.
-func _reshaped(source: Mesh, transform: Transform3D) -> ArrayMesh:
+## With a `plant_shift`, what is painted like the ground but stands above it (the plants)
+## moves to another cell of the palette.
+func _reshaped(source: Mesh, transform: Transform3D, plant_shift: Vector2 = Vector2.ZERO) -> ArrayMesh:
 	var arrays: Array = source.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for i: int in vertices.size():
+		if plant_shift != Vector2.ZERO and vertices[i].y > model_ground_height + PLANT_CLEARANCE and _is_ground_cell(uvs[i]):
+			uvs[i] += plant_shift
 		var vertex: Vector3 = transform * vertices[i]
 		if vertex.y < 0.0:
 			vertex.y *= body_depth_scale
 		vertices[i] = vertex
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+func _is_ground_cell(uv: Vector2) -> bool:
+	return Vector2i(int(uv.x * palette_columns), int(uv.y * palette_rows)) == ground_cell
 
 
 func _mesh_of(scene: PackedScene) -> Mesh:
