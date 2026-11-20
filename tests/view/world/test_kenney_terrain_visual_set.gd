@@ -87,22 +87,21 @@ func test_climates_differ_by_their_palette_texture() -> void:
 		textures[texture] = climate.id
 
 
-## Snow wears the kit's white palette, the taiga its autumn one (toned down): ground and
-## trees alike.
+## Snow wears the kit's white palette, ground and trees alike. The taiga wears the kit's
+## autumn palette (toned down) on the ground, but its trees stay green.
 func test_the_cold_climates_wear_the_kits_own_palettes() -> void:
 	var palettes: Dictionary[StringName, String] = {&"ice": "variation-a.png", &"tundra": "taiga.png"}
 	for climate_id: StringName in palettes:
 		var ground: Texture2D = _texture_of(_climate(climate_id))
 		assert_string_ends_with(ground.resource_path, palettes[climate_id], "ground of %s" % climate_id)
-		var key: StringName = _visuals.forest_key(climate_id)
-		assert_ne(key, &"", "%s has trees of its own" % climate_id)
-		var trees: StandardMaterial3D = _visuals.forest_mesh(key).surface_get_material(0)
-		assert_same(trees.albedo_texture, ground, "the trees of %s wear the palette of its ground" % climate_id)
-	assert_eq(_visuals.forest_key(&"grassland"), &"", "the usual trees elsewhere")
+	var snow_trees: StandardMaterial3D = _visuals.forest_mesh(_visuals.forest_key(&"ice")).surface_get_material(0)
+	assert_same(snow_trees.albedo_texture, _texture_of(_climate(&"ice")), "trees in the snow are white like the ground")
 	assert_ne(_visuals.forest_mesh(&"ice"), _visuals.forest_mesh(), "another mesh, as the material differs")
+	for climate_id: StringName in [&"tundra", &"grassland"]:
+		assert_eq(_visuals.forest_key(climate_id), &"", "the usual green trees in %s" % climate_id)
 
 
-func test_forests_of_cold_climates_get_layers_of_their_own() -> void:
+func test_forests_in_the_snow_get_a_layer_of_their_own() -> void:
 	var map: HexMap = HexMap.create(3, _catalog)
 	for hex: Vector2i in map.all_hexes():
 		map.set_climate(hex, &"grassland")
@@ -112,16 +111,16 @@ func test_forests_of_cold_climates_get_layers_of_their_own() -> void:
 		map.set_forest(hex, true)
 	var view: WorldMapView = _map_view()
 	view.show_map(map, _visuals)
-	assert_eq(view.layer_data(WorldMapView.LAYER_FOREST).hexes, [Vector2i(0, 0)] as Array[Vector2i])
+	assert_eq(view.layer_data(WorldMapView.LAYER_FOREST).hexes.size(), 2, "grassland and taiga share the green trees")
 	assert_eq(view.layer_data(WorldMapView.forest_layer_name(&"ice")).hexes.size(), 2)
-	assert_eq(view.layer_data(WorldMapView.forest_layer_name(&"tundra")).hexes.size(), 1)
-	# Clearing a forest in the snow redraws that layer too.
+	# Clearing the forests in the snow redraws that layer too.
 	map.set_forest(Vector2i(1, 0), false)
-	map.set_forest(Vector2i(0, 1), false)
 	view.refresh_forest(map, _visuals)
 	assert_eq(view.layer_data(WorldMapView.forest_layer_name(&"ice")).hexes.size(), 1)
-	assert_null(view.layer(WorldMapView.forest_layer_name(&"tundra")), "no forest left there, no layer")
-	assert_not_null(view.layer(WorldMapView.LAYER_FOREST))
+	map.set_forest(Vector2i(-1, 0), false)
+	view.refresh_forest(map, _visuals)
+	assert_null(view.layer(WorldMapView.forest_layer_name(&"ice")), "no forest left there, no layer")
+	assert_eq(view.layer_data(WorldMapView.LAYER_FOREST).hexes.size(), 2)
 
 
 func test_the_desert_has_cactus_tiles_with_green_cacti() -> void:
