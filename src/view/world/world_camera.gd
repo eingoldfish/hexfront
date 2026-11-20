@@ -17,6 +17,10 @@ extends Camera3D
 ## Largest orthographic height relative to the map's world radius (most zoomed out).
 @export var max_view_size_factor: float = 1.6
 
+## Nothing closer to the camera than this far in front of its focus is drawn. Enough for
+## the tallest things on the map at the flattest view.
+const NEAR_CLEARANCE: float = 60.0
+
 ## The flattest pitch set_angles allows.
 const MIN_PITCH_DEGREES: float = 15.0
 
@@ -28,7 +32,9 @@ var _max_view_size: float = 30.0
 
 func _ready() -> void:
 	projection = PROJECTION_ORTHOGONAL
-	near = 0.05
+	# Close to the terrain rather than at the lens: shadows are spread over the depth seen,
+	# and an empty stretch in front of the camera would only blur them.
+	near = maxf(0.05, distance - NEAR_CLEARANCE)
 	far = distance * 3.0
 	_apply()
 

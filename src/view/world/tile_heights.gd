@@ -3,7 +3,8 @@ extends RefCounted
 ## How high each tile of the world map is drawn, so neighbouring tiles stand apart by a small
 ## step instead of a gap. Purely a matter of looks: the game knows nothing of these heights.
 ##
-## Every tile gets a level: water below land, deep water below shallow, and on land a few
+## Every tile gets a level: the sea below land, deep water below shallow, lakes just below
+## their shore, and on land a few
 ## broad regions a bit higher or lower, higher around hills and mountains. Within a level
 ## the tiles alternate between three sub-steps in a pattern in which no two neighbours share
 ## one. A level is three sub-steps high, so tiles of different levels never meet at the same
@@ -27,9 +28,12 @@ static func compute(
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = _map_number(map)
 	noise.frequency = 1.0 / maxf(region_size, 1.0)
+	var levels: Dictionary[Vector2i, int] = {}
 	for hex: Vector2i in map.all_hexes():
-		var level: int = level_of(map, hex, noise, max_land_level, relief_weight)
-		heights[hex] = (level * SUB_STEPS + sub_step_of(hex)) * sub_step
+		levels[hex] = level_of(map, hex, noise, max_land_level, relief_weight)
+	_raise_lakes(map, levels)
+	for hex: Vector2i in levels:
+		heights[hex] = (levels[hex] * SUB_STEPS + sub_step_of(hex)) * sub_step
 	return heights
 
 
@@ -45,6 +49,53 @@ static func level_of(map: HexMap, hex: Vector2i, noise: FastNoiseLite, max_land_
 	# Broad regions from smooth noise, lifted where the land around is hilly.
 	var region: float = (noise.get_noise_2d(hex.x + hex.y * 0.5, hex.y * 0.866) + 1.0) * 0.5 * max_land_level
 	return clampi(int(region + _hilliness(map, hex) * relief_weight), 0, max_land_level)
+
+
+## Water that is not connected to the sea at the map's edge is a lake. It does not lie on
+## sea level but one level below the lowest land on its shore: still lower than everything
+## around it, without a deep pit in high land.
+static func _raise_lakes(map: HexMap, levels: Dictionary[Vector2i, int]) -> void:
+	var sea: Dictionary[Vector2i, bool] = _sea_tiles(map)
+	var done: Dictionary[Vector2i, bool] = {}
+	for start: Vector2i in map.all_hexes():
+		if not map.get_climate(start).is_water or sea.has(start) or done.has(start):
+			continue
+		var lake: Array[Vector2i] = [start]
+		done[start] = true
+		var lowest_shore: int = 1000
+		var next: int = 0
+		while next < lake.size():
+			for other: Vector2i in HexMath.neighbors(lake[next]):
+				if not map.contains(other):
+					continue
+				if not map.get_climate(other).is_water:
+					lowest_shore = mini(lowest_shore, levels[other])
+				elif not done.has(other):
+					done[other] = true
+					lake.append(other)
+			next += 1
+		if lowest_shore == 1000:
+			continue
+		for hex: Vector2i in lake:
+			levels[hex] = lowest_shore - 1
+
+
+## All water tiles that reach the edge of the map over water.
+static func _sea_tiles(map: HexMap) -> Dictionary[Vector2i, bool]:
+	var sea: Dictionary[Vector2i, bool] = {}
+	var open: Array[Vector2i] = []
+	for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, map.radius):
+		if map.get_climate(hex).is_water:
+			sea[hex] = true
+			open.append(hex)
+	var next: int = 0
+	while next < open.size():
+		for other: Vector2i in HexMath.neighbors(open[next]):
+			if map.contains(other) and map.get_climate(other).is_water and not sea.has(other):
+				sea[other] = true
+				open.append(other)
+		next += 1
+	return sea
 
 
 ## Mean elevation level of the land tiles around `hex`.

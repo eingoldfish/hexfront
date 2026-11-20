@@ -35,16 +35,55 @@ func test_no_two_neighbours_share_a_height() -> void:
 	assert_almost_eq(smallest, SUB_STEP, 0.0001, "by at least the smallest step")
 
 
-func test_water_lies_below_all_land() -> void:
+func test_the_sea_lies_below_all_land() -> void:
+	var sea: Dictionary[Vector2i, bool] = TileHeights._sea_tiles(_map)
 	var highest_water: float = -100.0
 	var lowest_land: float = 100.0
 	for hex: Vector2i in _map.all_hexes():
-		if _map.get_climate(hex).is_water:
+		if sea.has(hex):
 			highest_water = maxf(highest_water, _heights[hex])
-		else:
+		elif not _map.get_climate(hex).is_water:
 			lowest_land = minf(lowest_land, _heights[hex])
 	assert_lt(highest_water, lowest_land - SUB_STEP * 0.5)
 	assert_almost_eq(lowest_land, 0.0, 0.0001, "the lowest land lies on the ground level")
+
+
+func test_every_water_tile_lies_below_the_land_next_to_it() -> void:
+	for hex: Vector2i in _map.all_hexes():
+		if not _map.get_climate(hex).is_water:
+			continue
+		for other: Vector2i in HexMath.neighbors(hex):
+			if _map.contains(other) and not _map.get_climate(other).is_water:
+				assert_lt(_heights[hex], _heights[other], "water %s next to land %s" % [hex, other])
+
+
+## A lake in high land: one level below its shore, not down on sea level.
+func test_a_lake_lies_just_below_its_shore() -> void:
+	var map: HexMap = HexMap.create(6, TerrainCatalog.load_default())
+	for hex: Vector2i in map.all_hexes():
+		var at_edge: bool = HexMath.distance(hex, HexMap.ORIGIN) == map.radius
+		map.set_climate(hex, &"deep_ocean" if at_edge else &"grassland")
+		# Mountains all around lift the land in the middle to the highest level.
+		if not at_edge and HexMath.distance(hex, HexMap.ORIGIN) <= 3:
+			map.set_relief(hex, &"mountains")
+	var lake: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0)]
+	for hex: Vector2i in lake:
+		map.set_climate(hex, &"shallow_water")
+		map.set_relief(hex, &"flat")
+	var heights: Dictionary[Vector2i, float] = TileHeights.compute(map, SUB_STEP, MAX_LEVEL, 12.0, 1.5)
+	var level: float = SUB_STEP * TileHeights.SUB_STEPS
+	var lowest_shore: float = 100.0
+	for hex: Vector2i in lake:
+		for other: Vector2i in HexMath.neighbors(hex):
+			if not lake.has(other):
+				lowest_shore = minf(lowest_shore, heights[other])
+				assert_lt(heights[hex], heights[other], "the lake is lower than its shore")
+	assert_gt(lowest_shore, level, "the shore lies high")
+	for hex: Vector2i in lake:
+		assert_gt(heights[hex], 0.0, "the lake lies above sea level")
+		assert_gt(heights[hex], lowest_shore - level * 2.0, "and not far below its shore")
+	assert_ne(heights[lake[0]], heights[lake[1]], "its tiles still stand apart")
+	assert_lt(heights[Vector2i(map.radius, 0)], 0.0, "the sea at the edge stays down")
 
 
 func test_open_sea_lies_below_the_water_at_the_coast() -> void:
