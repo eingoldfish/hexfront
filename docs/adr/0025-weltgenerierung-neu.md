@@ -1,6 +1,7 @@
 # ADR 0025 – Weltgenerierung neu: freier Radius, Kartenarten, Klimazonen
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
+- **Entschieden von:** Philipp (2026-11-23, Vorschläge von Claude übernommen)
 - **Datum:** 2026-11-23
 - **Ersetzt teilweise:** ADR 0005 (Abschnitt Kartengrößen, Klima/Boden als sichtbare Farbe)
 
