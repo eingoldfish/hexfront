@@ -116,4 +116,6 @@ jobs:
         with:
           name: hexfront-debug-apk
           path: build/android/hexfront-debug.apk
-          retention-days: 14
+          # A private repository has 500 MB of artifact storage and an APK is about 29 MB:
+          # with 14 days the quota filled up and every upload failed.
+          retention-days: 1
