@@ -56,6 +56,34 @@ func test_debug_reveal_lifts_the_fog_on_screen_but_not_in_the_game() -> void:
 	assert_false(armies.figure(bot_army.id).visible)
 
 
+func test_debug_reveal_shows_every_tile_at_full_light() -> void:
+	var main: Node = (load("res://src/main/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var world: WorldMapView = main.get_node("%WorldMap")
+	var button: Button = (main.get_node("%GameMenu") as GameMenu).debug_toggle(GameMenu.REVEAL_TEXT)
+	assert_gt(_dimmed_count(world), 0, "tiles out of sight start darker")
+
+	button.button_pressed = true
+	assert_eq(_dimmed_count(world), 0, "nothing is darker while the map is revealed")
+
+	button.button_pressed = false
+	assert_gt(_dimmed_count(world), 0, "the dimming comes back")
+
+
+## How many instances of all map layers are drawn darker than their own colour.
+func _dimmed_count(world: WorldMapView) -> int:
+	var count: int = 0
+	for layer_name: StringName in [WorldMapView.LAYER_TILES, WorldMapView.LAYER_FOREST]:
+		var data: WorldMapView.LayerData = world.layer_data(layer_name)
+		if data == null:
+			continue
+		for i: int in data.hexes.size():
+			if data.colors[i] != data.base_colors[i]:
+				count += 1
+	return count
+
+
 ## A map on which the bots of these tests are known to walk. The main scene on its own takes
 ## a new seed from the clock at every start, and on some maps a bot army next to a strong
 ## human one stays where it is: then there is no walk to watch and the test says nothing.
