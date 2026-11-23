@@ -28,6 +28,7 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0022](0022-transport-ueber-wasser.md) | Transport von Armeen über Wasser | Vorgeschlagen |
 | [0023](0023-sieg-und-partie.md) | Sieg, Niederlage und Aufbau einer Partie | Vorgeschlagen |
 | [0024](0024-bot-v1.md) | Bot v1 für die Weltkarte | Vorgeschlagen |
+| [0025](0025-weltgenerierung-neu.md) | Weltgenerierung neu: freier Radius, Kartenarten, Klimazonen | Vorgeschlagen |
 
 ## Vorlage
 
