@@ -118,3 +118,7 @@ Von Claude ergänzt:
 - Alte Spielstände behalten ihre Karte.
 
 Werte in `data/map_gen/default_map_gen.tres` und `data/map_sizes/*.tres`.
+
+## Nachtrag 2026-11-23: Überarbeitung angenommen
+
+Freier Radius, Kartenarten und Klimazonen: siehe ADR 0025. Der Abschnitt Kartengrößen hier gilt nicht mehr.
