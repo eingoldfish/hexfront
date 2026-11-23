@@ -32,7 +32,7 @@ func after_each() -> void:
 
 func _small_match() -> NewGameSettings:
 	var settings: NewGameSettings = NewGameSettings.new()
-	settings.map_size = _app.map_sizes[0]
+	settings.land_radius = 14
 	settings.bot_count = 1
 	settings.seed_text = "4711"
 	return settings
@@ -45,11 +45,13 @@ func _session() -> GameSession:
 # --- New game settings ---
 
 
-func test_bots_fit_the_map_size() -> void:
-	for size: MapSizePreset in _app.map_sizes:
-		assert_gte(NewGameSettings.min_bots(size), 1, String(size.id))
-		assert_eq(NewGameSettings.max_bots(size), size.max_players - 1, String(size.id))
-		assert_gte(NewGameSettings.max_bots(size), NewGameSettings.min_bots(size))
+## ADR 0025: the old sizes keep their player counts, bigger maps take up to 7 bots.
+func test_bots_fit_the_map_radius() -> void:
+	var map_gen: MapGenSettings = MapGenSettings.load_default()
+	var expected: Dictionary[int, int] = {14: 2, 17: 3, 20: 4, 21: 4, 23: 5, 26: 6, 29: 7, 60: 7, 200: 7}
+	for land_radius: int in expected:
+		assert_eq(NewGameSettings.max_bots(land_radius, map_gen), expected[land_radius], "radius %d" % land_radius)
+	assert_eq(NewGameSettings.min_bots(), 1)
 
 
 func test_an_own_seed_is_used_and_anything_else_is_random() -> void:
@@ -92,14 +94,14 @@ func test_the_menu_offers_every_choice_for_a_new_match() -> void:
 	_menu.press("NewGameButton")
 	assert_eq(_menu.shown_page(), &"new_game")
 	assert_eq(_menu.choice_texts(), [
-		"Karte: Mittel", "Gegner: 2 Bots", "Modus: Klassisch: Hauptstädte", "Schwierigkeit: Normal",
+		"Kartenradius: 21", "Gegner: 2 Bots", "Modus: Klassisch: Hauptstädte", "Schwierigkeit: Normal",
 	] as Array[String])
-	_menu.press("SizeButton")
+	_menu.press("RadiusUpButton")
 	_menu.press("ModeButton")
 	_menu.press("DifficultyButton")
 	_menu.set_seed_text("77")
 	var settings: NewGameSettings = _menu.settings()
-	assert_eq(settings.map_size.id, &"large")
+	assert_eq(settings.land_radius, 22)
 	assert_eq(settings.game_mode, GameMode.DOMINANCE)
 	assert_eq(settings.difficulty, Difficulty.HARD)
 	assert_eq(settings.seed_or(1), 77)
@@ -107,14 +109,27 @@ func test_the_menu_offers_every_choice_for_a_new_match() -> void:
 	assert_eq(_menu.shown_page(), &"start")
 
 
-func test_the_number_of_bots_stays_inside_what_the_map_takes() -> void:
+func test_the_radius_stays_between_14_and_200_and_big_maps_are_marked_slow() -> void:
 	_menu.press("NewGameButton")
-	for size_step: int in _app.map_sizes.size():
-		var size: MapSizePreset = _menu.settings().map_size
+	_menu.set_land_radius(14)
+	_menu.press("RadiusDownButton")
+	assert_eq(_menu.settings().land_radius, 14)
+	_menu.set_land_radius(200)
+	_menu.press("RadiusUpButton")
+	assert_eq(_menu.settings().land_radius, 200)
+	assert_eq(_menu.choice_texts()[0], "Kartenradius: 200 · langsam")
+	_menu.set_land_radius(59)
+	assert_eq(_menu.choice_texts()[0], "Kartenradius: 59")
+
+
+func test_the_number_of_bots_stays_inside_what_the_map_takes() -> void:
+	var map_gen: MapGenSettings = MapGenSettings.load_default()
+	_menu.press("NewGameButton")
+	for land_radius: int in [29, 14, 21, 17]:
+		_menu.set_land_radius(land_radius)
 		for _press: int in 12:
-			assert_between(_menu.settings().bot_count, NewGameSettings.min_bots(size), NewGameSettings.max_bots(size))
+			assert_between(_menu.settings().bot_count, NewGameSettings.min_bots(), NewGameSettings.max_bots(land_radius, map_gen))
 			_menu.press("BotsButton")
-		_menu.press("SizeButton")
 
 
 # --- Starting and saving ---
@@ -130,7 +145,7 @@ func test_a_new_match_uses_what_was_chosen_and_is_saved_at_once() -> void:
 	assert_false(_menu.visible)
 	var state: GameState = _session().state
 	assert_eq(state.rng.get_seed(), 4711)
-	assert_eq(state.map.radius, _app.map_sizes[0].map_radius(), "the land radius and the open sea around it")
+	assert_eq(state.map.radius, 16, "the land radius and the open sea around it")
 	assert_eq(state.players.size(), 2)
 	assert_eq(state.game_mode, GameMode.DOMINANCE)
 	assert_eq(state.difficulty, Difficulty.EASY)
@@ -167,7 +182,7 @@ func test_going_back_to_the_menu_saves_and_lists_the_match() -> void:
 	assert_true(_menu.is_continue_enabled())
 	assert_eq(_menu.continuable_save(), save_name)
 	assert_eq(_menu.save_texts().size(), 1)
-	assert_string_contains(_menu.save_texts()[0], "Runde 1 · Klein · 1 Bot · Klassisch · Normal")
+	assert_string_contains(_menu.save_texts()[0], "Runde 1 · Radius 14 · 1 Bot · Klassisch · Normal")
 	var saved: SaveLoadResult = _app.store.load_save(save_name)
 	assert_eq(saved.session.state.stockpile_of(1).amount(&"gold"), 87, "saved as it was left")
 

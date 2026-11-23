@@ -10,7 +10,6 @@ signal menu_requested
 @export var terrain_visuals: TerrainVisualSet
 @export var army_visuals: ArmyVisualSet
 @export var city_visuals: CityVisualSet
-@export var map_size: MapSizePreset
 @export var battle_scene: PackedScene
 
 ## How long the bots may think per frame. Their turns are spread over as many frames as they
@@ -60,7 +59,7 @@ var _battle_screen: BattleScreen
 
 
 func _ready() -> void:
-	session = session_to_play if session_to_play != null else GameSession.start(_new_seed(), _placeholder_players(), map_size.map_radius())
+	session = session_to_play if session_to_play != null else GameSession.start(_new_seed(), _placeholder_players(), _default_map_radius())
 	human_player_id = _first_human(session.state)
 	_bot_runner = BotRunner.new(session)
 	var map: HexMap = session.state.map
@@ -453,3 +452,9 @@ func _placeholder_players() -> Array[PlayerState]:
 		PlayerState.create(2, "Bot A", true),
 		PlayerState.create(3, "Bot B", true),
 	] as Array[PlayerState]
+
+
+## A match started without the app has a map of the default size.
+static func _default_map_radius() -> int:
+	var map_gen: MapGenSettings = MapGenSettings.load_default()
+	return map_gen.map_radius(map_gen.land_radius_default)

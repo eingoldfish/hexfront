@@ -12,7 +12,6 @@ const SAVE_PREFIX: String = "partie_"
 const MAX_SAVES: int = 20
 
 @export var game_scene: PackedScene
-@export var map_sizes: Array[MapSizePreset] = []
 ## Where saves go; tests point this somewhere else.
 var store: SaveStore = SaveStore.new()
 
@@ -23,7 +22,6 @@ var _save_name: String = ""
 
 
 func _ready() -> void:
-	_menu.set_map_sizes(map_sizes)
 	_menu.continue_pressed.connect(func() -> void: load_match(_menu.continuable_save()))
 	_menu.load_pressed.connect(load_match)
 	_menu.delete_pressed.connect(delete_match)
@@ -49,8 +47,9 @@ func current_save_name() -> String:
 ## Starts a new match with what the player chose and gives it its own save.
 func start_new_match(settings: NewGameSettings) -> void:
 	var seed_value: int = settings.seed_or(_random_seed())
+	var map_radius: int = MapGenSettings.load_default().map_radius(settings.land_radius)
 	var session: GameSession = GameSession.start(
-		seed_value, settings.players(), settings.map_size.map_radius(), null, settings.game_mode, settings.difficulty
+		seed_value, settings.players(), map_radius, null, settings.game_mode, settings.difficulty
 	)
 	_save_name = _new_save_name()
 	_open(session)

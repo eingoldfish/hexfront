@@ -7,7 +7,7 @@ extends SceneTree
 ## Optional: --rounds=N (cap per match, default 120), --seed=N (first seed, default 5000).
 ## Several runs with different --from can share the work.
 ##
-## Every match gets its own seed, and map size, number of bots, game mode and difficulty
+## Every match gets its own seed, and map radius, number of bots, game mode and difficulty
 ## cycle through all there are. A match is played the way the game plays bots: each thinks
 ## in steps and gives commands through the session, battles among bots are computed. The
 ## longest single step is reported: in the game, that is how long a frame can hang.
@@ -18,7 +18,8 @@ extends SceneTree
 
 ## A bot that gives this many orders in one turn is stuck.
 const MAX_COMMANDS_PER_TURN: int = 1000
-const SIZE_IDS: Array[StringName] = [&"small", &"medium", &"small", &"medium", &"small", &"large"]
+## Land radii the matches cycle through: mostly small maps, since they play fastest.
+const LAND_RADII: Array[int] = [14, 21, 14, 21, 14, 29]
 const MODES: Array[StringName] = [GameMode.CLASSIC, GameMode.DOMINANCE]
 ## Every this many matches the whole match is replayed from its command log.
 const REPLAY_EVERY: int = 10
@@ -50,15 +51,18 @@ func _initialize() -> void:
 
 
 func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
-	var size: MapSizePreset = load("res://data/map_sizes/%s.tres" % SIZE_IDS[index % SIZE_IDS.size()])
-	# All player counts the size allows, one after another.
-	var player_count: int = size.min_players + (index / SIZE_IDS.size()) % (size.max_players - size.min_players + 1)
+	var map_gen: MapGenSettings = MapGenSettings.load_default()
+	var land_radius: int = LAND_RADII[index % LAND_RADII.size()]
+	var min_players: int = NewGameSettings.min_bots() + 1
+	var max_players: int = map_gen.max_players(land_radius)
+	# All player counts the radius allows, one after another.
+	var player_count: int = min_players + (index / LAND_RADII.size()) % (max_players - min_players + 1)
 	var players: Array[PlayerState] = []
 	for i: int in player_count:
 		players.append(PlayerState.create(i + 1, "Bot %d" % (i + 1), true))
 	var mode: StringName = MODES[index % MODES.size()]
 	var difficulty: StringName = Difficulty.all()[index % Difficulty.all().size()]
-	var session: GameSession = GameSession.start(seed_value, players, size.map_radius(), null, mode, difficulty)
+	var session: GameSession = GameSession.start(seed_value, players, map_gen.map_radius(land_radius), null, mode, difficulty)
 	var bots: Dictionary[int, StrategyBot] = {}
 	for player: PlayerState in players:
 		bots[player.id] = StrategyBot.new(player.id)
@@ -96,7 +100,7 @@ func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
 		if index % REPLAY_EVERY == 0:
 			problems.append_array(_check_replay(session))
 	return {
-		"index": index, "seed": seed_value, "size": size.id, "players": player_count, "mode": mode,
+		"index": index, "seed": seed_value, "size": "radius=%d" % land_radius, "players": player_count, "mode": mode,
 		"difficulty": difficulty, "rounds": state.turn, "orders": orders,
 		"winner": state.winner_id if state.is_over else -1,
 		"cities": state.cities.size(), "armies": state.armies.size(), "buildings": state.buildings.size(),
