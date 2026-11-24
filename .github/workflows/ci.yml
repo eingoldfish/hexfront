@@ -52,6 +52,9 @@ jobs:
     name: Android debug APK
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      # To attach the APK to the "debug-apk" release.
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -112,7 +115,23 @@ jobs:
           "$GODOT_DIR/godot" --headless --export-debug "Android" build/android/hexfront-debug.apk
           test -s build/android/hexfront-debug.apk
 
+      # The APK for the phone: one file per branch on the pre-release "debug-apk", replaced
+      # by every push. Release files do not count against the Actions storage quota, which
+      # is used up for the month once too many artifacts have been stored.
+      - name: Publish APK on the debug-apk release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="build/android/hexfront-debug-$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-' | sed 's/-*$//').apk"
+          cp build/android/hexfront-debug.apk "$asset"
+          gh release view debug-apk >/dev/null 2>&1 || gh release create debug-apk --prerelease \
+            --target main --title "Debug-APKs" \
+            --notes "Neueste Debug-APK je Branch, von der CI bei jedem Push ersetzt." || true
+          gh release upload debug-apk "$asset" --clobber
+
+      # Kept as a second way to the APK, but it must not fail the run when the quota is hit.
       - uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: hexfront-debug-apk
           path: build/android/hexfront-debug.apk
