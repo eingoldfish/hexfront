@@ -107,3 +107,24 @@ func test_borders_are_rebuilt_only_when_something_changed() -> void:
 	_theirs.owner_id = ME
 	_view.sync(_state, ME)
 	assert_eq(_view.border_rebuild_count, 3)
+
+
+# --- Unrest (ADR 0027, H) ---
+
+
+func test_an_own_city_in_unrest_carries_a_warning_sign() -> void:
+	_state.stockpile_of(ME).add({&"food": 5} as Dictionary[StringName, int])
+	_view.sync(_state, ME)
+	assert_false(_view.shows_unrest(_mine.id), "a capital with food needs no troops")
+	_mine.morale = 40
+	_view.sync(_state, ME)
+	assert_true(_view.shows_unrest(_mine.id))
+	_state.add_army(ME, _mine.hex, [&"infantry", &"infantry"] as Array[StringName])
+	_view.sync(_state, ME)
+	assert_false(_view.shows_unrest(_mine.id), "two troops are enough at 40")
+
+
+func test_other_players_unrest_stays_hidden() -> void:
+	_theirs.morale = 10
+	_view.sync(_state, ME)
+	assert_false(_view.shows_unrest(_theirs.id))

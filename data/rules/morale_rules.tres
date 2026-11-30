@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MoraleRules" format=3]
+
+[ext_resource type="Script" path="res://src/sim/city/morale_rules.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+min_morale = 0
+max_morale = 100
+drift_per_round = 5
+base = 60
+conquered_penalty = 30
+conquered_recovery_per_round = 3
+capital_bonus = 15
+hunger_resource_id = &"food"
+hunger_penalty = 20
+enemy_in_territory_penalty = 10
+distance_step_tiles = 5
+distance_penalty_per_step = 2
+distance_penalty_max = 15
+garrison_thresholds = Array[int]([70, 50, 30])
+unrest_penalty_per_missing_troop = 5
+low_morale_below = 30
+low_morale_tax_percent = 50

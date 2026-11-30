@@ -128,6 +128,9 @@ func apply(state: GameState) -> Array[GameEvent]:
 		if city != null:
 			var previous_owner_id: int = city.owner_id
 			city.owner_id = attacker.owner_id
+			# The people of a conquered city start at their target, conquest included.
+			city.morale = City.MORALE_UNSET
+			city.conquered_round = state.turn
 			# The troop in training is lost with the city, unpaid for the new owner.
 			city.clear_training()
 			resolved.captured_city_id = city.id

@@ -19,6 +19,9 @@ extends Resource
 ## Troops (UnitType ids) cities can train once this is researched. A troop no technology
 ## names is open from the start.
 @export var unlocks_unit_ids: Array[StringName] = []
+## City improvements (CityImprovement ids) that can be chosen once this is researched. An
+## improvement no technology names is open from the start.
+@export var unlocks_improvement_ids: Array[StringName] = []
 ## Armies may hold this many troops more.
 @export var army_size_bonus: int = 0
 ## Building id -> (resource id -> amount): buildings of that kind can be raised one more

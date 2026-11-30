@@ -35,7 +35,8 @@ const DEFAULT_PATH: String = "res://data/rules/city_rules.tres"
 ## costs the last entry's price plus `further_upgrade_cost_step` once more each time.
 @export var upgrades: Array[CityLevelRule] = []
 @export var further_upgrade_cost_step: Dictionary[StringName, int] = {}
-## What a player chooses between after an upgrade. Each can be chosen once per city.
+## What a player chooses between after an upgrade. Each can be chosen once per city; some
+## only once a technology opens them (Research.open_improvements).
 @export var improvements: Array[CityImprovement] = []
 ## Resource id -> amount per turn for every upgrade that brought no improvement, because the
 ## city already had them all.
@@ -72,12 +73,6 @@ func next_level(city: City) -> CityLevelRule:
 	for resource_id: StringName in further_upgrade_cost_step:
 		step.cost[resource_id] = step.cost.get(resource_id, 0) + beyond * further_upgrade_cost_step[resource_id]
 	return step
-
-
-## True if the next upgrade of this city lets its owner choose an improvement; otherwise it
-## brings `plain_upgrade_yield`.
-func next_upgrade_brings_choice(city: City) -> bool:
-	return city.improvements.size() + city.open_choices < improvements.size()
 
 
 ## How many upgrades of this city brought no improvement.

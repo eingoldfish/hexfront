@@ -50,6 +50,27 @@ static func _researched(state: GameState, player_id: int) -> Array[TechType]:
 	return result
 
 
+## True if this player's cities can choose the improvement: it is open from the start or
+## its technology is researched.
+static func is_improvement_unlocked(state: GameState, player_id: int, improvement_id: StringName) -> bool:
+	var tech: TechType = state.rules.techs.unlocking_tech_of_improvement(improvement_id)
+	return tech == null or state.research_of(player_id).has(tech.id)
+
+
+## The improvements the city's owner can choose there now: not chosen yet, and open to them.
+static func open_improvements(state: GameState, city: City) -> Array[CityImprovement]:
+	return state.rules.city.open_improvements(city).filter(
+		func(improvement: CityImprovement) -> bool: return is_improvement_unlocked(state, city.owner_id, improvement.id)
+	)
+
+
+## True if the next upgrade of this city lets its owner choose an improvement: there is
+## one left for them that no earlier upgrade's choice is waiting for. Otherwise it brings
+## the plain upgrade's yield.
+static func next_upgrade_brings_choice(state: GameState, city: City) -> bool:
+	return open_improvements(state, city).size() > city.open_choices
+
+
 ## True if this player's cities can train the troop: it is open from the start or its
 ## technology is researched.
 static func is_unit_unlocked(state: GameState, player_id: int, unit_type_id: StringName) -> bool:

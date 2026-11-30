@@ -73,7 +73,8 @@ func test_improvements_are_distinct_and_do_something() -> void:
 		assert_true(rules.resources.is_amount_list(improvement.yield_per_turn))
 		assert_true(
 			not improvement.yield_per_turn.is_empty() or improvement.extra_militia_units > 0
-			or improvement.extra_sight > 0 or improvement.defense_bonus_percent > 0 or improvement.has_wall,
+			or improvement.extra_sight > 0 or improvement.defense_bonus_percent > 0 or improvement.has_wall
+			or improvement.morale_bonus > 0,
 			"%s has no effect" % improvement.id
 		)
 
@@ -156,12 +157,15 @@ func test_upgrades_beyond_the_list_cost_more_each_time() -> void:
 
 func test_once_every_improvement_is_taken_upgrades_bring_income() -> void:
 	_state.stockpile_of(ME).add({&"wood": 100000, &"iron": 100000} as Dictionary[StringName, int])
+	# Some improvements need a technology first.
+	for tech: TechType in _state.rules.techs.techs:
+		_state.research_of(ME).researched.append(tech.id)
 	for improvement: CityImprovement in _rules.improvements:
 		_grow_to(_rules.next_level(_city).required_population)
 		assert_true(_upgrade().validate(_state))
 		_upgrade().apply(_state)
 		_choose(improvement.id).apply(_state)
-	assert_false(_rules.next_upgrade_brings_choice(_city))
+	assert_false(Research.next_upgrade_brings_choice(_state, _city))
 	var before: Dictionary[StringName, int] = Economy.income(_state, ME)
 	var events: Array[GameEvent] = _upgrade().apply(_state)
 	assert_eq(_city.open_choices, 0)
@@ -361,9 +365,13 @@ func test_both_commands_survive_the_codec() -> void:
 # --- A third ring of territory with the last improvement (Philipp, 2026-11-19) ---
 
 
-## The level at which a city has every improvement: one upgrade for each of them.
+## The level at which a city has every improvement open from the start: one upgrade for each
+## of them. Improvements behind a technology (the theater, ADR 0027) do not move the third ring.
 func _full_level() -> int:
-	return City.FIRST_LEVEL + _rules.improvements.size()
+	var open: int = _rules.improvements.filter(
+		func(improvement: CityImprovement) -> bool: return _state.rules.techs.unlocking_tech_of_improvement(improvement.id) == null
+	).size()
+	return City.FIRST_LEVEL + open
 
 
 func test_the_last_improvement_widens_the_territory_to_three_tiles() -> void:

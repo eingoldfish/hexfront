@@ -7,3 +7,4 @@ script = ExtResource("1_s")
 id = &"granary"
 display_name = "Kornspeicher"
 yield_per_turn = Dictionary[StringName, int]({&"food": 2})
+morale_bonus = 10

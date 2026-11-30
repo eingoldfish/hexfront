@@ -53,7 +53,7 @@ func test_every_technology_does_something_and_costs_something() -> void:
 		assert_true(
 			not tech.unlocks_unit_ids.is_empty() or tech.army_size_bonus > 0
 			or not tech.building_yield_bonus.is_empty() or tech.builds_bridges
-			or opens_building or opens_water,
+			or opens_building or opens_water or not tech.unlocks_improvement_ids.is_empty(),
 			"%s has no effect" % tech.id
 		)
 		assert_ne(TechDialog.effect_text(rules, tech), "", "%s tells the player nothing" % tech.id)

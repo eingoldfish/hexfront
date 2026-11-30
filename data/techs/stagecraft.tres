@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TechType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/tech/tech_type.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = &"stagecraft"
+display_name = "Schauspielkunst"
+branch = &"farming"
+cost = Dictionary[StringName, int]({&"gold": 15})
+research_turns = 3
+requires = Array[StringName]([&"crop_rotation"])
+unlocks_improvement_ids = Array[StringName]([&"theater"])

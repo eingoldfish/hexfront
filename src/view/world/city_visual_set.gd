@@ -29,6 +29,11 @@ const NEUTRAL: int = -1
 @abstract func max_drawn_building_level() -> int
 
 
+## The warning sign over an own city in unrest (ADR 0027, H), in local space with the
+## city's tile centre at the origin.
+@abstract func unrest_mark_mesh() -> Mesh
+
+
 ## One piece of border, lying along local X on a tile edge; tinted per instance.
 @abstract func border_mesh() -> Mesh
 

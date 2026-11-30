@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## - Buildings in a city's territory yield resources to the city's owner every turn.
 ## - Every building lets the city's population grow.
-## - The population pays a tax, which is where gold comes from.
+## - The population pays a tax, which is where gold comes from. People of a city with low
+##   morale pay only part of it (ADR 0027).
 ## - Improvements chosen after a city's upgrades can yield resources too, and upgrades of
 ##   a city that has every improvement yield a fixed amount.
 
@@ -76,9 +77,10 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 	var total: Dictionary[StringName, int] = {}
 	var rules: EconomyRules = state.rules.economy
 	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
-	var inhabitants: int = 0
+	# Inhabitants by city id: the tax depends on each city's morale.
+	var inhabitants: Dictionary[int, int] = {}
 	for city: City in state.cities_of(player_id):
-		inhabitants += rules.base_population
+		inhabitants[city.id] = rules.base_population
 		for improvement: CityImprovement in state.rules.city.improvements_of(city):
 			for resource_id: StringName in improvement.yield_per_turn:
 				total[resource_id] = total.get(resource_id, 0) + improvement.yield_per_turn[resource_id]
@@ -89,11 +91,14 @@ static func income(state: GameState, player_id: int) -> Dictionary[StringName, i
 		var city: City = state.find_city(owners.get(hex, -1))
 		if city == null or city.owner_id != player_id:
 			continue
-		inhabitants += building_population(state, hex, owners)
+		inhabitants[city.id] += building_population(state, hex, owners)
 		var yields: Dictionary[StringName, int] = building_yield(state, hex, owners)
 		for resource_id: StringName in yields:
 			total[resource_id] = total.get(resource_id, 0) + yields[resource_id]
-	var tax: int = inhabitants * rules.tax_per_population
+	var tax: int = 0
+	for city_id: int in inhabitants:
+		@warning_ignore("integer_division")
+		tax += inhabitants[city_id] * rules.tax_per_population * Morale.tax_percent(state, state.find_city(city_id)) / 100
 	if tax > 0:
 		total[rules.tax_resource_id] = total.get(rules.tax_resource_id, 0) + tax
 	return total

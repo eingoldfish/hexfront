@@ -201,6 +201,9 @@ static func effect_text(rules: GameRules, tech: TechType) -> String:
 	for unit_id: StringName in tech.unlocks_unit_ids:
 		var unit: UnitType = rules.units.find(unit_id)
 		parts.append("%s ausbilden" % (unit.display_name if unit != null else String(unit_id)))
+	for improvement_id: StringName in tech.unlocks_improvement_ids:
+		var improvement: CityImprovement = rules.city.find_improvement(improvement_id)
+		parts.append("Verbesserung %s" % (improvement.display_name if improvement != null else String(improvement_id)))
 	if tech.army_size_bonus > 0:
 		parts.append("Armeen mit %d Truppen mehr" % tech.army_size_bonus)
 	for building_id: StringName in tech.building_yield_bonus:

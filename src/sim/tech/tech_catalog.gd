@@ -42,6 +42,14 @@ func unlocking_tech(unit_type_id: StringName) -> TechType:
 	return null
 
 
+## The technology that opens this city improvement, or null if it is open from the start.
+func unlocking_tech_of_improvement(improvement_id: StringName) -> TechType:
+	for tech: TechType in techs:
+		if tech.unlocks_improvement_ids.has(improvement_id):
+			return tech
+	return null
+
+
 ## The most troops an army can ever hold more than the base: every bonus together.
 func total_army_size_bonus() -> int:
 	var total: int = 0

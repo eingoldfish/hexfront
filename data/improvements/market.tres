@@ -7,3 +7,4 @@ script = ExtResource("1_s")
 id = &"market"
 display_name = "Markt"
 yield_per_turn = Dictionary[StringName, int]({&"gold": 2})
+morale_bonus = 10

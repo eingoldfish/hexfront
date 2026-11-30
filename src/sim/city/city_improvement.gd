@@ -16,3 +16,5 @@ extends Resource
 @export var defense_bonus_percent: int = 0
 ## A wall with gates surrounds the town in a played battle on the city's tile.
 @export var has_wall: bool = false
+## Raises the target of the city's morale (ADR 0027, question B).
+@export var morale_bonus: int = 0

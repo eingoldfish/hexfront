@@ -18,6 +18,9 @@ extends CityVisualSet
 @export var border_width: float = 0.07
 @export var border_inset_share: float = 0.09
 @export var border_alpha: float = 0.9
+## The sign over an own city in unrest: a point down, high over the houses.
+@export var unrest_color: Color = Color(0.9, 0.15, 0.1)
+@export var unrest_mark_height: float = 1.4
 
 const HOUSE_COUNT: int = 5
 ## Houses stand this far from the tile centre, relative to the hex size.
@@ -33,6 +36,7 @@ const HOUSE_SPOTS: Array[Vector3] = [
 var _meshes: Dictionary[Vector2i, Mesh] = {}
 var _material: StandardMaterial3D
 var _border_mesh: Mesh
+var _unrest_mesh: Mesh
 var _building_meshes: Dictionary[StringName, Mesh] = {}
 
 
@@ -93,6 +97,24 @@ func max_drawn_building_level() -> int:
 func house_count(building_key: StringName, level: int) -> int:
 	var drawn_level: int = clampi(level, 1, max_drawn_building_level())
 	return drawn_level - 1 if field_keys.has(building_key) else drawn_level
+
+
+func unrest_mark_mesh() -> Mesh:
+	if _unrest_mesh == null:
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var tip: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, unrest_mark_height * hex_size, 0))
+		st.append_from(LowPolyMeshes.cone(0.16 * hex_size, 0.45 * hex_size, 4, unrest_color, unrest_color, 1.0), 0, tip)
+		var dot: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0, (unrest_mark_height + 0.12) * hex_size, 0))
+		st.append_from(LowPolyMeshes.box(Vector3.ONE * 0.14 * hex_size, unrest_color), 0, dot)
+		var mesh: ArrayMesh = st.commit()
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		mesh.surface_set_material(0, material)
+		_unrest_mesh = mesh
+	return _unrest_mesh
 
 
 func border_mesh() -> Mesh:
