@@ -1,9 +1,14 @@
-# ADR 0029 – Bot v2, Reihenfolge und Abnahme von Phase 4
+# ADR 0029 – Reihenfolge und Abnahme von Phase 4, Bot v2 in Phase 4.2
 
 - **Status:** Vorgeschlagen
 - **Datum:** 2026-11-30
 
 ## Kontext
+
+**Philipp hat am 30.11. entschieden:** Die Verbesserung der Bots kommt erst in **Phase 4.2.** Phase
+4.1 baut die Mechaniken: Fernwaffen, Moral und Aufstände, Diplomatie. Die Fragen A bis E zum Bot
+unten sind deshalb vorerst nur ein Ausblick und werden erst für Phase 4.2 entschieden. Für Phase
+4.1 braucht es nur ein einfaches Übergangsverhalten (Frage H).
 
 Laut Roadmap nutzt Bot v2 Diplomatie, Moral und Fernwaffen. Die Abnahme von Phase 4 lautet:
 „Bots schließen nachvollziehbare Bündnisse und halten Moral in ihren Städten.“
@@ -16,7 +21,7 @@ Alle Zahlen sind Startwerte in `data/`, kein Balancing.
 
 ## Offene Fragen
 
-### A. Wie entscheidet der Bot über Krieg und Frieden?
+### A. Wie entscheidet der Bot über Krieg und Frieden? (Phase 4.2)
 
 Vorschlag: eine **Bedrohung** je anderem Spieler, aus dem, was der Bot weiß:
 
@@ -36,7 +41,7 @@ Daraus folgen Regeln nach Rang, wie heute:
 
 **Empfehlung: so.** Die Schwellen sind Daten je Neigung und Schwierigkeit.
 
-### B. Wie antwortet der Bot auf Angebote?
+### B. Wie antwortet der Bot auf Angebote? (Phase 4.2)
 
 - **Frieden:** Er nimmt an, wenn er den Krieg nicht gewinnt oder an einer anderen Front gebraucht
   wird.
@@ -52,7 +57,7 @@ Jede Antwort hat einen **Grund als kurzen Text,** den der Mensch sieht. Das ist 
 
 **Empfehlung: so.**
 
-### C. Wie oft verhandelt der Bot?
+### C. Wie oft verhandelt der Bot? (Phase 4.2)
 
 1. **In jedem Zug.**
 2. **Höchstens ein Angebot je Spieler alle 5 Runden,** und ein abgelehntes Angebot erst nach
@@ -60,7 +65,7 @@ Jede Antwort hat einen **Grund als kurzen Text,** den der Mensch sieht. Das ist 
 
 **Empfehlung: Option 2.** Sonst wird der Mensch mit Dialogen überschüttet.
 
-### D. Moral
+### D. Moral (Phase 4.2)
 
 - **Besatzung:** Der Bot hält in jeder Stadt die nötige Besatzung. Bei Unruhe schickt er die
   nächste Armee ohne Aufgabe hin, bevor er angreift.
@@ -70,7 +75,7 @@ Jede Antwort hat einen **Grund als kurzen Text,** den der Mensch sieht. Das ist 
 
 **Empfehlung: so.**
 
-### E. Fernwaffen
+### E. Fernwaffen (Phase 4.2)
 
 - Eine Armee mit Artillerie, die nichts angreift, beschießt das lohnendste Ziel in Reichweite:
   die feindliche Armee, die am meisten Figuren verliert.
@@ -81,35 +86,61 @@ Jede Antwort hat einen **Grund als kurzen Text,** den der Mensch sieht. Das ist 
 
 ### F. Reihenfolge der Umsetzung
 
+**Phase 4.1, die Mechaniken:**
+
 1. **Fernwaffen** (ADR 0028): klein und für sich, baut auf Gefecht und Auto-Resolve auf.
 2. **Moral und Aufstände** (ADR 0027): betrifft Städte und Rundenwechsel.
 3. **Diplomatie** (ADR 0026): das größte Stück, ändert Angriff, Zugwahl und Sieg.
-4. **Bot v2** (diese ADR): jeweils mit dem Teil, den er braucht. Der Bot lernt Fernwaffen mit
-   Schritt 1, Moral mit Schritt 2 und Diplomatie mit Schritt 3.
-5. **Abnahme.**
+4. **Abnahme von Phase 4.1.**
+
+**Phase 4.2, Bot v2:** Der Bot lernt Fernwaffen, Moral und Diplomatie (Fragen A bis E), danach
+kommt die Abnahme von Phase 4.
 
 Jeder Schritt ist eine eigene PR mit Tests, nacheinander, nicht gestapelt.
 
 **Empfehlung: so.** Diplomatie zuletzt, weil sie am meisten bestehende Regeln berührt und die
 anderen Teile dann schon da sind.
 
-### G. Abnahme von Phase 4
+### G. Abnahme
 
-- **Partie auf dem Handy:** auf einer mittleren Karte gegen drei Bots.
-  - Mindestens ein Bündnisangebot oder eine Kriegserklärung mit Grund kommt vor.
-  - Eine eroberte Stadt lässt sich halten oder verliert man nachvollziehbar durch einen
-    Aufstand.
+**Phase 4.1:**
+
+- **Partie auf dem Handy** auf einer mittleren Karte gegen drei Bots:
   - Beschuss auf der Karte und im Gefecht funktioniert.
-- **100 Bot-Partien ohne Problem.** Dazu eine Auswertung:
+  - Eine eroberte Stadt lässt sich halten oder geht nachvollziehbar durch einen Aufstand
+    verloren.
+  - Krieg, Frieden, Bündnis, Durchmarsch und Handel lassen sich mit dem Übergangsverhalten aus
+    Frage H durchspielen.
+- **100 Bot-Partien ohne Problem.**
+
+**Phase 4.2,** wie in der Roadmap:
+
+- Bots schließen nachvollziehbare Bündnisse und halten Moral in ihren Städten.
+- **100 Bot-Partien** mit Auswertung:
   - wie viele Bündnisse geschlossen und gebrochen werden,
   - wie viele Aufstände es gibt,
   - wie viele Städte der Bots unter Unruhe stehen. Ziel: im Mittel unter 10 %.
 
 **Empfehlung: so.**
 
+### H. Übergangsverhalten der Bots in Phase 4.1
+
+Bis Phase 4.2 brauchen die Bots nur so viel Verhalten, dass Partien weiterlaufen und die neuen
+Regeln testbar sind:
+
+- **Diplomatie:** Bots erklären bei Kontakt den Krieg. Das ist das heutige „alle gegen alle“.
+  Angebote lehnen sie ab, und sie machen selbst keine.
+- **Zum Testen** gibt es im Debug-Menü den Schalter „Bots nehmen Angebote an“. Damit lassen sich
+  Frieden, Bündnis, Durchmarsch und Handel auf dem Handy ausprobieren.
+- **Moral:** Bots beachten sie noch nicht. Ihre eroberten Städte können also Aufstände haben.
+- **Fernwaffen:** Bots beschießen nichts und rufen keine Unterstützung ab.
+
+**Empfehlung: so.** Das ist wenig Arbeit, verändert die Bot-Partien kaum und lässt den Bot v2
+in Phase 4.2 auf fertigen Regeln aufbauen.
+
 ## Folgen
 
-- **Code:** Die Regeln der Diplomatie kommen in eine eigene Klasse neben `StrategyBot`, wie die
-  Seefahrt (`BotSeafaring`). Eine Gott-Klasse soll daraus nicht werden.
+- **Code:** Die Regeln der Diplomatie kommen in Phase 4.2 in eine eigene Klasse neben
+  `StrategyBot`, wie die Seefahrt (`BotSeafaring`). Eine Gott-Klasse soll daraus nicht werden.
 - **Daten:** Schwellen je Neigung und Schwierigkeit in `data/rules/bot_rules.tres`.
 - **Bot-Werkzeug:** `tests/tools/bot_matches.gd` zählt Bündnisse, Kriege, Aufstände und Unruhe.

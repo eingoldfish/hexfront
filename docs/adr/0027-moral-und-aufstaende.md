@@ -121,4 +121,4 @@ schenken, wäre für den Menschen frustrierend und für den Bot ein Zufallsgewin
   Verbesserung und Technologie in `data/`.
 - **Gefecht:** Der Aufstand ist ein normales Gefecht. Die Aufständischen sind eine Armee
   „niemandes“ wie die Miliz.
-- **Bot v2** hält die Moral seiner Städte (ADR 0029).
+- **Bot v2** hält die Moral seiner Städte, ab Phase 4.2 (ADR 0029).

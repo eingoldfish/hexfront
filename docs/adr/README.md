@@ -32,7 +32,7 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0026](0026-diplomatie.md) | Diplomatie: Krieg, Frieden, Bündnis, Durchmarsch und Handel | Vorgeschlagen |
 | [0027](0027-moral-und-aufstaende.md) | Moral der Städte und Aufstände | Vorgeschlagen |
 | [0028](0028-fernwaffen.md) | Fernwaffen: Beschuss auf der Karte und Feuerunterstützung im Gefecht | Vorgeschlagen |
-| [0029](0029-bot-v2-und-phase-4.md) | Bot v2, Reihenfolge und Abnahme von Phase 4 | Vorgeschlagen |
+| [0029](0029-bot-v2-und-phase-4.md) | Reihenfolge und Abnahme von Phase 4, Bot v2 in Phase 4.2 | Vorgeschlagen |
 
 ## Vorlage
 

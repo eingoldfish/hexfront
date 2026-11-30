@@ -48,6 +48,12 @@ Diplomatie mit diesem Spieler.
 **Empfehlung: Option 2.** Sonst ist das Durchmarschrecht wertlos, und Frieden fühlt sich nicht an
 wie Frieden.
 
+**Hinweis von Philipp (30.11.):** Später soll es Späher geben, die schwer zu entdecken sind und
+fremdes Gebiet damit wahrscheinlich auch unentdeckt betreten können. Die Grenzregel wird deshalb
+als Eigenschaft der Truppenart gebaut, nicht als feste Regel für alle: Eine Truppenart kann später
+in den Daten erlaubt bekommen, Grenzen zu übertreten. Wie das Entdecken funktioniert, wird mit
+den Spähern entschieden.
+
 ### D. Wie kommt man in den Krieg und wieder heraus?
 
 - **Krieg erklären:** jederzeit, einseitig, wirkt sofort. Im eigenen Zug, vor dem Angriff.
@@ -130,4 +136,4 @@ einem Verrat. Wer allein gewinnen will, kann vorher austreten.
 - **Prüfungen:** Angriff, Beschuss (ADR 0028) und Zugwahl fragen die Beziehung ab. Armeen von
   Spielern, mit denen man im Frieden ist, sind kein Ziel.
 - **Sieg:** Die Siegprüfung (ADR 0023) rechnet in Bündnissen, wenn Frage I so entschieden wird.
-- **Wie Bots entscheiden,** steht in ADR 0029.
+- **Wie Bots entscheiden,** steht in ADR 0029: bis Phase 4.2 nur ein Übergangsverhalten, danach Bot v2.
