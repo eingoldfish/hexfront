@@ -8,9 +8,11 @@ extends RefCounted
 ## tiles (tested).
 
 
-## `landmass_size` is landmass_sizes(map) when the caller has it already, else empty.
+## `landmass_size` is landmass_sizes(map) when the caller has it already, else empty. Good
+## starts lie at least `min_distance` from the centre (MapGenerator.start_min_distance).
 static func pick(
-	map: HexMap, count: int, rng: GameRng, settings: MapGenSettings, landmass_size: Dictionary[Vector2i, int] = {}
+	map: HexMap, count: int, rng: GameRng, settings: MapGenSettings, landmass_size: Dictionary[Vector2i, int] = {},
+	min_distance: int = 0
 ) -> Array[Vector2i]:
 	if landmass_size.is_empty():
 		landmass_size = landmass_sizes(map)
@@ -27,6 +29,7 @@ static func pick(
 		if (
 			landmass_size[hex] >= settings.start_min_landmass_tiles
 			and HexMath.distance(HexMap.ORIGIN, hex) <= settled
+			and HexMath.distance(HexMap.ORIGIN, hex) >= min_distance
 			and (zone == null or zone.allows_start)
 			and _passable_land_neighbors(map, hex, landmass_size) >= settings.start_min_land_neighbors
 		):

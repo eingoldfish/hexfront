@@ -89,6 +89,8 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export_group("Water")
 @export var lakes_per_100_land_tiles: int = 0
 @export var lake_min_coast_distance: int = 0
+## A lake covers one to this many tiles.
+@export var lake_max_tiles: int = 0
 @export var rivers_per_100_land_tiles: int = 0
 @export var river_min_edges: int = 0
 ## How much one relief step counts against one tile of distance to water when a river looks
@@ -107,6 +109,13 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var band_wobble_columns: int = 0
 ## Single tiles reach this much further into the neighbouring band.
 @export var band_jitter_percent: int = 0
+## Patches of land lie up to this many percent of latitude further north or south than they
+## are, so zones form blots instead of stripes, in patches about this many tiles across.
+@export var band_patch_percent: int = 0
+@export var band_patch_tiles: int = 0
+## About this share of the land far from water is moist anyway and takes the band's wet zone,
+## in patches of the same size. River banks are always moist.
+@export var moist_patch_percent: int = 0
 ## Maps with a smaller land radius have no polar bands: their latitude scale ends where the
 ## first polar band would begin, so the other zones get the room.
 @export var polar_min_land_radius: int = 0

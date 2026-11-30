@@ -47,7 +47,7 @@ func test_land_has_a_zone_with_its_climate_and_water_has_none() -> void:
 
 ## A zone lies in its band, give or take the wavy borders.
 func test_zones_follow_latitude() -> void:
-	var margin: int = 2 * _settings.band_wobble_percent + _settings.band_jitter_percent + 1
+	var margin: int = 2 * _settings.band_wobble_percent + _settings.band_patch_percent + _settings.band_jitter_percent + 1
 	for map: HexMap in _maps:
 		for hex: Vector2i in map.all_hexes():
 			var zone: TerrainZone = map.get_zone(hex)

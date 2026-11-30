@@ -33,8 +33,13 @@ var _ring: PackedInt32Array = []
 var _plate_seed: Array[Vector2i] = []
 ## Continent of every plate, -1 for ocean floor (map type with continents only).
 var _continent_of_plate: PackedInt32Array = []
-## Radius of the sea in the middle (map type with an inner sea only).
+## Radius of the sea in the middle and how far its shore swings (map type with an inner sea).
 var _inner_sea_radius: int = 0
+var _inner_sea_swing: int = 0
+## Tiles a strait was cut through (map type with an inner sea), and where around the sea the
+## rivers to the open sea start, in thousandths of the way around.
+var _strait: PackedByteArray = []
+var _river_starts: Array[int] = []
 ## Relief ids by elevation level, from the catalog.
 var _relief_by_level: Dictionary[int, StringName] = {}
 
@@ -66,6 +71,7 @@ func _setup(
 	_level.fill(WATER_LEVEL)
 	_coast_distance.resize(count)
 	_last_land_ring = radius - ocean_border_rings(radius, settings)
+	_strait.resize(count)
 	_nb.resize(count * HexMath.DIRECTION_COUNT)
 	_ring.resize(count)
 	for i: int in count:
@@ -95,6 +101,38 @@ static func settled_radius(radius: int, settings: MapGenSettings) -> int:
 	return radius - ocean_border_rings(radius, settings) - coast_fade_rings(radius, settings)
 
 
+## Radius of the inner sea and how far its shore may swing in or out, for a map type with an
+## inner sea (zero otherwise). The ring of land around it never gets wider than on a map of
+## the type's reference radius: bigger maps get a bigger sea instead (ADR 0025, Philipp
+## 2026-11-30).
+static func inner_sea_layout(radius: int, settings: MapGenSettings, map_type: MapType) -> Vector2i:
+	if map_type == null or map_type.land_shape != MapType.LandShape.RING:
+		return Vector2i.ZERO
+	var land: int = radius - ocean_border_rings(radius, settings)
+	var percent: int = map_type.inner_sea_percent_of_radius
+	@warning_ignore("integer_division")
+	var sea: int = land * percent / 100
+	@warning_ignore("integer_division")
+	var swing: int = sea * map_type.inner_sea_wobble_percent / 100
+	var reference: int = map_type.ring_max_width_at_land_radius
+	if reference > 0:
+		@warning_ignore("integer_division")
+		var reference_sea: int = reference * percent / 100
+		var widest: int = reference - reference_sea
+		sea = maxi(sea, land - widest)
+		# A narrow ring cannot take a shore that swings far; it would break apart.
+		@warning_ignore("integer_division")
+		swing = mini(swing, maxi(reference_sea * map_type.inner_sea_wobble_percent / 100, widest / 3))
+	return Vector2i(sea, swing)
+
+
+## Players start only this far from the centre or further: on the ring, not on islands in
+## the inner sea. 0 for map types without an inner sea.
+static func start_min_distance(radius: int, settings: MapGenSettings, map_type: MapType) -> int:
+	var layout: Vector2i = inner_sea_layout(radius, settings, map_type)
+	return 0 if layout == Vector2i.ZERO else layout.x + layout.y + 1
+
+
 ## How far `hex` lies from the equator towards a pole, in percent: 0 at the equator, 100 in
 ## the last land row (ADR 0025). Measured on the land, not on the open sea around it. Small
 ## maps have no polar zones: their scale ends just short of the first polar band.
@@ -122,6 +160,9 @@ func _run() -> void:
 	_fray_land_edge()
 	if _type.land_shape == MapType.LandShape.CONTINENTS:
 		_keep_continents_apart()
+	if _type.land_shape == MapType.LandShape.RING:
+		_raise_large_islands()
+		_plan_connections()
 	_scatter_islands()
 	if not _type.has_lakes:
 		_fill_enclosed_water()
@@ -130,9 +171,13 @@ func _run() -> void:
 		_place_lakes()
 	_compute_coast_distance()
 	_write_relief()
-	_write_climate()
+	# Rivers before the climate: their banks are moist.
+	var rivers: RiverTracer = RiverTracer.new(_map, _rng, _level, _coast_distance, _settings)
+	rivers.trace_all(_land_count(), _type.rivers_per_100_land_tiles)
+	if _type.land_shape == MapType.LandShape.RING:
+		_connect_by_rivers(rivers)
+	_write_climate(rivers.river_banks())
 	_write_forest()
-	RiverTracer.new(_map, _rng, _level, _coast_distance, _settings).trace_all(_land_count())
 
 
 # --- Plates and land ---------------------------------------------------------------------
@@ -351,10 +396,10 @@ const SHORE_SAMPLES: int = 24
 ## A sea in the middle and a ring of land around it. The shore swings in and out by a smooth
 ## random amount around the circle, so the sea is no regular hexagon.
 func _raise_ring() -> void:
-	@warning_ignore("integer_division")
-	_inner_sea_radius = _last_land_ring * _type.inner_sea_percent_of_radius / 100
-	@warning_ignore("integer_division")
-	var swing: Array[int] = _smooth_loop(SHORE_SAMPLES, _inner_sea_radius * _type.inner_sea_wobble_percent / 100)
+	var layout: Vector2i = inner_sea_layout(_map.radius, _settings, _type)
+	_inner_sea_radius = layout.x
+	_inner_sea_swing = layout.y
+	var swing: Array[int] = _smooth_loop(SHORE_SAMPLES, _inner_sea_swing)
 	for i: int in _map.tile_count():
 		_land[i] = 0
 	for k: int in range(1, _last_land_ring + 1):
@@ -369,6 +414,181 @@ func _raise_ring() -> void:
 				swing[sample] * (length - between) + swing[(sample + 1) % SHORE_SAMPLES] * between
 			) / length
 			_land[_map.index_of(ring[p])] = 1 if k > shore else 0
+
+
+## The sea a big map gains because its ring stays narrow is partly filled with large islands.
+## A map no bigger than the reference radius gets none.
+func _raise_large_islands() -> void:
+	@warning_ignore("integer_division")
+	var uncapped: int = _last_land_ring * _type.inner_sea_percent_of_radius / 100
+	@warning_ignore("integer_division")
+	var budget: int = (_hex_area(_inner_sea_radius) - _hex_area(uncapped)) * _type.large_island_percent / 100
+	if budget < _type.large_island_min_tiles:
+		return
+	# Islands keep clear of the ring, and of each other.
+	var inside: int = _inner_sea_radius - _inner_sea_swing - 3
+	var largest: int = maxi(_type.large_island_min_tiles, _inner_sea_radius * _type.large_island_tiles_per_sea_radius)
+	var blocked: PackedByteArray = []
+	blocked.resize(_map.tile_count())
+	var keep_off: Array[Vector2i] = HexMath.within(Vector2i.ZERO, 2)
+	var seeds: Array[int] = []
+	for i: int in _map.tile_count():
+		if _ring[i] <= inside and _land[i] == 0:
+			seeds.append(i)
+	_rng.shuffle(seeds)
+	for seed_tile: int in seeds:
+		if budget < _type.large_island_min_tiles:
+			break
+		if blocked[seed_tile] == 1:
+			continue
+		var size: int = mini(_rng.range_int(_type.large_island_min_tiles, largest), budget)
+		var island: Array[int] = [seed_tile]
+		var on_island: Dictionary[int, bool] = {seed_tile: true}
+		for _attempt: int in size * 8:
+			if island.size() >= size:
+				break
+			var from: int = island[_rng.pick_index(island.size())]
+			var n: int = _nb[from * HexMath.DIRECTION_COUNT + _rng.pick_index(HexMath.DIRECTION_COUNT)]
+			if n >= 0 and not on_island.has(n) and blocked[n] == 0 and _ring[n] <= inside:
+				island.append(n)
+				on_island[n] = true
+		for tile: int in island:
+			_land[tile] = 1
+			for offset: Vector2i in keep_off:
+				var near: int = _map.index_of(_map.hex_at(tile) + offset)
+				if near >= 0:
+					blocked[near] = 1
+		budget -= island.size()
+
+
+func _hex_area(radius: int) -> int:
+	return 3 * radius * (radius + 1) + 1 if radius >= 0 else 0
+
+
+## Straits and rivers from the inner sea through the ring to the open sea (Philipp,
+## 2026-11-30), spread evenly around the sea. Straits are cut now; rivers are laid once the
+## relief is known (_connect_by_rivers).
+func _plan_connections() -> void:
+	var straits: int = _connection_count(_type.straits_land_radius_each)
+	var rivers: int = _connection_count(_type.connecting_rivers_land_radius_each)
+	var total: int = straits + rivers
+	if total == 0:
+		return
+	var offset: int = _rng.range_int(0, 999)
+	for j: int in total:
+		@warning_ignore("integer_division")
+		var around: int = (offset + j * 1000 / total) % 1000
+		@warning_ignore("integer_division")
+		var is_strait: bool = j * straits / total != (j + 1) * straits / total
+		if is_strait:
+			_cut_strait(around)
+		else:
+			_river_starts.append(around)
+
+
+func _connection_count(land_radius_each: int) -> int:
+	if land_radius_each <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	return clampi(_last_land_ring / land_radius_each, 1, maxi(_type.connections_max, 1))
+
+
+## The tile on ring `k` around the centre at `around` thousandths of the way round.
+func _ring_tile(k: int, around: int) -> int:
+	var ring: Array[Vector2i] = HexMath.ring(HexMap.ORIGIN, k)
+	@warning_ignore("integer_division")
+	return _map.index_of(ring[posmod(around * ring.size() / 1000, ring.size())])
+
+
+## A strait from inside the inner sea outwards to the open sea, one or two tiles wide and
+## wandering a little to the side.
+func _cut_strait(around: int) -> void:
+	var previous: int = -1
+	var drift: int = 0
+	for k: int in range(maxi(_inner_sea_radius - _inner_sea_swing - 1, 1), _last_land_ring + 1):
+		if _rng.chance(1, 3):
+			drift = clampi(drift + (1 if _rng.chance(1, 2) else -1), -2, 2)
+		@warning_ignore("integer_division")
+		var tile: int = _ring_tile(k, around + drift * 1000 / (HexMath.DIRECTION_COUNT * k))
+		if previous >= 0:
+			_drown_way(previous, tile)
+		_drown(tile)
+		if _rng.chance(30, 100):
+			var side: int = _nb[tile * HexMath.DIRECTION_COUNT + _rng.pick_index(HexMath.DIRECTION_COUNT)]
+			if side >= 0 and _ring[side] == _ring[tile]:
+				_drown(side)
+		previous = tile
+
+
+## Drowns the tiles of a short way from `from` to `to`, so the strait has no gap.
+func _drown_way(from: int, to: int) -> void:
+	var current: int = from
+	var target: Vector2i = _map.hex_at(to)
+	while HexMath.distance(_map.hex_at(current), target) > 1:
+		var best: int = -1
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and (best < 0 or HexMath.distance(_map.hex_at(n), target) < HexMath.distance(_map.hex_at(best), target)):
+				best = n
+		current = best
+		_drown(current)
+
+
+func _drown(tile: int) -> void:
+	if _ring[tile] <= _last_land_ring:
+		_land[tile] = 0
+		_level[tile] = WATER_LEVEL
+		_strait[tile] = 1
+
+
+## Lays the rivers planned in _plan_connections: each leaves the inner sea where the ring
+## begins in its direction and finds its way to the open sea.
+func _connect_by_rivers(rivers: RiverTracer) -> void:
+	if _river_starts.is_empty():
+		return
+	var open_sea: PackedByteArray = _open_sea_tiles()
+	var widest: int = _last_land_ring - _inner_sea_radius + _inner_sea_swing + 2
+	for around: int in _river_starts:
+		# Where the ring begins in that direction, or a little to the side if the shore there
+		# does not face the inner sea.
+		for shift: int in [0, 15, -15, 30, -30, 45, -45]:
+			if _river_from(rivers, posmod(around + shift, 1000), open_sea, widest * 8):
+				break
+
+
+func _river_from(rivers: RiverTracer, around: int, open_sea: PackedByteArray, max_cost: int) -> bool:
+	for k: int in range(maxi(_inner_sea_radius - _inner_sea_swing, 1), _last_land_ring + 1):
+		var tile: int = _ring_tile(k, around)
+		if _land[tile] == 0:
+			continue
+		for d: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[tile * HexMath.DIRECTION_COUNT + d]
+			if n >= 0 and _land[n] == 0 and _ring[n] < _ring[tile] and open_sea[n] == 0 and _strait[n] == 0:
+				return rivers.connect_waters(tile, n, open_sea, max_cost)
+		return false
+	return false
+
+
+## Water connected to the open sea around the map without passing a strait: the outer sea
+## and its bays, but neither the inner sea nor lakes.
+func _open_sea_tiles() -> PackedByteArray:
+	var reached: PackedByteArray = []
+	reached.resize(_map.tile_count())
+	var queue: Array[int] = []
+	for i: int in _map.tile_count():
+		if _land[i] == 0 and _in_ocean_border(i):
+			reached[i] = 1
+			queue.append(i)
+	var head: int = 0
+	while head < queue.size():
+		var current: int = queue[head]
+		head += 1
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and _land[n] == 0 and _strait[n] == 0 and reached[n] == 0:
+				reached[n] = 1
+				queue.append(n)
+	return reached
 
 
 ## `count` random values between -amplitude and amplitude around a closed loop, smoothed so
@@ -712,8 +932,17 @@ func _place_lakes() -> void:
 	@warning_ignore("integer_division")
 	var lake_count: int = mini(candidates.size(), _land_count() * _settings.lakes_per_100_land_tiles / 100)
 	for k: int in lake_count:
-		_land[candidates[k]] = 0
-		_level[candidates[k]] = WATER_LEVEL
+		var lake: Array[int] = [candidates[k]]
+		var size: int = _rng.range_int(1, maxi(_settings.lake_max_tiles, 1))
+		while lake.size() < size:
+			var grow: Array[int] = _neighbor_indices_where(lake[_rng.pick_index(lake.size())], func(n: int) -> bool:
+				return _land[n] == 1 and _level[n] == 0 and not lake.has(n) and _coast_distance[n] >= _settings.lake_min_coast_distance - 1)
+			if grow.is_empty():
+				break
+			lake.append(grow[_rng.pick_index(grow.size())])
+		for tile: int in lake:
+			_land[tile] = 0
+			_level[tile] = WATER_LEVEL
 
 
 ## Breadth-first distance from every land tile to the nearest water tile.
@@ -739,8 +968,11 @@ func _write_relief() -> void:
 		_map.set_relief(_map.hex_at(i), _relief_by_level[maxi(_level[i], 0)])
 
 
-func _write_climate() -> void:
+func _write_climate(river_banks: PackedByteArray) -> void:
 	var wobble: Array[PackedInt32Array] = [_band_wobble(), _band_wobble()]
+	var patches: PackedInt32Array = _patch_noise(_settings.band_patch_tiles, _settings.band_patch_percent)
+	var moisture: PackedInt32Array = _patch_noise(_settings.band_patch_tiles, 1000)
+	var moist_from: int = _moist_threshold(moisture)
 	for i: int in _map.tile_count():
 		var hex: Vector2i = _map.hex_at(i)
 		if _land[i] == 0:
@@ -748,25 +980,73 @@ func _write_climate() -> void:
 			var near_land: bool = _has_neighbor_with_land(i, 1)
 			_map.set_climate(hex, _settings.shallow_water_id if near_land else _settings.deep_water_id)
 		else:
-			var swing: int = wobble[0 if hex.y < 0 else 1][hex.x + _map.radius]
-			var zone: TerrainZone = _catalog.zones[_catalog.zone_index(_land_zone(i, hex, swing))]
+			var swing: int = wobble[0 if hex.y < 0 else 1][hex.x + _map.radius] + patches[i]
+			var moist: bool = river_banks[i] == 1 or moisture[i] >= moist_from
+			var zone: TerrainZone = _catalog.zones[_catalog.zone_index(_land_zone(i, hex, swing, moist))]
 			_map.set_climate(hex, zone.climate_id)
 			_map.set_zone(hex, zone.id)
 
 
 ## The zone of a land tile (ADR 0025): the band of its latitude, moved by the wavy band
-## borders (`swing`) and a little jitter, and in it the wet zone near water or the dry one
-## inland. Now and then a dry tile takes the wet zone, so the zones have ragged edges.
-func _land_zone(index: int, hex: Vector2i, swing: int) -> StringName:
+## borders and patches (`swing`) and a little jitter, and in it the wet zone near water, on
+## moist land (`moist`: river banks and moist patches) or the dry one. Now and then a dry
+## tile takes the wet zone, so the zones have ragged edges.
+func _land_zone(index: int, hex: Vector2i, swing: int, moist: bool) -> StringName:
 	var jitter: int = _settings.band_jitter_percent
 	var latitude: int = clampi(latitude_percent(hex, _map.radius, _settings) + swing + _rng.range_int(-jitter, jitter), 0, 100)
 	if _settings.land_radius_of(_map.radius) < _settings.polar_min_land_radius:
 		latitude = mini(latitude, _settings.polar_latitude_percent() - 1)
 	var band: ClimateBand = _band_at(latitude)
-	var wet: bool = _coast_distance[index] <= band.wet_max_coast_distance
+	var wet: bool = moist or _coast_distance[index] <= band.wet_max_coast_distance
 	if not wet and _rng.chance(_settings.climate_noise_percent, 100):
 		wet = true
 	return band.wet_zone_id if wet else band.dry_zone_id
+
+
+## A smooth random value between -amplitude and amplitude for every tile, changing over
+## about `cell` tiles: random values on a coarse grid, blended between the grid points.
+## Integer arithmetic, so every platform draws the same map.
+func _patch_noise(cell: int, amplitude: int) -> PackedInt32Array:
+	var result: PackedInt32Array = []
+	result.resize(_map.tile_count())
+	if cell <= 0 or amplitude <= 0:
+		return result
+	@warning_ignore("integer_division")
+	var size: int = 2 * _map.radius / cell + 2
+	var grid: PackedInt32Array = []
+	grid.resize(size * size)
+	for g: int in grid.size():
+		grid[g] = _rng.range_int(-amplitude, amplitude)
+	for i: int in _map.tile_count():
+		var hex: Vector2i = _map.hex_at(i)
+		var x: int = hex.x + _map.radius
+		var y: int = hex.y + _map.radius
+		@warning_ignore("integer_division")
+		var gx: int = x / cell
+		@warning_ignore("integer_division")
+		var gy: int = y / cell
+		var fx: int = x % cell
+		var fy: int = y % cell
+		var top: int = grid[gy * size + gx] * (cell - fx) + grid[gy * size + gx + 1] * fx
+		var bottom: int = grid[(gy + 1) * size + gx] * (cell - fx) + grid[(gy + 1) * size + gx + 1] * fx
+		@warning_ignore("integer_division")
+		result[i] = (top * (cell - fy) + bottom * fy) / (cell * cell)
+	return result
+
+
+## The moisture value from which on land counts as moist: the settings' share of the land.
+func _moist_threshold(moisture: PackedInt32Array) -> int:
+	if _settings.moist_patch_percent <= 0:
+		return 2147483647
+	var values: PackedInt32Array = []
+	for i: int in _map.tile_count():
+		if _land[i] == 1:
+			values.append(moisture[i])
+	if values.is_empty():
+		return 2147483647
+	values.sort()
+	@warning_ignore("integer_division")
+	return values[clampi(values.size() * (100 - _settings.moist_patch_percent) / 100, 0, values.size() - 1)]
 
 
 func _band_at(latitude: int) -> ClimateBand:

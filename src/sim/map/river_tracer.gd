@@ -29,9 +29,11 @@ func _init(
 	_settings = settings
 
 
-func trace_all(land_count: int) -> void:
+## `per_100_land_tiles` 0 keeps the settings' number of rivers.
+func trace_all(land_count: int, per_100_land_tiles: int = 0) -> void:
+	var per_100: int = per_100_land_tiles if per_100_land_tiles > 0 else _settings.rivers_per_100_land_tiles
 	@warning_ignore("integer_division")
-	var target: int = land_count * _settings.rivers_per_100_land_tiles / 100
+	var target: int = land_count * per_100 / 100
 	var sources: Array[Vector3i] = _source_corners()
 	_rng.shuffle(sources)
 	var made: int = 0
@@ -44,6 +46,89 @@ func trace_all(land_count: int) -> void:
 				_map.set_river(_map.hex_at(edge.x), _map.hex_at(edge.y), true)
 				_river_edges[edge] = true
 			made += 1
+
+
+## Every tile that has a river on one of its edges.
+func river_banks() -> PackedByteArray:
+	var banks: PackedByteArray = []
+	banks.resize(_map.tile_count())
+	for edge: Vector2i in _river_edges:
+		banks[edge.x] = 1
+		banks[edge.y] = 1
+	return banks
+
+
+## Lays a river from the shore of a sea across the land to water marked in `goal` (ADR 0025:
+## rivers that join the inner sea to the open sea). It starts at the corner of land tile
+## `start` and its neighbour `sea`, runs along edges between land tiles and takes a cheapest
+## way with random costs, so it wanders a little. False if no way is found within `max_cost`.
+func connect_waters(start: int, sea: int, goal: PackedByteArray, max_cost: int) -> bool:
+	# The corner where the river leaves the shore: `start`, `sea` and a land tile next to both.
+	var third: int = -1
+	for n: Vector2i in HexMath.neighbors(_map.hex_at(start)):
+		var index: int = _map.index_of(n)
+		if index >= 0 and _is_land(index) and HexMath.distance(n, _map.hex_at(sea)) == 1:
+			third = index
+			break
+	if third < 0:
+		return false
+	var first: Vector3i = _corner(start, sea, third)
+	var cost_of: Dictionary[Vector3i, int] = {first: 0}
+	var came_from: Dictionary[Vector3i, Vector3i] = {}
+	var via: Dictionary[Vector3i, Vector2i] = {}
+	var buckets: Array[Array] = [[first]]
+	for cost: int in max_cost + 1:
+		if cost >= buckets.size():
+			break
+		var bucket: Array = buckets[cost]
+		while not bucket.is_empty():
+			var corner: Vector3i = bucket.pop_back()
+			if cost_of[corner] != cost:
+				continue
+			var tiles: Array[int] = [corner.x, corner.y, corner.z]
+			for k: int in 3:
+				var a: int = tiles[k]
+				var b: int = tiles[(k + 1) % 3]
+				if not _is_land(a) or not _is_land(b):
+					continue
+				var edge: Vector2i = Vector2i(mini(a, b), maxi(a, b))
+				if _river_edges.has(edge):
+					continue
+				var d: int = _other_common_neighbor(a, b, tiles[(k + 2) % 3])
+				if d < 0:
+					continue
+				if goal[d] == 1:
+					var path: Array[Vector2i] = _path_to(corner, came_from, via)
+					path.append(edge)
+					_lay(path)
+					return true
+				if not _is_land(d):
+					continue
+				var next: Vector3i = _corner(a, b, d)
+				var next_cost: int = cost + 1 + _rng.range_int(0, 2)
+				if next_cost < cost_of.get(next, 2147483647) and next_cost <= max_cost:
+					cost_of[next] = next_cost
+					came_from[next] = corner
+					via[next] = edge
+					while buckets.size() <= next_cost:
+						buckets.append([])
+					buckets[next_cost].append(next)
+	return false
+
+
+func _path_to(corner: Vector3i, came_from: Dictionary[Vector3i, Vector3i], via: Dictionary[Vector3i, Vector2i]) -> Array[Vector2i]:
+	var edges: Array[Vector2i] = []
+	var current: Vector3i = corner
+	while came_from.has(current):
+		edges.push_front(via[current])
+		current = came_from[current]
+	return edges
+
+
+func _lay(edges: Array[Vector2i]) -> void:
+	for edge: Vector2i in edges:
+		_map.set_river(_map.hex_at(edge.x), _map.hex_at(edge.y), true)
+		_river_edges[edge] = true
 
 
 ## Corners whose three tiles are all land and at least one is hills or higher.

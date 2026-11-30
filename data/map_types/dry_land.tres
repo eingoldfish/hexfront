@@ -7,4 +7,5 @@ script = ExtResource("1_maptype")
 id = &"dry_land"
 display_name = "Trockenland"
 land_shape = 1
-has_lakes = false
+has_lakes = true
+rivers_per_100_land_tiles = 3
