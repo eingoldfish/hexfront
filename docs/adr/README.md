@@ -29,6 +29,10 @@ Status: Vorgeschlagen → Angenommen / Abgelehnt / Ersetzt durch NNNN.
 | [0023](0023-sieg-und-partie.md) | Sieg, Niederlage und Aufbau einer Partie | Vorgeschlagen |
 | [0024](0024-bot-v1.md) | Bot v1 für die Weltkarte | Vorgeschlagen |
 | [0025](0025-weltgenerierung-neu.md) | Weltgenerierung neu: freier Radius, Kartenarten, Klimazonen | Angenommen |
+| [0026](0026-diplomatie.md) | Diplomatie: Krieg, Frieden, Bündnis, Durchmarsch und Handel | Angenommen |
+| [0027](0027-moral-und-aufstaende.md) | Moral der Städte und Aufstände | Angenommen |
+| [0028](0028-fernwaffen.md) | Fernwaffen: Beschuss auf der Karte und Feuerunterstützung im Gefecht | Angenommen |
+| [0029](0029-bot-v2-und-phase-4.md) | Reihenfolge und Abnahme von Phase 4, Bot v2 in Phase 4.2 | Angenommen |
 
 ## Vorlage
 
