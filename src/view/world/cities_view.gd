@@ -11,6 +11,8 @@ const BORDERS: StringName = &"Borders"
 var _layout: HexLayout
 var _visuals: CityVisualSet
 var _models: Dictionary[int, MeshInstance3D] = {}
+## What each model shows: owner index, capital and visible. Set again only when it changes.
+var _model_looks: Dictionary[int, Vector3i] = {}
 var _borders: MultiMeshInstance3D
 ## One entry per drawn piece of border: the tile it belongs to and the direction of the edge.
 var _border_edges: Array[Vector3i] = []
@@ -42,13 +44,20 @@ func sync(state: GameState, viewer_id: int, reveal_all: bool = false) -> void:
 			_models[city.id] = _create_model(city)
 		var model: MeshInstance3D = _models[city.id]
 		var owner_index: int = _player_index(state, city.owner_id)
+		var shown: bool = reveal_all or FogOfWar.is_explored(state, viewer_id, city.hex)
+		# Big maps have thousands of cities (ADR 0025): only what changed is set again.
+		var look: Vector3i = Vector3i(owner_index, 1 if city.is_capital else 0, 1 if shown else 0)
+		if _model_looks.get(city.id, Vector3i(-2, -2, -2)) == look:
+			continue
+		_model_looks[city.id] = look
 		model.mesh = _visuals.city_mesh(city.is_capital, owner_index)
 		model.material_override = _visuals.city_material(owner_index)
-		model.visible = reveal_all or FogOfWar.is_explored(state, viewer_id, city.hex)
+		model.visible = shown
 	for city_id: int in _models.keys():
 		if not alive.has(city_id):
 			_models[city_id].queue_free()
 			_models.erase(city_id)
+			_model_looks.erase(city_id)
 	_sync_borders(state, viewer_id, reveal_all)
 
 
@@ -82,8 +91,8 @@ func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 	var transforms: Array[Transform3D] = []
 	var colors: PackedColorArray = []
 	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
-	for hex: Vector2i in owners:
-		if not reveal_all and not FogOfWar.is_explored(state, viewer_id, hex):
+	for hex: Vector2i in _border_tiles(state, viewer_id, reveal_all, owners):
+		if not owners.has(hex) or (not reveal_all and not FogOfWar.is_explored(state, viewer_id, hex)):
 			continue
 		var city: City = state.find_city(owners[hex])
 		var color: Color = _visuals.border_color(_player_index(state, city.owner_id))
@@ -99,6 +108,18 @@ func _sync_borders(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 	for i: int in transforms.size():
 		multimesh.set_instance_transform(i, transforms[i])
 		multimesh.set_instance_color(i, colors[i])
+
+
+## The tiles to look at for borders: all territory, or the explored tiles when there are
+## fewer of those. On a big map most of the territory is not explored for a long time.
+func _border_tiles(state: GameState, viewer_id: int, reveal_all: bool, owners: Dictionary[Vector2i, int]) -> Array:
+	var tiles: ExploredTiles = state.explored.get(viewer_id)
+	if reveal_all or tiles == null or tiles.explored_count() >= owners.size():
+		return owners.keys()
+	var result: Array = []
+	for index: int in tiles.explored_since(0):
+		result.append(state.map.hex_at(index))
+	return result
 
 
 func _edge_transform(hex: Vector2i, other: Vector2i) -> Transform3D:

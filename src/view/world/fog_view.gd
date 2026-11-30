@@ -1,7 +1,11 @@
 class_name FogView
 extends MultiMeshInstance3D
-## Clouds over every tile the viewing player has not explored yet (ADR 0007). One MultiMesh,
-## rebuilt only when the explored area grew; asking again without news costs nothing.
+## Clouds over every tile the viewing player has not explored yet (ADR 0007). One MultiMesh
+## with a cloud for every map tile and every place beyond the edge that can hold one. When
+## more is explored, only the clouds of the new tiles are taken away: on a map of 128,000
+## tiles (ADR 0025) rebuilding them all after every step took a fifth of a second. Clouds that
+## are shown are kept at the front of the MultiMesh and only those are drawn
+## (visible_instance_count), so a mostly explored map does not draw thousands of empty ones.
 ##
 ## The cloud cover does not end at the map's edge. Its rim follows the map's hexagon at a
 ## distance, straight along the sides and gently rounded at the corners instead of ending in
@@ -39,10 +43,20 @@ const FRINGE_ANCHOR_RADIUS: int = 2
 
 var _layout: HexLayout
 var _height: float = 0.0
-var _clouded: Array[Vector2i] = []
-## Places beyond the map that hold a cloud right now.
-var _fringe: Array[Vector2i] = []
-## What the clouds currently show, to skip rebuilding when nothing changed.
+## The map the clouds were laid out for, and its places beyond the edge that can hold a
+## cloud (instances after the map's tiles), each with the map tiles it belongs to.
+var _map: HexMap = null
+var _seed: int = 0
+var _places: Array[Vector2i] = []
+var _anchors: Array[PackedInt32Array] = []
+## For a map tile near the edge: the places beyond the edge whose cloud depends on it.
+var _places_of_tile: Dictionary[int, PackedInt32Array] = {}
+## Every tile (then every place beyond the edge) is one element. The slot of each element in
+## the MultiMesh and the element in each slot; the first `multimesh.visible_instance_count`
+## slots hold the clouds that are shown.
+var _slot_of: PackedInt32Array = []
+var _element_at: PackedInt32Array = []
+## What the clouds currently show, to skip work when nothing changed.
 var _shown_player: int = -1
 var _shown_explored: int = -1
 ## How often the clouds were rebuilt (for tests: unchanged fog must not be rebuilt).
@@ -57,44 +71,115 @@ func setup(layout: HexLayout, visuals: TerrainVisualSet) -> void:
 	multimesh.mesh = visuals.cloud_mesh()
 	_shown_player = -1
 	_shown_explored = -1
+	_map = null
 
 
 ## Covers exactly the map tiles the player has not explored.
 func show_for(state: GameState, player_id: int) -> void:
 	var tiles: ExploredTiles = state.explored.get(player_id)
 	var explored: int = tiles.explored_count() if tiles != null else 0
-	if player_id == _shown_player and explored == _shown_explored:
+	var seed_value: int = state.rng.get_seed() if state.rng != null else 0
+	var same_layout: bool = _map == state.map and _seed == seed_value
+	if same_layout and player_id == _shown_player and explored == _shown_explored:
 		return
+	rebuild_count += 1
+	if same_layout and player_id == _shown_player and explored > _shown_explored and tiles != null:
+		_take_away(state, tiles.explored_since(_shown_explored))
+	else:
+		if not same_layout:
+			_lay_out(state.map, seed_value)
+		for i: int in state.map.tile_count():
+			_set_cloud(i, not FogOfWar.is_explored(state, player_id, state.map.hex_at(i)))
+		for p: int in _places.size():
+			_set_cloud(state.map.tile_count() + p, _place_has_cloud(state, player_id, p))
 	_shown_player = player_id
 	_shown_explored = explored
-	rebuild_count += 1
-	_clouded.clear()
-	for hex: Vector2i in state.map.all_hexes():
-		if not FogOfWar.is_explored(state, player_id, hex):
-			_clouded.append(hex)
-	_fringe = _fringe_clouds(state, player_id)
-	var all: Array[Vector2i] = _clouded + _fringe
-	multimesh.instance_count = all.size()
-	for i: int in all.size():
-		var hex: Vector2i = all[i]
-		var lift: float = _height + _puff(hex) * PUFF_STEP_HEIGHT
-		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, _layout.to_world(hex) + Vector3(0, lift, 0)))
 
 
-## The clouds beyond the map's edge that still have unexplored map tiles near them.
-func _fringe_clouds(state: GameState, player_id: int) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
-	var radius: int = state.map.radius
-	var seed_value: int = state.rng.get_seed() if state.rng != null else 0
+## One instance for every map tile and every place beyond the edge that can hold a cloud.
+func _lay_out(map: HexMap, seed_value: int) -> void:
+	_map = map
+	_seed = seed_value
+	_places.clear()
+	_anchors.clear()
+	_places_of_tile.clear()
+	var radius: int = map.radius
 	for ring: int in range(1, fringe_ring_limit(radius) + 1):
 		for hex: Vector2i in HexMath.ring(HexMap.ORIGIN, radius + ring):
 			if not has_fringe_cloud(hex, radius, seed_value):
 				continue
+			var anchor: PackedInt32Array = []
 			for near: Vector2i in anchor_tiles(hex, radius):
-				if state.map.contains(near) and not FogOfWar.is_explored(state, player_id, near):
-					result.append(hex)
-					break
-	return result
+				var index: int = map.index_of(near)
+				if index >= 0:
+					anchor.append(index)
+					if not _places_of_tile.has(index):
+						_places_of_tile[index] = PackedInt32Array()
+					_places_of_tile[index].append(_places.size())
+			_places.append(hex)
+			_anchors.append(anchor)
+	var count: int = map.tile_count() + _places.size()
+	multimesh.instance_count = count
+	_slot_of.resize(count)
+	_element_at.resize(count)
+	for i: int in count:
+		_slot_of[i] = i
+		_element_at[i] = i
+		multimesh.set_instance_transform(i, _cloud_transform(i))
+	multimesh.visible_instance_count = count
+
+
+## Takes away the clouds of newly explored tiles, and of places beyond the edge that lost
+## their last unexplored tile.
+func _take_away(state: GameState, newly_explored: PackedInt32Array) -> void:
+	var recheck: Dictionary[int, bool] = {}
+	for index: int in newly_explored:
+		_set_cloud(index, false)
+		for place: int in _places_of_tile.get(index, PackedInt32Array()):
+			recheck[place] = true
+	for place: int in recheck:
+		_set_cloud(_map.tile_count() + place, _place_has_cloud(state, _shown_player, place))
+
+
+func _place_has_cloud(state: GameState, player_id: int, place: int) -> bool:
+	var tiles: ExploredTiles = state.explored.get(player_id)
+	for index: int in _anchors[place]:
+		if tiles == null or not tiles.is_explored(index):
+			return true
+	return false
+
+
+## Shows or hides the cloud of one element by moving it into or out of the drawn front part.
+func _set_cloud(element: int, cloud: bool) -> void:
+	var shown: int = multimesh.visible_instance_count
+	var slot: int = _slot_of[element]
+	if cloud == (slot < shown):
+		return
+	if cloud:
+		_swap_slots(slot, shown)
+		multimesh.visible_instance_count = shown + 1
+	else:
+		_swap_slots(slot, shown - 1)
+		multimesh.visible_instance_count = shown - 1
+
+
+func _swap_slots(a: int, b: int) -> void:
+	if a == b:
+		return
+	var element_a: int = _element_at[a]
+	var element_b: int = _element_at[b]
+	_element_at[a] = element_b
+	_element_at[b] = element_a
+	_slot_of[element_a] = b
+	_slot_of[element_b] = a
+	multimesh.set_instance_transform(a, _cloud_transform(element_b))
+	multimesh.set_instance_transform(b, _cloud_transform(element_a))
+
+
+func _cloud_transform(element: int) -> Transform3D:
+	var hex: Vector2i = _map.hex_at(element) if element < _map.tile_count() else _places[element - _map.tile_count()]
+	var lift: float = _height + _puff(hex) * PUFF_STEP_HEIGHT
+	return Transform3D(Basis.IDENTITY, _layout.to_world(hex) + Vector3(0, lift, 0))
 
 
 ## No cloud lies more rings beyond a map than this. Straight off a side one ring is the
@@ -197,11 +282,26 @@ static func _puff(hex: Vector2i) -> int:
 	return posmod(hex.x * 5 + hex.y * 11 + hex.x * hex.y, PUFF_STEPS)
 
 
+## How many clouds are drawn, on the map and beyond it (for tests).
+func shown_count() -> int:
+	return multimesh.visible_instance_count if _map != null else 0
+
+
 ## The tiles under clouds (readable without a renderer, for tests).
 func clouded() -> Array[Vector2i]:
-	return _clouded.duplicate()
+	var result: Array[Vector2i] = []
+	if _map != null:
+		for i: int in _map.tile_count():
+			if _slot_of[i] < multimesh.visible_instance_count:
+				result.append(_map.hex_at(i))
+	return result
 
 
 ## The places beyond the map that hold a cloud (for tests).
 func fringe() -> Array[Vector2i]:
-	return _fringe.duplicate()
+	var result: Array[Vector2i] = []
+	if _map != null:
+		for p: int in _places.size():
+			if _slot_of[_map.tile_count() + p] < multimesh.visible_instance_count:
+				result.append(_places[p])
+	return result

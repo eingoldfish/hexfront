@@ -36,7 +36,7 @@ func test_clouds_cover_exactly_the_unexplored_tiles() -> void:
 	assert_eq(clouded.size(), _state.map.tile_count() - _state.explored[ME].explored_count())
 	for hex: Vector2i in clouded:
 		assert_false(FogOfWar.is_explored(_state, ME, hex))
-	assert_eq(fog.multimesh.instance_count, clouded.size() + fog.fringe().size(), "the map's clouds and those beyond its edge")
+	assert_eq(fog.shown_count(), clouded.size() + fog.fringe().size(), "the map's clouds and those beyond its edge")
 
 
 ## Philipp, 2026-11-19: with a flat view, high clouds hid explored tiles behind them. The
@@ -344,7 +344,7 @@ func test_a_fully_explored_map_has_no_clouds_left_at_all() -> void:
 	var fog: FogView = _fog()
 	assert_eq(fog.clouded().size(), 0)
 	assert_eq(fog.fringe().size(), 0)
-	assert_eq(fog.multimesh.instance_count, 0)
+	assert_eq(fog.shown_count(), 0, "no cloud is drawn")
 
 
 func test_the_fringe_is_the_same_every_time_and_differs_between_matches() -> void:
@@ -356,3 +356,31 @@ func test_the_fringe_is_the_same_every_time_and_differs_between_matches() -> voi
 		if FogView.has_fringe_cloud(hex, RADIUS, 1) != FogView.has_fringe_cloud(hex, RADIUS, 2):
 			differing += 1
 	assert_gt(differing, 0, "another seed, another shape")
+
+
+## Big maps (ADR 0025): after a step only the new tiles lose their clouds and only the tiles
+## that came into or left sight are dimmed anew. The result must be what a full pass gives.
+func test_step_by_step_updates_match_a_full_pass() -> void:
+	var fog: FogView = _fog()
+	var view: WorldMapView = WorldMapView.new()
+	add_child_autofree(view)
+	view.show_map(_state.map, _terrain_visuals)
+	view.apply_visibility(FogOfWar.visible_hexes(_state, ME), 0.5)
+	view.apply_exploration(_state, ME)
+	for target: Vector2i in [Vector2i(-5, 0), Vector2i(6, -3), Vector2i(0, 6)]:
+		FogOfWar.reveal_around(_state, ME, target, 2)
+		fog.show_for(_state, ME)
+		view.apply_visibility(FogOfWar.visible_hexes(_state, ME), 0.5)
+		view.apply_exploration(_state, ME)
+	var fresh_fog: FogView = _fog()
+	assert_eq(fog.clouded(), fresh_fog.clouded())
+	assert_eq(fog.fringe(), fresh_fog.fringe())
+	var fresh: WorldMapView = WorldMapView.new()
+	add_child_autofree(fresh)
+	fresh.show_map(_state.map, _terrain_visuals)
+	fresh.apply_visibility(FogOfWar.visible_hexes(_state, ME), 0.5)
+	fresh.apply_exploration(_state, ME)
+	for layer_name: StringName in [WorldMapView.LAYER_TILES, WorldMapView.LAYER_FOREST, &"hills"]:
+		if fresh.layer_data(layer_name) != null:
+			assert_eq(view.layer_data(layer_name).colors, fresh.layer_data(layer_name).colors, String(layer_name))
+			assert_eq(view.hidden_count(layer_name), fresh.hidden_count(layer_name), String(layer_name))

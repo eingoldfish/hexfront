@@ -31,8 +31,12 @@ var visibility_pass_count: int = 0
 ## Layers that stand up from their tile (hills, mountains, forest). They are drawn only on
 ## explored tiles, so the clouds over the rest can lie low without a peak poking through.
 var _tall_layers: Array[StringName] = []
-## What apply_exploration() last drew, to skip the pass when nothing changed.
-var _exploration_key: String = ""
+## What apply_exploration() last drew: for whom, whether everything, and how many tiles were
+## explored then. Only tiles explored since are looked at again; big maps have 128,000.
+var _explored_viewer: int = -1
+var _explored_reveal_all: bool = false
+var _explored_count: int = -1
+var _exploration_is_current: bool = false
 ## Instances a layer hides because their tile is unexplored (for tests).
 var _hidden_counts: Dictionary[StringName, int] = {}
 
@@ -45,6 +49,19 @@ class LayerData:
 	## Undimmed colours and the tile each instance belongs to, for apply_visibility().
 	var base_colors: PackedColorArray = []
 	var hexes: Array[Vector2i] = []
+	var _by_hex: Dictionary[Vector2i, PackedInt32Array] = {}
+	var _by_hex_built: bool = false
+
+	## The instances standing on `hex`. Looked up when only a few tiles change, instead of
+	## going over every instance.
+	func instances_on(hex: Vector2i) -> PackedInt32Array:
+		if not _by_hex_built:
+			_by_hex_built = true
+			for i: int in hexes.size():
+				if not _by_hex.has(hexes[i]):
+					_by_hex[hexes[i]] = PackedInt32Array()
+				_by_hex[hexes[i]].append(i)
+		return _by_hex.get(hex, PackedInt32Array())
 
 
 ## Rebuilds every layer for `map`. Called once per match, not per frame.
@@ -245,7 +262,7 @@ func _add_layer(
 	# A new layer starts undimmed, so the next apply_visibility() must not be skipped.
 	_visibility_is_current = false
 	# And complete: the next apply_exploration() must hide what is unexplored again.
-	_exploration_key = ""
+	_exploration_is_current = false
 
 
 func _mark_tall(layer_name: StringName) -> void:
@@ -258,10 +275,21 @@ func _mark_tall(layer_name: StringName) -> void:
 ## whole map). Does nothing if the explored area is the same as last time.
 func apply_exploration(state: GameState, viewer_id: int, reveal_all: bool = false) -> void:
 	var tiles: ExploredTiles = state.explored.get(viewer_id)
-	var key: String = "%d|%s|%d" % [viewer_id, reveal_all, tiles.explored_count() if tiles != null else 0]
-	if key == _exploration_key:
+	var count: int = tiles.explored_count() if tiles != null else 0
+	var same_view: bool = _exploration_is_current and viewer_id == _explored_viewer and reveal_all == _explored_reveal_all
+	if same_view and count == _explored_count:
 		return
-	_exploration_key = key
+	if same_view and not reveal_all and tiles != null and count > _explored_count:
+		_show_newly_explored(state, tiles.explored_since(_explored_count))
+	else:
+		_apply_exploration_everywhere(state, viewer_id, reveal_all)
+	_explored_viewer = viewer_id
+	_explored_reveal_all = reveal_all
+	_explored_count = count
+	_exploration_is_current = true
+
+
+func _apply_exploration_everywhere(state: GameState, viewer_id: int, reveal_all: bool) -> void:
 	var hidden: Transform3D = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	for layer_name: StringName in _tall_layers:
 		var data: LayerData = _layer_data.get(layer_name)
@@ -276,6 +304,18 @@ func apply_exploration(state: GameState, viewer_id: int, reveal_all: bool = fals
 		_hidden_counts[layer_name] = count
 
 
+func _show_newly_explored(state: GameState, newly_explored: PackedInt32Array) -> void:
+	for layer_name: StringName in _tall_layers:
+		var data: LayerData = _layer_data.get(layer_name)
+		if data == null:
+			continue
+		var multimesh: MultiMesh = _layers[layer_name].multimesh
+		for index: int in newly_explored:
+			for i: int in data.instances_on(state.map.hex_at(index)):
+				multimesh.set_instance_transform(i, data.transforms[i])
+				_hidden_counts[layer_name] -= 1
+
+
 ## How many instances of a layer are hidden because their tile is unexplored (for tests).
 func hidden_count(layer_name: StringName) -> int:
 	return _hidden_counts.get(layer_name, 0)
@@ -285,21 +325,40 @@ func hidden_count(layer_name: StringName) -> int:
 ## sight). Does nothing if sight and layers are the same as last time, so it can be called
 ## after every command.
 func apply_visibility(visible: Dictionary[Vector2i, bool], dimming: float) -> void:
-	if _visibility_is_current and dimming == _shown_dimming and visible == _shown_visible:
+	var same_dimming: bool = _visibility_is_current and dimming == _shown_dimming
+	if same_dimming and visible == _shown_visible:
 		return
+	visibility_pass_count += 1
+	var out_of_sight: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
+	if same_dimming:
+		# Only the tiles that came into sight or left it; a big map has 128,000 tiles.
+		var changed: Array[Vector2i] = []
+		for hex: Vector2i in visible:
+			if not _shown_visible.has(hex):
+				changed.append(hex)
+		for hex: Vector2i in _shown_visible:
+			if not visible.has(hex):
+				changed.append(hex)
+		for layer_name: StringName in _layer_data:
+			var data: LayerData = _layer_data[layer_name]
+			for hex: Vector2i in changed:
+				for i: int in data.instances_on(hex):
+					_dim(layer_name, data, i, visible, out_of_sight)
+	else:
+		for layer_name: StringName in _layer_data:
+			var data: LayerData = _layer_data[layer_name]
+			for i: int in data.hexes.size():
+				_dim(layer_name, data, i, visible, out_of_sight)
 	_shown_visible = visible.duplicate()
 	_shown_dimming = dimming
 	_visibility_is_current = true
-	visibility_pass_count += 1
-	var out_of_sight: Color = Color(1.0 - dimming, 1.0 - dimming, 1.0 - dimming, 1.0)
-	for layer_name: StringName in _layer_data:
-		var data: LayerData = _layer_data[layer_name]
-		var multimesh: MultiMesh = _layers[layer_name].multimesh
-		for i: int in data.hexes.size():
-			var color: Color = data.base_colors[i] if visible.has(data.hexes[i]) else data.base_colors[i] * out_of_sight
-			if color != data.colors[i]:
-				data.colors[i] = color
-				multimesh.set_instance_color(i, color)
+
+
+func _dim(layer_name: StringName, data: LayerData, i: int, visible: Dictionary[Vector2i, bool], out_of_sight: Color) -> void:
+	var color: Color = data.base_colors[i] if visible.has(data.hexes[i]) else data.base_colors[i] * out_of_sight
+	if color != data.colors[i]:
+		data.colors[i] = color
+		_layers[layer_name].multimesh.set_instance_color(i, color)
 
 
 func _ground(hex: Vector2i) -> Vector3:
