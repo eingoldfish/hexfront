@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainZone" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_zone.gd" id="1_zone"]
+
+[resource]
+script = ExtResource("1_zone")
+id = &"savanna"
+display_name = "Savanne"
+climate_id = &"plains"
+forest_percent = 10
+allows_start = true

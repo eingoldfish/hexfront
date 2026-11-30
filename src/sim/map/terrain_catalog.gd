@@ -10,6 +10,11 @@ const DEFAULT_PATH: String = "res://data/terrain/terrain_catalog.tres"
 
 @export var climates: Array[TerrainClimate] = []
 @export var reliefs: Array[TerrainRelief] = []
+## How land looks (ADR 0025); each zone follows the rules of one climate.
+@export var zones: Array[TerrainZone] = []
+## The zone a land tile gets when only its climate is known: a tile set to a climate, and
+## maps from saves made before the zones.
+@export var default_zone_by_climate: Dictionary[StringName, StringName] = {}
 ## Climate of a freshly created map before the generator runs.
 @export var default_climate_id: StringName = &""
 ## Relief every water tile and every new tile has.
@@ -35,6 +40,19 @@ func climate_index(climate_id: StringName) -> int:
 		if climates[i].id == climate_id:
 			return i
 	return -1
+
+
+## Index of the zone with this id, or -1.
+func zone_index(zone_id: StringName) -> int:
+	for i: int in zones.size():
+		if zones[i].id == zone_id:
+			return i
+	return -1
+
+
+## Index of the zone a tile of this climate gets by default, or -1 (water has no zone).
+func default_zone_index(climate_id: StringName) -> int:
+	return zone_index(default_zone_by_climate.get(climate_id, &""))
 
 
 ## Index of the relief with this id, or -1.

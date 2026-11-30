@@ -128,6 +128,9 @@ static func terrain_text(state: GameState, hex: Vector2i) -> String:
 	if state.map == null or not state.map.contains(hex):
 		return ""
 	var parts: PackedStringArray = [state.map.get_climate(hex).display_name, state.map.get_relief(hex).display_name]
+	var zone: TerrainZone = state.map.get_zone(hex)
+	if zone != null:
+		parts[0] = "%s (%s)" % [parts[0], zone.display_name]
 	if state.map.has_forest(hex):
 		parts.append("Forest")
 	if state.map.has_road(hex):

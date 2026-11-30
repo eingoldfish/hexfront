@@ -5,6 +5,10 @@ extends TerrainVisualSet
 
 @export_group("Palette")
 @export var climate_colors: Dictionary[StringName, Color] = {}
+## Ground colour of the climate zones (ADR 0025); a zone without one uses its climate's.
+@export var zone_colors: Dictionary[StringName, Color] = {}
+## Multiplied onto the trees of a zone; a zone without one keeps the plain forest colours.
+@export var zone_forest_tints: Dictionary[StringName, Color] = {}
 @export var rock_color: Color = Color.GRAY
 @export var snow_color: Color = Color.WHITE
 @export var crown_color: Color = Color.DARK_GREEN
@@ -57,7 +61,9 @@ func tile_mesh() -> Mesh:
 		return LowPolyMeshes.hex_prism(hex_size * tile_scale, tile_thickness, Color.WHITE))
 
 
-func tile_color(climate_id: StringName) -> Color:
+func tile_color(climate_id: StringName, zone_id: StringName = &"") -> Color:
+	if zone_colors.has(zone_id):
+		return zone_colors[zone_id]
 	return climate_colors.get(climate_id, Color.MAGENTA)
 
 
@@ -76,9 +82,9 @@ func relief_mesh(relief_id: StringName) -> Mesh:
 	return null
 
 
-func relief_color(relief_id: StringName, climate_id: StringName) -> Color:
+func relief_color(relief_id: StringName, climate_id: StringName, zone_id: StringName = &"") -> Color:
 	if relief_id == &"hills":
-		return tile_color(climate_id).darkened(hill_darkening)
+		return tile_color(climate_id, zone_id).darkened(hill_darkening)
 	return Color.WHITE
 
 
@@ -90,6 +96,10 @@ func forest_mesh() -> Mesh:
 			Vector3(0.05 * s, 0, 0.3 * s), Vector3(-0.35 * s, 0, 0.35 * s),
 		]
 		return LowPolyMeshes.tree_group(offsets, s, crown_color, trunk_color))
+
+
+func forest_tint(zone_id: StringName) -> Color:
+	return zone_forest_tints.get(zone_id, Color.WHITE)
 
 
 func river_mesh() -> Mesh:

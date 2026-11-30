@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainZone" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/terrain_zone.gd" id="1_zone"]
+
+[resource]
+script = ExtResource("1_zone")
+id = &"temperate_grassland"
+display_name = "Gemäßigt, Grasland"
+climate_id = &"grassland"
+forest_percent = 35
+allows_start = true

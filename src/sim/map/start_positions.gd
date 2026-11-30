@@ -17,7 +17,7 @@ static func pick(map: HexMap, count: int, rng: GameRng, settings: MapGenSettings
 				landmass_size.get(hex, 0) >= settings.start_min_landmass_tiles
 				and _passable_land_neighbors(map, hex) >= settings.start_min_land_neighbors
 				and HexMath.distance(HexMap.ORIGIN, hex) <= settled
-				and MapGenerator.latitude_percent(hex, map.radius, settings) <= settings.start_max_latitude_percent
+				and (map.get_zone(hex) == null or map.get_zone(hex).allows_start)
 			)),
 		_filter(map, func(hex: Vector2i) -> bool: return landmass_size.has(hex)),
 		map.all_hexes(),

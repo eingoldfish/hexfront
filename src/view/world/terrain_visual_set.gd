@@ -15,8 +15,9 @@ extends Resource
 @abstract func tile_mesh() -> Mesh
 
 
-## Tint for a tile of this climate.
-@abstract func tile_color(climate_id: StringName) -> Color
+## Tint for a tile of this climate and climate zone (ADR 0025); the zone decides when it has
+## a colour of its own. Water has no zone.
+@abstract func tile_color(climate_id: StringName, zone_id: StringName = &"") -> Color
 
 
 ## Vertical offset of a tile, e.g. water lies a little lower than land.
@@ -28,10 +29,14 @@ extends Resource
 
 
 ## Tint for a relief decoration; hills take the colour of the ground they stand on.
-@abstract func relief_color(relief_id: StringName, climate_id: StringName) -> Color
+@abstract func relief_color(relief_id: StringName, climate_id: StringName, zone_id: StringName = &"") -> Color
 
 
 @abstract func forest_mesh() -> Mesh
+
+
+## Tint for the forest of a climate zone: the same trees, coloured like rainforest or taiga.
+@abstract func forest_tint(zone_id: StringName) -> Color
 
 
 ## One river segment, lying along local X and as long as a tile edge.

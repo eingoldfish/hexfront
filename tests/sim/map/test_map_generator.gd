@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "1656dee99e743fd3a990be497076261702861ba41b4ec98f9c05f6556d46e70d"
+const PINNED_HASH: String = "e020b36247268800be3b4377b218189a90c34bb71ada4239f3d4aa18bce36c00"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -112,29 +112,12 @@ func test_water_is_flat_and_shallow_only_near_land() -> void:
 			assert_eq(map.get_climate(hex).id, expected, "%s at %s" % [_label(m), hex])
 
 
-func test_forest_only_where_climate_and_relief_allow() -> void:
+func test_forest_only_where_zone_and_relief_allow() -> void:
 	for map: HexMap in _maps:
 		for hex: Vector2i in map.all_hexes():
 			if map.has_forest(hex):
 				assert_true(map.get_relief(hex).allows_forest, "forest on %s" % map.get_relief(hex).id)
-				assert_gt(map.get_climate(hex).forest_percent, 0, "forest on %s" % map.get_climate(hex).id)
-
-
-func test_climate_zones_follow_latitude() -> void:
-	for m: int in _maps.size():
-		var map: HexMap = _maps[m]
-		for hex: Vector2i in map.all_hexes():
-			var id: StringName = map.get_climate(hex).id
-			var lat: int = _latitude(map, hex)
-			if id == _settings.ice_id:
-				assert_true(lat >= _settings.ice_latitude_percent, "%s: ice at %s" % [_label(m), hex])
-			elif id == _settings.tundra_id:
-				assert_true(lat >= _settings.tundra_latitude_percent, "%s: tundra at %s" % [_label(m), hex])
-			elif id == _settings.desert_id:
-				assert_between(
-					lat, _settings.desert_latitude_min_percent, _settings.desert_latitude_max_percent,
-					"%s: desert at %s" % [_label(m), hex]
-				)
+				assert_gt(map.get_zone(hex).forest_percent, 0, "forest on %s" % map.get_zone(hex).id)
 
 
 ## ADR 0025: latitude is measured on the land, not on the sea around it. Maps from land radius
@@ -142,12 +125,12 @@ func test_climate_zones_follow_latitude() -> void:
 func test_polar_zones_only_on_maps_from_radius_21() -> void:
 	for land_radius: int in [21, 29]:
 		var counts: Dictionary[StringName, int] = _climate_counts(_generate(3, _settings.map_radius(land_radius)))
-		assert_gt(counts.get(_settings.ice_id, 0), 2 * land_radius, "radius %d: too little ice" % land_radius)
-		assert_gt(counts.get(_settings.tundra_id, 0), 2 * land_radius, "radius %d: too little tundra" % land_radius)
+		assert_gt(counts.get(&"ice", 0), 2 * land_radius, "radius %d: too little ice" % land_radius)
+		assert_gt(counts.get(&"tundra", 0), 2 * land_radius, "radius %d: too little tundra" % land_radius)
 	for land_radius: int in [14, 20]:
 		var counts: Dictionary[StringName, int] = _climate_counts(_generate(3, _settings.map_radius(land_radius)))
-		assert_false(counts.has(_settings.ice_id), "radius %d has ice" % land_radius)
-		assert_false(counts.has(_settings.tundra_id), "radius %d has tundra" % land_radius)
+		assert_false(counts.has(&"ice"), "radius %d has ice" % land_radius)
+		assert_false(counts.has(&"tundra"), "radius %d has tundra" % land_radius)
 
 
 func test_latitude_runs_from_equator_to_the_last_land_row() -> void:
@@ -156,7 +139,7 @@ func test_latitude_runs_from_equator_to_the_last_land_row() -> void:
 	assert_eq(MapGenerator.latitude_percent(Vector2i(0, 21), whole, _settings), 100)
 	assert_eq(MapGenerator.latitude_percent(Vector2i(0, -24), whole, _settings), 100, "the sea beyond stays at the pole")
 	var small: int = _settings.map_radius(14)
-	assert_lt(MapGenerator.latitude_percent(Vector2i(0, 14), small, _settings), _settings.tundra_latitude_percent)
+	assert_lt(MapGenerator.latitude_percent(Vector2i(0, 14), small, _settings), _settings.polar_latitude_percent())
 
 
 func _climate_counts(map: HexMap) -> Dictionary[StringName, int]:
@@ -200,7 +183,7 @@ func test_a_huge_map_generates_in_reasonable_time() -> void:
 	var start: int = Time.get_ticks_msec()
 	var map: HexMap = _generate(99, _settings.map_radius(100))
 	assert_lt(Time.get_ticks_msec() - start, 20000)
-	assert_gt(_climate_counts(map).get(_settings.ice_id, 0), 0)
+	assert_gt(_climate_counts(map).get(&"ice", 0), 0)
 
 
 # --- Mountain chains ---

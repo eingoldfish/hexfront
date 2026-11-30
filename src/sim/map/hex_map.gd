@@ -2,8 +2,8 @@ class_name HexMap
 extends RefCounted
 ## The world map: a hexagon of all hexes within `radius` of the origin (ADR 0005).
 ##
-## Each tile has three terrain layers: climate, relief and forest. Rivers run along the edges
-## between tiles. Tiles are stored row by row in packed arrays (one byte per tile and layer),
+## Each tile has four terrain layers: climate, relief, forest and the climate zone, which only
+## sets the look of land (ADR 0025). Rivers run along the edges between tiles. Tiles are stored row by row in packed arrays (one byte per tile and layer),
 ## which keeps 2,600+ tiles cheap enough for bot path searches on a phone.
 ##
 ## Rivers: every tile owns its three edges towards directions 0..2 (east, north-east,
@@ -12,6 +12,8 @@ extends RefCounted
 
 const ORIGIN: Vector2i = Vector2i.ZERO
 const OWNED_EDGE_DIRECTIONS: int = 3
+## Zone layer value of a tile without a zone (water).
+const NO_ZONE: int = 255
 ## Largest radius a saved map or a hex in a save may have: above the biggest map a player can
 ## choose (land radius 200 plus the open sea, ADR 0025). A test keeps the two in step.
 const MAX_RADIUS: int = 250
@@ -22,6 +24,7 @@ var catalog: TerrainCatalog
 var _row_start: PackedInt32Array = []
 var _hexes: Array[Vector2i] = []
 var _climate: PackedByteArray = []
+var _zone: PackedByteArray = []
 var _relief: PackedByteArray = []
 var _forest: PackedByteArray = []
 var _rivers: PackedByteArray = []
@@ -37,6 +40,8 @@ static func create(map_radius: int, terrain: TerrainCatalog) -> HexMap:
 	var count: int = map._hexes.size()
 	map._climate.resize(count)
 	map._climate.fill(terrain.climate_index(terrain.default_climate_id))
+	map._zone.resize(count)
+	map._zone.fill(map._default_zone(terrain.default_climate_id))
 	map._relief.resize(count)
 	map._relief.fill(terrain.relief_index(terrain.flat_relief_id))
 	map._forest.resize(count)
@@ -73,8 +78,22 @@ func get_climate(hex: Vector2i) -> TerrainClimate:
 	return catalog.climates[_climate[index_of(hex)]]
 
 
+## Also gives the tile the climate's default zone; set_zone() may choose another one after.
 func set_climate(hex: Vector2i, climate_id: StringName) -> void:
-	_climate[index_of(hex)] = catalog.climate_index(climate_id)
+	var index: int = index_of(hex)
+	_climate[index] = catalog.climate_index(climate_id)
+	_zone[index] = _default_zone(climate_id)
+
+
+## The climate zone of the tile, or null on water.
+func get_zone(hex: Vector2i) -> TerrainZone:
+	var zone: int = _zone[index_of(hex)]
+	return null if zone == NO_ZONE else catalog.zones[zone]
+
+
+func set_zone(hex: Vector2i, zone_id: StringName) -> void:
+	var zone: int = catalog.zone_index(zone_id)
+	_zone[index_of(hex)] = NO_ZONE if zone < 0 else zone
 
 
 func get_relief(hex: Vector2i) -> TerrainRelief:
@@ -166,10 +185,16 @@ func to_dict() -> Dictionary:
 	var relief_ids: Array[String] = []
 	for relief: TerrainRelief in catalog.reliefs:
 		relief_ids.append(String(relief.id))
+	var zone_ids: Array[String] = []
+	for zone: TerrainZone in catalog.zones:
+		zone_ids.append(String(zone.id))
 	return {
 		"radius": radius,
 		"climate_ids": climate_ids,
 		"climate": Array(_climate),
+		"zone_ids": zone_ids,
+		# -1 for tiles without a zone.
+		"zone": Array(_zone).map(func(zone: int) -> int: return -1 if zone == NO_ZONE else zone),
 		"relief_ids": relief_ids,
 		"relief": Array(_relief),
 		"forest": Array(_forest),
@@ -193,6 +218,8 @@ static func is_valid_dict(data: Dictionary, terrain: TerrainCatalog) -> bool:
 	for id: Variant in relief_ids:
 		if not id is String or terrain.relief_index(StringName(id)) < 0:
 			return false
+	if not _zones_are_valid(data, terrain, count):
+		return false
 	return (
 		climate_ids.size() > 0
 		and relief_ids.size() > 0
@@ -202,6 +229,19 @@ static func is_valid_dict(data: Dictionary, terrain: TerrainCatalog) -> bool:
 		and DictCheck.has_int_array(data, "rivers", count, 0, (1 << OWNED_EDGE_DIRECTIONS) - 1)
 		and DictCheck.has_int_array(data, "roads", count, 0, 1)
 	)
+
+
+## Maps from before the zones (ADR 0025) have none; then both keys are missing.
+static func _zones_are_valid(data: Dictionary, terrain: TerrainCatalog, count: int) -> bool:
+	if not data.has("zone_ids") and not data.has("zone"):
+		return true
+	if not DictCheck.has_type(data, "zone_ids", TYPE_ARRAY):
+		return false
+	var zone_ids: Array = data["zone_ids"]
+	for id: Variant in zone_ids:
+		if not id is String or terrain.zone_index(StringName(id)) < 0:
+			return false
+	return DictCheck.has_int_array(data, "zone", count, -1, zone_ids.size() - 1)
 
 
 ## Expects data that passed is_valid_dict() with the same catalog.
@@ -214,8 +254,15 @@ static func from_dict(data: Dictionary, terrain: TerrainCatalog) -> HexMap:
 	var forest: Array = data["forest"]
 	var rivers: Array = data["rivers"]
 	var roads: Array = data["roads"]
+	var has_zones: bool = data.has("zone")
+	var zone_remap: PackedByteArray = _palette_to_catalog(data.get("zone_ids", []), terrain.zone_index)
+	var zone: Array = data.get("zone", [])
 	for i: int in map.tile_count():
 		map._climate[i] = climate_remap[int(climate[i])]
+		if has_zones:
+			map._zone[i] = NO_ZONE if int(zone[i]) < 0 else zone_remap[int(zone[i])]
+		else:
+			map._zone[i] = map._default_zone(terrain.climates[map._climate[i]].id)
 		map._relief[i] = relief_remap[int(relief[i])]
 		map._forest[i] = int(forest[i])
 		map._rivers[i] = int(rivers[i])
@@ -228,6 +275,11 @@ static func _palette_to_catalog(palette: Array, index_of_id: Callable) -> Packed
 	for id: Variant in palette:
 		remap.append(index_of_id.call(StringName(String(id))))
 	return remap
+
+
+func _default_zone(climate_id: StringName) -> int:
+	var zone: int = catalog.default_zone_index(climate_id)
+	return NO_ZONE if zone < 0 else zone
 
 
 func _row_q_min(r: int) -> int:

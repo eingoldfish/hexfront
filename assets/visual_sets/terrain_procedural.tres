@@ -13,6 +13,23 @@ climate_colors = Dictionary[StringName, Color]({
 &"shallow_water": Color(0.24705882, 0.5764706, 0.8, 1),
 &"tundra": Color(0.61960787, 0.68235296, 0.5803922, 1)
 })
+zone_colors = Dictionary[StringName, Color]({
+&"ice": Color(0.93333334, 0.9529412, 0.96862745, 1),
+&"rainforest": Color(0.18, 0.52, 0.22, 1),
+&"savanna": Color(0.80, 0.72, 0.38, 1),
+&"steppe": Color(0.69, 0.68, 0.45, 1),
+&"taiga": Color(0.33, 0.50, 0.38, 1),
+&"temperate_grassland": Color(0.3372549, 0.6431373, 0.2509804, 1),
+&"temperate_plains": Color(0.7529412, 0.78431374, 0.41568628, 1),
+&"tropical_desert": Color(0.9372549, 0.8352941, 0.4627451, 1),
+&"tundra": Color(0.61960787, 0.68235296, 0.5803922, 1)
+})
+zone_forest_tints = Dictionary[StringName, Color]({
+&"rainforest": Color(0.75, 1.0, 0.7, 1),
+&"savanna": Color(1.3, 1.2, 0.8, 1),
+&"steppe": Color(1.2, 1.1, 0.85, 1),
+&"taiga": Color(0.7, 0.8, 0.9, 1)
+})
 rock_color = Color(0.54901963, 0.5294118, 0.5058824, 1)
 snow_color = Color(0.9607843, 0.96862745, 0.98039216, 1)
 crown_color = Color(0.18431373, 0.49019608, 0.23137255, 1)

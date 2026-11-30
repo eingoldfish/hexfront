@@ -59,15 +59,37 @@ func test_relief_levels_are_ordered_and_unique() -> void:
 func test_generator_settings_reference_existing_climates() -> void:
 	var settings: MapGenSettings = MapGenSettings.load_default()
 	assert_not_null(settings)
-	for id: StringName in [
-		settings.deep_water_id, settings.shallow_water_id, settings.grassland_id, settings.plains_id,
-		settings.desert_id, settings.tundra_id, settings.ice_id,
-	]:
+	for id: StringName in [settings.deep_water_id, settings.shallow_water_id]:
 		assert_gt(_catalog.climate_index(id), -1, "unknown climate id %s" % id)
 	for percent: int in [settings.chain_high_percent, settings.chain_hills_percent, settings.mountain_chain_turn_percent]:
 		assert_between(percent, 0, 100, "a chance outside 0 to 100 %")
-	assert_true(settings.tundra_latitude_percent < settings.ice_latitude_percent)
-	assert_true(settings.desert_latitude_min_percent <= settings.desert_latitude_max_percent)
+
+
+## ADR 0025: bands from the equator to the poles, each naming zones that exist.
+func test_climate_bands_run_from_equator_to_pole_with_known_zones() -> void:
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	var bands: Array[ClimateBand] = settings.climate_bands
+	assert_gt(bands.size(), 0)
+	var last: int = 0
+	for band: ClimateBand in bands:
+		assert_gt(band.to_latitude_percent, last, "bands must run from the equator outwards")
+		last = band.to_latitude_percent
+		for zone_id: StringName in [band.wet_zone_id, band.dry_zone_id]:
+			assert_gt(_catalog.zone_index(zone_id), -1, "unknown zone %s" % zone_id)
+	assert_gt(last, 100, "the last band reaches the pole")
+	assert_eq(settings.polar_latitude_percent(), 72, "tundra and ice from 72 %")
+
+
+func test_every_zone_follows_a_land_climate() -> void:
+	assert_eq(_catalog.zones.size(), 9)
+	for zone: TerrainZone in _catalog.zones:
+		var climate: int = _catalog.climate_index(zone.climate_id)
+		assert_gt(climate, -1, "%s: unknown climate" % zone.id)
+		assert_false(_catalog.climates[climate].is_water, "%s: a zone on water" % zone.id)
+		assert_between(zone.forest_percent, 0, 100)
+	for climate: TerrainClimate in _catalog.climates:
+		if not climate.is_water:
+			assert_eq(_catalog.zones[_catalog.default_zone_index(climate.id)].climate_id, climate.id, "default zone of %s" % climate.id)
 
 
 func test_defaults_point_to_existing_entries() -> void:
