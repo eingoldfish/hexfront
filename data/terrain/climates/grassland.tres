@@ -7,4 +7,3 @@ script = ExtResource("1_xrq3w")
 id = &"grassland"
 display_name = "Grassland"
 move_cost = 2
-forest_percent = 35

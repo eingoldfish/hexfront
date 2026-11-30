@@ -155,3 +155,13 @@ Von Claude bei der Umsetzung ergänzt:
 - Die Kartenart steht im Spielstand. Ältere Spielstände haben keine und werden als Kontinente angezeigt; ihre Karte bleibt, wie sie ist.
 
 Werte in `data/map_types/*.tres` und `data/map_gen/default_map_gen.tres`.
+
+## Nachtrag 2026-11-30: Umsetzung der Klimazonen
+
+Von Claude bei der Umsetzung ergänzt:
+
+- Die Zonen liegen als Daten in `data/terrain/zones/`, die Breitengrad-Bänder in `data/map_gen/default_map_gen.tres`. Jedes Band hat eine Zone nah am Wasser und eine im Inland. So entsteht die Steppe an der Küste des Wüstengürtels und das gemäßigte Grasland am Wasser.
+- Die Grenzen der Bänder schwingen je Spalte der Karte bis zu 6 % nach Norden oder Süden, einzelne Felder bis 3 % weiter. Ab und zu bekommt ein Feld im Inland die Zone vom Wasser, aber nie umgekehrt: Wüste liegt deshalb nie direkt an der Küste.
+- **Startplätze:** Ob man auf einer Zone starten darf, steht jetzt an der Zone (Tundra und Eis nein). Das ersetzt die Grenze von 68 % Breite aus dem Nachtrag zu den Kartenarten.
+- **Wald:** Der Waldanteil steht an der Zone, nicht mehr am Klima. Wald im Regenwald, in der Savanne, der Steppe und der Taiga ist leicht anders getönt.
+- **Spielstand:** Die Zone steht je Feld im Spielstand. Ältere Spielstände bekommen sie aus ihrem Klima.

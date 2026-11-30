@@ -96,38 +96,31 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var river_relief_weight: int = 0
 
 @export_group("Climate")
-## Latitude is |r| / land radius in percent: 0 at the equator, 100 at the last land row.
-@export var ice_latitude_percent: int = 0
-@export var tundra_latitude_percent: int = 0
-@export var desert_latitude_min_percent: int = 0
-@export var desert_latitude_max_percent: int = 0
-@export var desert_min_coast_distance: int = 0
-@export var desert_percent: int = 0
-## Land up to this distance from water is grassland, further inland plains.
-@export var grassland_max_coast_distance: int = 0
-## Chance to swap grassland and plains, so climate zones have ragged edges.
+## Belts of latitude from the equator to the poles and their zones (ADR 0025). Latitude is
+## |r| / land radius in percent: 0 at the equator, 100 at the last land row.
+@export var climate_bands: Array[ClimateBand] = []
+## Chance to swap a band's wet and dry zone on a tile, so zones have ragged edges.
 @export var climate_noise_percent: int = 0
-## Maps with a smaller land radius have no tundra and no ice: their latitude scale ends
-## where tundra would begin, so the other zones get the room.
+## The borders between bands swing north and south by up to this many percent of latitude …
+@export var band_wobble_percent: int = 0
+## … over this many columns of the map from one turn to the next.
+@export var band_wobble_columns: int = 0
+## Single tiles reach this much further into the neighbouring band.
+@export var band_jitter_percent: int = 0
+## Maps with a smaller land radius have no polar bands: their latitude scale ends where the
+## first polar band would begin, so the other zones get the room.
 @export var polar_min_land_radius: int = 0
 
 @export_group("Start positions")
 ## Players start only on landmasses of at least this many passable tiles…
 @export var start_min_landmass_tiles: int = 0
 ## …and on a tile with at least this many passable land neighbours, so nobody starts boxed in.
+## Starts also keep out of zones that do not allow them (TerrainZone.allows_start).
 @export var start_min_land_neighbors: int = 0
-## …and not in the cold: at most this latitude (see MapGenerator.latitude_percent), below the
-## tundra. Spreading the starts apart would otherwise push some onto the polar ice.
-@export var start_max_latitude_percent: int = 0
 
 @export_group("Terrain ids")
 @export var deep_water_id: StringName = &""
 @export var shallow_water_id: StringName = &""
-@export var grassland_id: StringName = &""
-@export var plains_id: StringName = &""
-@export var desert_id: StringName = &""
-@export var tundra_id: StringName = &""
-@export var ice_id: StringName = &""
 
 
 static func load_default() -> MapGenSettings:
@@ -147,6 +140,16 @@ func map_type(type_id: StringName) -> MapType:
 
 func has_map_type(type_id: StringName) -> bool:
 	return map_types.any(func(candidate: MapType) -> bool: return candidate.id == type_id)
+
+
+## Latitude in percent where the first polar band begins: the end of the last warm one.
+func polar_latitude_percent() -> int:
+	var start: int = 100
+	for k: int in range(climate_bands.size() - 1, -1, -1):
+		if not climate_bands[k].is_polar:
+			break
+		start = climate_bands[k - 1].to_latitude_percent if k > 0 else 0
+	return start
 
 
 func clamp_land_radius(land_radius: int) -> int:

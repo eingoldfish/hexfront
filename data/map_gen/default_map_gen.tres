@@ -5,6 +5,71 @@
 [ext_resource type="Resource" path="res://data/map_types/continents.tres" id="3_continents"]
 [ext_resource type="Resource" path="res://data/map_types/dry_land.tres" id="4_dry_land"]
 [ext_resource type="Resource" path="res://data/map_types/inland_sea.tres" id="5_inland_sea"]
+[ext_resource type="Script" path="res://src/sim/map/climate_band.gd" id="6_band"]
+
+[sub_resource type="Resource" id="Band_0"]
+script = ExtResource("6_band")
+to_latitude_percent = 10
+wet_zone_id = &"rainforest"
+dry_zone_id = &"rainforest"
+wet_max_coast_distance = 0
+is_polar = false
+
+[sub_resource type="Resource" id="Band_1"]
+script = ExtResource("6_band")
+to_latitude_percent = 22
+wet_zone_id = &"savanna"
+dry_zone_id = &"savanna"
+wet_max_coast_distance = 0
+is_polar = false
+
+[sub_resource type="Resource" id="Band_2"]
+script = ExtResource("6_band")
+to_latitude_percent = 36
+wet_zone_id = &"steppe"
+dry_zone_id = &"tropical_desert"
+wet_max_coast_distance = 1
+is_polar = false
+
+[sub_resource type="Resource" id="Band_3"]
+script = ExtResource("6_band")
+to_latitude_percent = 46
+wet_zone_id = &"steppe"
+dry_zone_id = &"steppe"
+wet_max_coast_distance = 0
+is_polar = false
+
+[sub_resource type="Resource" id="Band_4"]
+script = ExtResource("6_band")
+to_latitude_percent = 60
+wet_zone_id = &"temperate_grassland"
+dry_zone_id = &"temperate_plains"
+wet_max_coast_distance = 2
+is_polar = false
+
+[sub_resource type="Resource" id="Band_5"]
+script = ExtResource("6_band")
+to_latitude_percent = 72
+wet_zone_id = &"taiga"
+dry_zone_id = &"taiga"
+wet_max_coast_distance = 0
+is_polar = false
+
+[sub_resource type="Resource" id="Band_6"]
+script = ExtResource("6_band")
+to_latitude_percent = 86
+wet_zone_id = &"tundra"
+dry_zone_id = &"tundra"
+wet_max_coast_distance = 0
+is_polar = true
+
+[sub_resource type="Resource" id="Band_7"]
+script = ExtResource("6_band")
+to_latitude_percent = 101
+wet_zone_id = &"ice"
+dry_zone_id = &"ice"
+wet_max_coast_distance = 0
+is_polar = true
 
 [resource]
 script = ExtResource("1_fehvn")
@@ -50,22 +115,13 @@ lake_min_coast_distance = 3
 rivers_per_100_land_tiles = 4
 river_min_edges = 4
 river_relief_weight = 3
-ice_latitude_percent = 86
-tundra_latitude_percent = 72
-desert_latitude_min_percent = 12
-desert_latitude_max_percent = 38
-desert_min_coast_distance = 2
-desert_percent = 75
-grassland_max_coast_distance = 2
+climate_bands = Array[ExtResource("6_band")]([SubResource("Band_0"), SubResource("Band_1"), SubResource("Band_2"), SubResource("Band_3"), SubResource("Band_4"), SubResource("Band_5"), SubResource("Band_6"), SubResource("Band_7")])
 climate_noise_percent = 15
+band_wobble_percent = 6
+band_wobble_columns = 6
+band_jitter_percent = 3
 polar_min_land_radius = 21
 start_min_landmass_tiles = 25
 start_min_land_neighbors = 4
-start_max_latitude_percent = 68
 deep_water_id = &"deep_ocean"
 shallow_water_id = &"shallow_water"
-grassland_id = &"grassland"
-plains_id = &"plains"
-desert_id = &"desert"
-tundra_id = &"tundra"
-ice_id = &"ice"

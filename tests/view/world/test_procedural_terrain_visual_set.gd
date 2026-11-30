@@ -30,6 +30,17 @@ func test_every_climate_has_a_colour() -> void:
 		assert_true(_visuals.climate_colors.has(climate.id), "no colour for %s" % climate.id)
 
 
+## ADR 0025: the zones differ only in colour, so each has its own.
+func test_every_zone_has_its_own_colour() -> void:
+	var seen: Dictionary[Color, StringName] = {}
+	for zone: TerrainZone in _catalog.zones:
+		assert_true(_visuals.zone_colors.has(zone.id), "no colour for %s" % zone.id)
+		var color: Color = _visuals.tile_color(zone.climate_id, zone.id)
+		assert_false(seen.has(color), "%s looks like %s" % [zone.id, seen.get(color, &"")])
+		seen[color] = zone.id
+	assert_eq(_visuals.forest_tint(&"no zone"), Color.WHITE)
+
+
 func test_every_raised_relief_has_a_decoration() -> void:
 	for relief: TerrainRelief in _catalog.reliefs:
 		if relief.elevation_level == 0:

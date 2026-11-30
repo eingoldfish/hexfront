@@ -134,10 +134,10 @@ func test_hex_line_tells_climate_and_relief() -> void:
 	session.state.map.set_relief(hex, &"hills")
 	session.state.map.set_forest(hex, true)
 	var text: String = DebugOverlay.build_text(60, session, true, hex, SCREEN, "")
-	assert_string_contains(text, "Hex q=1 r=0 · Grassland, Hills, Forest")
+	assert_string_contains(text, "Hex q=1 r=0 · Grassland (Gemäßigt, Grasland), Hills, Forest")
 	session.state.map.set_relief(hex, &"mountains")
 	session.state.map.set_forest(hex, false)
-	assert_string_contains(DebugOverlay.build_text(60, session, true, hex, SCREEN, ""), "Hex q=1 r=0 · Grassland, Mountains")
+	assert_string_contains(DebugOverlay.build_text(60, session, true, hex, SCREEN, ""), "Hex q=1 r=0 · Grassland (Gemäßigt, Grasland), Mountains")
 
 
 func test_hex_outside_the_map_shows_only_coordinates() -> void:

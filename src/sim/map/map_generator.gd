@@ -85,14 +85,14 @@ static func settled_radius(radius: int, settings: MapGenSettings) -> int:
 
 ## How far `hex` lies from the equator towards a pole, in percent: 0 at the equator, 100 in
 ## the last land row (ADR 0025). Measured on the land, not on the open sea around it. Small
-## maps have no polar zones: their scale ends just short of the tundra.
+## maps have no polar zones: their scale ends just short of the first polar band.
 static func latitude_percent(hex: Vector2i, radius: int, settings: MapGenSettings) -> int:
 	var land_radius: int = maxi(settings.land_radius_of(radius), 1)
 	@warning_ignore("integer_division")
 	var latitude: int = mini(absi(hex.y) * 100 / land_radius, 100)
 	if land_radius < settings.polar_min_land_radius:
 		@warning_ignore("integer_division")
-		latitude = latitude * (settings.tundra_latitude_percent - 1) / 100
+		latitude = latitude * (settings.polar_latitude_percent() - 1) / 100
 	return latitude
 
 
@@ -698,6 +698,7 @@ func _write_relief() -> void:
 
 
 func _write_climate() -> void:
+	var wobble: Array[PackedInt32Array] = [_band_wobble(), _band_wobble()]
 	for i: int in _map.tile_count():
 		var hex: Vector2i = _map.hex_at(i)
 		if _land[i] == 0:
@@ -705,26 +706,51 @@ func _write_climate() -> void:
 			var near_land: bool = not _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] == 1).is_empty()
 			_map.set_climate(hex, _settings.shallow_water_id if near_land else _settings.deep_water_id)
 		else:
-			_map.set_climate(hex, _land_climate(i, hex))
+			var swing: int = wobble[0 if hex.y < 0 else 1][hex.x + _map.radius]
+			var zone: TerrainZone = _catalog.zones[_catalog.zone_index(_land_zone(i, hex, swing))]
+			_map.set_climate(hex, zone.climate_id)
+			_map.set_zone(hex, zone.id)
 
 
-func _land_climate(index: int, hex: Vector2i) -> StringName:
-	var latitude: int = latitude_percent(hex, _map.radius, _settings)
-	if latitude >= _settings.ice_latitude_percent:
-		return _settings.ice_id
-	if latitude >= _settings.tundra_latitude_percent:
-		return _settings.tundra_id
-	var in_desert_belt: bool = (
-		latitude >= _settings.desert_latitude_min_percent
-		and latitude <= _settings.desert_latitude_max_percent
-		and _coast_distance[index] >= _settings.desert_min_coast_distance
-	)
-	if in_desert_belt and _rng.chance(_settings.desert_percent, 100):
-		return _settings.desert_id
-	var wet: bool = _coast_distance[index] <= _settings.grassland_max_coast_distance
-	if _rng.chance(_settings.climate_noise_percent, 100):
-		wet = not wet
-	return _settings.grassland_id if wet else _settings.plains_id
+## The zone of a land tile (ADR 0025): the band of its latitude, moved by the wavy band
+## borders (`swing`) and a little jitter, and in it the wet zone near water or the dry one
+## inland. Now and then a dry tile takes the wet zone, so the zones have ragged edges.
+func _land_zone(index: int, hex: Vector2i, swing: int) -> StringName:
+	var jitter: int = _settings.band_jitter_percent
+	var latitude: int = clampi(latitude_percent(hex, _map.radius, _settings) + swing + _rng.range_int(-jitter, jitter), 0, 100)
+	if _settings.land_radius_of(_map.radius) < _settings.polar_min_land_radius:
+		latitude = mini(latitude, _settings.polar_latitude_percent() - 1)
+	var band: ClimateBand = _band_at(latitude)
+	var wet: bool = _coast_distance[index] <= band.wet_max_coast_distance
+	if not wet and _rng.chance(_settings.climate_noise_percent, 100):
+		wet = true
+	return band.wet_zone_id if wet else band.dry_zone_id
+
+
+func _band_at(latitude: int) -> ClimateBand:
+	for band: ClimateBand in _settings.climate_bands:
+		if latitude < band.to_latitude_percent:
+			return band
+	return _settings.climate_bands.back()
+
+
+## How far the band borders swing north or south, for every column of the map (q + radius):
+## a smooth random line, so borders run in waves instead of straight across.
+func _band_wobble() -> PackedInt32Array:
+	var columns: int = 2 * _map.radius + 1
+	@warning_ignore("integer_division")
+	var samples: int = maxi(columns / maxi(_settings.band_wobble_columns, 1) + 2, 3)
+	# Smoothing flattens the values, so they start out twice as far apart.
+	var points: Array[int] = _smooth_loop(samples, 2 * _settings.band_wobble_percent)
+	var result: PackedInt32Array = []
+	for column: int in columns:
+		var position: int = column * (samples - 1)
+		@warning_ignore("integer_division")
+		var sample: int = position / columns
+		var between: int = position % columns
+		@warning_ignore("integer_division")
+		result.append((points[sample] * (columns - between) + points[sample + 1] * between) / columns)
+	return result
 
 
 func _write_forest() -> void:
@@ -732,7 +758,7 @@ func _write_forest() -> void:
 		var hex: Vector2i = _map.hex_at(i)
 		if _land[i] == 0 or not _map.get_relief(hex).allows_forest:
 			continue
-		_map.set_forest(hex, _rng.chance(_map.get_climate(hex).forest_percent, 100))
+		_map.set_forest(hex, _rng.chance(_map.get_zone(hex).forest_percent, 100))
 
 
 # --- Helpers ------------------------------------------------------------------------------

@@ -7,4 +7,3 @@ script = ExtResource("1_qcdif")
 id = &"plains"
 display_name = "Plains"
 move_cost = 2
-forest_percent = 20
