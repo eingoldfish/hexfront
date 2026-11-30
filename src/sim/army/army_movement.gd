@@ -26,16 +26,21 @@ extends RefCounted
 ## unknown and count as impassable, other armies block only where the owner knows of them.
 ## Players and bots plan with this one function, so neither can use what they cannot see.
 static func step_cost(state: GameState, army: Army) -> Callable:
-	return _step_cost(state, army, false, Vector2i.ZERO)
+	return _step_cost(state, army, false, Vector2i.ZERO, SeaTravel.is_at_sea(state, army))
+
+
+## step_cost() of this army as if it were on its ship already: over the water its owner can
+## sail. A bot plans a voyage with it before the army boards.
+static func sail_cost(state: GameState, army: Army) -> Callable:
+	return _step_cost(state, army, false, Vector2i.ZERO, true)
 
 
 ## step_cost() that, for an attack, lets the army step onto the defender's tile. An army on
 ## land walks over land only, an army at sea sails over water only; changing between the two
 ## is not a step of a path but a move of its own (boarding, landing).
-static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex: Vector2i) -> Callable:
+static func _step_cost(state: GameState, army: Army, attacks: bool, attacked_hex: Vector2i, at_sea: bool) -> Callable:
 	var climbs: bool = army.can_enter_mountains(state.rules.units)
 	var visible: Dictionary[Vector2i, bool] = FogOfWar.visible_hexes(state, army.owner_id)
-	var at_sea: bool = SeaTravel.is_at_sea(state, army)
 	var water_cost: int = state.rules.naval.water_move_cost
 	# Looked up once: a search asks about thousands of tiles, and the state does not change
 	# while it runs.
@@ -158,7 +163,7 @@ static func plan_attack(state: GameState, army: Army, target: Vector2i) -> MoveP
 			return null
 		if not FogOfWar.visible_hexes(state, army.owner_id).has(target):
 			return null
-	return _plan_with(state, army, target, _step_cost(state, army, true, target))
+	return _plan_with(state, army, target, _step_cost(state, army, true, target, SeaTravel.is_at_sea(state, army)))
 
 
 ## How the army gets onto `target` this turn although something stands there, or null if it
@@ -170,7 +175,7 @@ static func plan_onto(state: GameState, army: Army, target: Vector2i) -> MovePla
 		return null
 	if not FogOfWar.is_explored(state, army.owner_id, target):
 		return null
-	return _plan_with(state, army, target, _step_cost(state, army, true, target))
+	return _plan_with(state, army, target, _step_cost(state, army, true, target, SeaTravel.is_at_sea(state, army)))
 
 
 ## Every tile with a foreign army or city this army can attack this turn.

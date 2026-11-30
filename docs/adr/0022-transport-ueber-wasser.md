@@ -131,3 +131,5 @@ Umsetzung mit Schritt 7 (Startwerte in `data/rules/naval_rules.tres`, `data/buil
 Abweichung von Frage E: Die „verminderte Stärke“ eingeschiffter Armeen ist nicht umgesetzt. Sie träfe beide Seiten gleich und würde am Ergebnis nichts ändern.
 
 Bots fahren noch nicht zur See. Das kommt mit dem Bot für Phase 3 (ADR 0024). Bis dahin kann es Seegefechte nur geben, wenn zwei Menschen spielten; die Regel ist getestet, im Spiel gegen Bots aber noch nicht zu sehen.
+
+Nachtrag 2026-11-30: Seit dem Nachtrag zu ADR 0024 fährt der Bot zur See.

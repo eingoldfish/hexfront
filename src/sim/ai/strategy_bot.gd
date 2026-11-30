@@ -9,7 +9,8 @@ extends RefCounted
 ##   in the order of its bent (BotProfile),
 ## - refills armies standing in its cities,
 ## - and moves its armies: merge small ones, attack what it expects to beat, march on a city
-##   it expects to take, otherwise explore.
+##   it expects to take, otherwise explore. Armies with nothing to do on land and armies at
+##   sea follow the rules for the sea (BotSeafaring): harbour, ship, voyage, landing.
 ##
 ## Before an attack it computes the battle on trial a few times and attacks only if it wins
 ## often enough. How often is enough depends on the match's difficulty and the bot's bent.
@@ -17,8 +18,6 @@ extends RefCounted
 ## It plans only with what its player knows (ADR 0002, ADR 0007), through the same rules a
 ## human's orders are checked with, and gives the same commands a human gives. It thinks
 ## without touching the state or the match's random stream.
-##
-## Not yet: the bot does not go to sea.
 
 const SPEND_UPGRADE_CITY: StringName = &"upgrade_city"
 const SPEND_BUILD: StringName = &"build"
@@ -29,7 +28,7 @@ const SPEND_RESEARCH: StringName = &"research"
 const DEFAULT_SPEND_ORDER: Array[StringName] = [
 	SPEND_UPGRADE_CITY, SPEND_BUILD, SPEND_UPGRADE_BUILDING, SPEND_TRAIN, SPEND_RESEARCH,
 ]
-## A bot looks at this many of the nearest cities when it picks one to march on.
+## A bot looks at this many of the nearest cities when it picks one to march on or sail to.
 const CITIES_WEIGHED: int = 3
 ## A foreign army this close to a city keeps the army standing in it at home.
 const GUARD_DISTANCE: int = 4
@@ -47,10 +46,12 @@ var _spending_done: bool = false
 ## True if the last next_step() found no order but the turn is not over: there is more to
 ## think about.
 var _thinking: bool = false
+var _sea: BotSeafaring
 
 
 func _init(bot_player_id: int) -> void:
 	player_id = bot_player_id
+	_sea = BotSeafaring.new(bot_player_id)
 
 
 ## The next order for this bot, or null if it is not its turn or the match is over. Ends
@@ -80,6 +81,7 @@ func next_step(state: GameState) -> Command:
 		_turn = state.turn
 		_finished.clear()
 		_spending_done = false
+		_sea.begin_turn(state)
 	var profile: BotProfile = state.rules.bots.profile_of(state, player_id)
 	if not _spending_done:
 		var spending: Command = _spending_order(state, profile)
@@ -148,6 +150,17 @@ func _spend(state: GameState, spend_id: StringName) -> Command:
 	return null
 
 
+## True if the bot can pay `cost` and still keep what it saves for a harbour.
+func _can_spend(state: GameState, cost: Dictionary[StringName, int]) -> bool:
+	var saved: Dictionary[StringName, int] = _sea.savings(state)
+	if saved.is_empty():
+		return state.stockpile_of(player_id).can_pay(cost)
+	var total: Dictionary[StringName, int] = saved.duplicate()
+	for resource_id: StringName in cost:
+		total[resource_id] = total.get(resource_id, 0) + cost[resource_id]
+	return state.stockpile_of(player_id).can_pay(total)
+
+
 # --- Cities ---
 
 
@@ -174,6 +187,9 @@ func _improvement_order(state: GameState, profile: BotProfile) -> Command:
 
 func _city_upgrade_order(state: GameState) -> Command:
 	for city: City in state.cities_of(player_id):
+		var step: CityLevelRule = state.rules.city.next_level(city)
+		if step == null or not _can_spend(state, step.cost):
+			continue
 		var command: UpgradeCityCommand = UpgradeCityCommand.create(player_id, city.id)
 		if command.validate(state):
 			return command
@@ -181,14 +197,17 @@ func _city_upgrade_order(state: GameState) -> Command:
 
 
 ## A building the bot can pay on a tile of its territories: the one that yields the resource
-## the bot earns least of, so its economy grows on every leg.
+## the bot earns least of, so its economy grows on every leg. Tiles kept free for a harbour
+## stay free.
 func _build_order(state: GameState) -> Command:
-	var stockpile: Stockpile = state.stockpile_of(player_id)
+	var harbor: Command = _sea.harbor_order(state)
+	if harbor != null:
+		return harbor
 	var research: PlayerResearch = state.research_of(player_id)
 	# What the bot could build at all right now, checked once instead of per tile.
 	var payable: Array[BuildingType] = state.rules.buildings.building_types.filter(func(type: BuildingType) -> bool:
 		return (
-			not type.is_action and not type.yield_per_turn.is_empty() and stockpile.can_pay(type.cost)
+			not type.is_action and not type.yield_per_turn.is_empty() and _can_spend(state, type.cost)
 			and (type.required_tech_id == &"" or research.has(type.required_tech_id))
 		))
 	var helper: Command = _helper_building_order(state)
@@ -201,8 +220,11 @@ func _build_order(state: GameState) -> Command:
 	var best_type: BuildingType = null
 	var best_income: int = 0
 	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
+	var kept_free: Dictionary[Vector2i, int] = _sea.harbor_sites(state)
 	for hex: Vector2i in owners:
 		if state.buildings.has(hex) or state.worked_tiles.has(hex) or state.find_city(owners[hex]).owner_id != player_id:
+			continue
+		if kept_free.has(hex):
 			continue
 		if state.city_at(hex) != null:
 			continue
@@ -221,11 +243,10 @@ func _build_order(state: GameState) -> Command:
 ## A building that helps its neighbours (a smithy beside mines), on the free tile where it
 ## helps the most of them. Never where it would help none.
 func _helper_building_order(state: GameState) -> Command:
-	var stockpile: Stockpile = state.stockpile_of(player_id)
 	var research: PlayerResearch = state.research_of(player_id)
 	var helpers: Array[BuildingType] = state.rules.buildings.building_types.filter(func(type: BuildingType) -> bool:
 		return (
-			type.boosts_building_id != &"" and stockpile.can_pay(type.cost)
+			type.boosts_building_id != &"" and _can_spend(state, type.cost)
 			and (type.required_tech_id == &"" or research.has(type.required_tech_id))
 		))
 	if helpers.is_empty():
@@ -233,8 +254,11 @@ func _helper_building_order(state: GameState) -> Command:
 	var owners: Dictionary[Vector2i, int] = Territory.city_by_hex(state)
 	var best: BuildOnTileCommand = null
 	var best_helped: int = 0
+	var kept_free: Dictionary[Vector2i, int] = _sea.harbor_sites(state)
 	for hex: Vector2i in owners:
 		if state.buildings.has(hex) or state.worked_tiles.has(hex) or state.find_city(owners[hex]).owner_id != player_id:
+			continue
+		if kept_free.has(hex):
 			continue
 		for type: BuildingType in helpers:
 			var helped: int = 0
@@ -251,11 +275,10 @@ func _helper_building_order(state: GameState) -> Command:
 
 
 func _building_upgrade_order(state: GameState) -> Command:
-	var stockpile: Stockpile = state.stockpile_of(player_id)
 	for hex: Vector2i in state.buildings:
 		var building: BuildingType = state.building_at(hex)
 		# The cheap checks first: most buildings are at their highest level.
-		if state.worked_tiles.has(hex) or not stockpile.can_pay(building.upgrade_cost):
+		if state.worked_tiles.has(hex) or not _can_spend(state, building.upgrade_cost):
 			continue
 		if state.building_level(hex) >= Research.max_building_level(state, player_id, building):
 			continue
@@ -276,9 +299,8 @@ func _training_order(state: GameState) -> Command:
 			troops += army.units.size()
 	if troops >= cities.size() * state.rules.bots.troops_per_city:
 		return null
-	var stockpile: Stockpile = state.stockpile_of(player_id)
 	var payable: Array[UnitType] = CityTraining.trainable_types(state, player_id).filter(
-		func(type: UnitType) -> bool: return stockpile.can_pay(type.cost))
+		func(type: UnitType) -> bool: return _can_spend(state, type.cost))
 	if payable.is_empty():
 		return null
 	for city: City in cities:
@@ -291,11 +313,17 @@ func _training_order(state: GameState) -> Command:
 	return null
 
 
-## The first technology the bot can start and pay, if it researches nothing.
+## The first technology the bot can start and pay, if it researches nothing; those for the
+## water first if it needs the sea.
 func _research_order(state: GameState) -> Command:
 	if state.research_of(player_id).is_researching():
 		return null
-	for tech: TechType in Research.available(state, player_id):
+	var wanted: Array[StringName] = _sea.techs_wanted(state)
+	var available: Array[TechType] = Research.available(state, player_id)
+	var first: Array[TechType] = available.filter(func(tech: TechType) -> bool: return wanted.has(tech.id))
+	for tech: TechType in first + available:
+		if not _can_spend(state, Research.price(state, player_id, tech)):
+			continue
 		var command: StartResearchCommand = StartResearchCommand.create(player_id, tech.id)
 		if command.validate(state):
 			return command
@@ -307,16 +335,17 @@ func _research_order(state: GameState) -> Command:
 
 ## What this army does this turn, or null if it stays where it is.
 func _army_order(state: GameState, army: Army, profile: BotProfile) -> Command:
-	# The bot does not sail yet; an army that is at sea anyway waits.
-	if SeaTravel.is_at_sea(state, army):
-		return null
-	var refill: RefillArmyCommand = RefillArmyCommand.create(player_id, army.id)
-	if refill.validate(state):
-		return refill
 	var needed: int = win_percent_needed(state, profile)
+	var at_sea: bool = SeaTravel.is_at_sea(state, army)
+	var refill: RefillArmyCommand = RefillArmyCommand.create(player_id, army.id)
+	if not at_sea and refill.validate(state):
+		return refill
+	# At sea it only meets ships (ADR 0022).
 	var victim: Vector2i = _attack_target(state, army, needed)
 	if victim != army.hex:
 		return AttackArmyCommand.create(player_id, army.id, victim)
+	if at_sea:
+		return _sea.sailing_order(state, army, needed)
 	var host: Vector2i = _army_to_join(state, army)
 	if host != army.hex:
 		return MoveUnitsCommand.create(player_id, army.id, ArmySplit.all_indices(army), host)
@@ -329,7 +358,7 @@ func _army_order(state: GameState, army: Army, profile: BotProfile) -> Command:
 		var move: MoveArmyCommand = MoveArmyCommand.create(player_id, army.id, target)
 		if move.validate(state):
 			return move
-	return null
+	return _sea.landlocked_order(state, army, needed)
 
 
 ## The share of trial battles this bot wants to win before it attacks, in percent: the
@@ -342,14 +371,22 @@ static func win_percent_needed(state: GameState, profile: BotProfile) -> int:
 	return clampi(needed, 5, 100)
 
 
-## Who would defend `hex` as far as the bot can tell: the army it sees there, otherwise the
-## militia of the city. A garrison out of sight stays a surprise. Null if nobody.
-func _expected_defender(state: GameState, hex: Vector2i) -> Army:
+## Who would defend `hex` against the player `attacker_id` as far as they can tell: the army
+## they see there, otherwise the militia of the city. A garrison out of sight stays a
+## surprise. Null if nobody.
+static func expected_defender(state: GameState, attacker_id: int, hex: Vector2i) -> Army:
 	var other: Army = state.army_at(hex)
-	if other != null and other.owner_id != player_id and FogOfWar.visible_hexes(state, player_id).has(hex):
+	if other != null and other.owner_id != attacker_id and FogOfWar.visible_hexes(state, attacker_id).has(hex):
 		return other
 	var city: City = state.city_at(hex)
 	return CityMilitia.as_army(city, state.rules) if city != null else null
+
+
+## True if the army wins at least `needed` percent of the trial battles against whoever the
+## bot expects to defend the city on `city_hex`, attacking from where it stands.
+static func expects_to_take(state: GameState, army: Army, city_hex: Vector2i, needed: int) -> bool:
+	var defender: Army = expected_defender(state, army.owner_id, city_hex)
+	return AutoResolve.estimate_win_percent(state, army, defender, army.hex, city_hex, state.rules.bots.trial_battles) >= needed
 
 
 ## The tile this army attacks this turn: the target in reach it wins most trial battles
@@ -358,7 +395,7 @@ func _attack_target(state: GameState, army: Army, needed: int) -> Vector2i:
 	var best: Vector2i = army.hex
 	var best_percent: int = -1
 	for hex: Vector2i in ArmyMovement.attackable(state, army):
-		var defender: Army = _expected_defender(state, hex)
+		var defender: Army = expected_defender(state, player_id, hex)
 		var plan: MovePlan = ArmyMovement.plan_attack(state, army, hex)
 		if defender == null or plan == null:
 			continue
@@ -409,8 +446,7 @@ func _march_step(state: GameState, army: Army, needed: int) -> Vector2i:
 	var reachable: Dictionary[Vector2i, int] = {}
 	for i: int in mini(known.size(), CITIES_WEIGHED):
 		var city: City = known[i]
-		var defender: Army = _expected_defender(state, city.hex)
-		if AutoResolve.estimate_win_percent(state, army, defender, army.hex, city.hex, state.rules.bots.trial_battles) < needed:
+		if not expects_to_take(state, army, city.hex, needed):
 			continue
 		var route: Array[Vector2i] = _route_to(state, army, city.hex)
 		if route.size() < 3:

@@ -49,3 +49,4 @@ difficulty_levels = Array[ExtResource("2_level")]([SubResource("level_easy"), Su
 profiles = Array[ExtResource("3_profile")]([SubResource("profile_conqueror"), SubResource("profile_builder"), SubResource("profile_scholar")])
 trial_battles = 6
 troops_per_city = 4
+sail_turns = 4
