@@ -47,6 +47,11 @@ static func from_dict(data: Dictionary) -> Command:
 				return AttackArmyCommand.from_dict(data)
 			push_error("CommandCodec: malformed %s command %s" % [type, data])
 			return null
+		RangedStrikeCommand.TYPE:
+			if RangedStrikeCommand.is_valid_payload(data):
+				return RangedStrikeCommand.from_dict(data)
+			push_error("CommandCodec: malformed %s command %s" % [type, data])
+			return null
 		BuildOnTileCommand.TYPE:
 			if BuildOnTileCommand.is_valid_payload(data):
 				return BuildOnTileCommand.from_dict(data)

@@ -18,6 +18,9 @@ var outcome: StringName = &""
 ## Figures left per troop, in the order of the army's units.
 var attacker_figures: Array[int] = []
 var defender_figures: Array[int] = []
+## Supporting armies whose guns fired in this battle (ADR 0028, G); they have used their
+## shot for the round.
+var fired_army_ids: Array[int] = []
 
 
 static func create(
@@ -36,13 +39,18 @@ static func from_dict(data: Dictionary) -> BattleResolvedCommand:
 	attacker_left.assign((data["attacker_figures"] as Array).map(func(v: Variant) -> int: return int(v)))
 	var defender_left: Array[int] = []
 	defender_left.assign((data["defender_figures"] as Array).map(func(v: Variant) -> int: return int(v)))
-	return create(int(data["player_id"]), StringName(String(data["outcome"])), attacker_left, defender_left)
+	var command: BattleResolvedCommand = create(int(data["player_id"]), StringName(String(data["outcome"])), attacker_left, defender_left)
+	command.fired_army_ids.assign((data.get("fired_army_ids", []) as Array).map(func(v: Variant) -> int: return int(v)))
+	return command
 
 
 static func is_valid_payload(data: Dictionary) -> bool:
 	if not DictCheck.has_type(data, "outcome", TYPE_STRING):
 		return false
-	for key: String in ["attacker_figures", "defender_figures"]:
+	for key: String in ["attacker_figures", "defender_figures", "fired_army_ids"]:
+		# Commands from before ranged strikes (ADR 0028) have no fired armies.
+		if key == "fired_army_ids" and not data.has(key):
+			continue
 		if not DictCheck.has_type(data, key, TYPE_ARRAY):
 			return false
 		for value: Variant in data[key]:
@@ -67,6 +75,9 @@ func validate(state: GameState) -> bool:
 		return false
 	if not _fits(attacker, attacker_figures) or not _fits(defender, defender_figures):
 		return false
+	for army_id: int in fired_army_ids:
+		if not battle.supporters().has(army_id) or state.find_army(army_id) == null:
+			return false
 	var attacker_alive: bool = attacker_figures.any(func(left: int) -> bool: return left > 0)
 	var defender_alive: bool = defender_figures.any(func(left: int) -> bool: return left > 0)
 	# The outcome must agree with who is left: a winner lives, a loser does not.
@@ -98,6 +109,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 	resolved.attacker_figures_lost = _apply_losses(attacker, attacker_figures)
 	resolved.defender_figures_lost = _apply_losses(defender, defender_figures)
 	var events: Array[GameEvent] = [resolved]
+	for army_id: int in fired_army_ids:
+		RangedStrike.mark_fired(state, state.find_army(army_id))
 	state.pending_battle = null
 	# An attack uses up the attacker's turn (ADR 0012, question E).
 	attacker.movement_left = 0
@@ -144,4 +157,5 @@ func payload_to_dict() -> Dictionary:
 		"outcome": String(outcome),
 		"attacker_figures": attacker_figures.duplicate(),
 		"defender_figures": defender_figures.duplicate(),
+		"fired_army_ids": fired_army_ids.duplicate(),
 	}

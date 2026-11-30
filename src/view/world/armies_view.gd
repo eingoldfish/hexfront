@@ -41,6 +41,7 @@ func sync(state: GameState, animate: bool = true) -> void:
 			_move(_figures[army.id], target, animate)
 		# On water an army is drawn as its ship.
 		_figures[army.id].mesh = _visuals.ship_mesh() if SeaTravel.is_at_sea(state, army) else _visuals.army_mesh()
+		_mark_fired(_figures[army.id], army.fired_in_round == state.turn)
 	for army_id: int in _figures.keys():
 		if not alive.has(army_id):
 			_figures[army_id].queue_free()
@@ -121,6 +122,48 @@ static func walk_duration(steps: int) -> float:
 
 func is_walking(army_id: int) -> bool:
 	return _walking.has(army_id)
+
+
+## A puff of smoke over a figure whose guns fired this round (ADR 0028, J).
+func _mark_fired(figure_node: MeshInstance3D, fired: bool) -> void:
+	var mark: MeshInstance3D = figure_node.get_node_or_null(^"FiredMark")
+	if mark == null and fired:
+		mark = MeshInstance3D.new()
+		mark.name = "FiredMark"
+		mark.mesh = _visuals.fired_mark_mesh()
+		mark.position = Vector3(0.0, _layout.hex_width() * 0.55, 0.0)
+		figure_node.add_child(mark)
+	if mark != null:
+		mark.visible = fired
+
+
+## True if the figure of the army shows that its guns fired this round (for tests).
+func shows_fired(army_id: int) -> bool:
+	var figure_node: MeshInstance3D = _figures.get(army_id)
+	if figure_node == null:
+		return false
+	var mark: Node3D = figure_node.get_node_or_null(^"FiredMark")
+	return mark != null and mark.visible
+
+
+## Shells landing on `hex`: a few puffs that swell and vanish. Purely for show.
+func show_impacts(hex: Vector2i, count: int) -> void:
+	if not is_inside_tree():
+		return
+	var center: Vector3 = _layout.to_world(hex)
+	for i: int in maxi(count, 1):
+		var puff: MeshInstance3D = MeshInstance3D.new()
+		puff.mesh = _visuals.impact_mesh()
+		# Spread over the tile without randomness from the game: a fixed pattern.
+		var angle: float = TAU * i / maxi(count, 1)
+		puff.position = center + Vector3(cos(angle), 0.15, sin(angle)) * _layout.hex_width() * 0.22
+		puff.scale = Vector3.ONE * 0.2
+		add_child(puff)
+		var tween: Tween = create_tween()
+		tween.tween_interval(0.12 * i)
+		tween.tween_property(puff, "scale", Vector3.ONE * 1.6, 0.35)
+		tween.tween_property(puff, "scale", Vector3.ZERO, 0.4)
+		tween.tween_callback(puff.queue_free)
 
 
 ## The figure of an army, or null. Used by tests and later by selection effects.

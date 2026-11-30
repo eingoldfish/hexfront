@@ -12,6 +12,8 @@ extends Control
 signal end_turn_pressed
 signal build_road_pressed
 signal refill_pressed
+## The player wants the selected army's guns to fire: pick a target next (ADR 0028).
+signal strike_pressed
 signal research_pressed
 ## The player chose other troops of the shown army; empty means the whole army moves.
 signal subset_changed(unit_indices: Array[int])
@@ -19,6 +21,11 @@ signal disband_chosen(army_id: int, unit_indices: Array[int])
 ## The player closed the army's bar.
 signal deselect_pressed
 
+const STRIKE_TEXT: String = "Beschießen"
+## How long a notice stays before it fades, and how far below the top of the screen it sits
+## (under the resource bar).
+const NOTICE_SECONDS: float = 2.5
+const NOTICE_TOP: float = 120.0
 const NO_ARMY: int = -1
 ## Touch targets are at least about 48 dp high.
 const BUTTON_HEIGHT: float = 80.0
@@ -34,6 +41,10 @@ var _is_disband_armed: bool = false
 @onready var _research_button: Button = %ResearchButton
 @onready var _build_road_button: Button = %BuildRoadButton
 @onready var _refill_button: Button = %RefillButton
+@onready var _strike_button: Button = %StrikeButton
+var _notice: PanelContainer
+var _notice_label: Label
+var _notice_tween: Tween
 @onready var _disband_button: Button = %DisbandButton
 @onready var _close_button: Button = %CloseButton
 @onready var _army_title: Label = %ArmyTitle
@@ -45,6 +56,8 @@ func _ready() -> void:
 	_research_button.pressed.connect(func() -> void: research_pressed.emit())
 	_build_road_button.pressed.connect(func() -> void: build_road_pressed.emit())
 	_refill_button.pressed.connect(func() -> void: refill_pressed.emit())
+	_strike_button.pressed.connect(func() -> void: strike_pressed.emit())
+	_build_notice()
 	_disband_button.pressed.connect(_on_disband_pressed)
 	_close_button.pressed.connect(func() -> void: deselect_pressed.emit())
 	_army_title.text = ARMY_TITLE
@@ -74,6 +87,69 @@ func set_refill(available: bool, price: String = "", affordable: bool = true) ->
 	_refill_button.visible = available
 	_refill_button.text = "Auffüllen" if price == "" else "Auffüllen · %s" % price
 	_refill_button.disabled = not affordable
+
+
+## A short message near the top of the screen that goes away by itself, e.g. what a strike
+## did (ADR 0028, J).
+func show_notice(text: String) -> void:
+	_notice_label.text = text
+	_set_notice_shown(true)
+	_notice.modulate.a = 1.0
+	if _notice_tween != null:
+		_notice_tween.kill()
+	if not is_inside_tree():
+		return
+	_notice_tween = create_tween()
+	_notice_tween.tween_interval(NOTICE_SECONDS)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.4)
+	_notice_tween.tween_callback(func() -> void: _set_notice_shown(false))
+
+
+## The message shown, or empty when none is (for tests).
+func notice_text() -> String:
+	return _notice_label.text if _notice.visible else ""
+
+
+func _set_notice_shown(shown: bool) -> void:
+	_notice.visible = shown
+	_notice_label.visible = shown
+
+
+func _build_notice() -> void:
+	_notice = PanelContainer.new()
+	_notice.name = "Notice"
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.visible = false
+	_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.position.y = NOTICE_TOP
+	_notice.add_theme_stylebox_override(&"panel", (get_node(^"Margin/Panel") as PanelContainer).get_theme_stylebox(&"panel"))
+	_notice_label = Label.new()
+	_notice_label.add_theme_font_size_override(&"font_size", 24)
+	_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice_label.visible = false
+	_notice.add_child(_notice_label)
+	add_child(_notice)
+
+
+## The "fire" button of an army with guns (ADR 0028): hidden for an army without guns,
+## pressable when there is a target, otherwise shown greyed with the reason.
+func set_strike(shown: bool, ready: bool = false, text: String = STRIKE_TEXT) -> void:
+	_strike_button.visible = shown
+	_strike_button.disabled = not ready
+	_strike_button.text = text
+
+
+func strike_text() -> String:
+	return _strike_button.text if _strike_button.visible else ""
+
+
+func is_strike_ready() -> bool:
+	return _strike_button.visible and not _strike_button.disabled
+
+
+func press_strike() -> void:
+	_strike_button.pressed.emit()
 
 
 func is_refill_available() -> bool:
@@ -185,6 +261,7 @@ func _set_army_mode(is_army: bool) -> void:
 	if not is_army:
 		_build_road_button.visible = false
 		_refill_button.visible = false
+		_strike_button.visible = false
 
 
 func _on_choice_changed(by_player: bool) -> void:

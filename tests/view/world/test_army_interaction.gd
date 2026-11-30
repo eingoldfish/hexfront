@@ -378,3 +378,57 @@ func test_selecting_another_army_ends_the_choice_of_troops() -> void:
 	_interaction.on_hex_tapped(friend.hex)
 	assert_eq(_interaction.selected_army_id(), friend.id)
 	assert_eq(_interaction.subset().size(), 0)
+
+
+# --- Ranged strikes (ADR 0028) ---
+
+
+func _guns_and_target() -> Array[Army]:
+	_session.state.rng = GameRng.new(3)
+	var guns: Army = _session.state.add_army(HUMAN, Vector2i(0, 3), [&"artillery", &"artillery"] as Array[StringName])
+	var target: Army = _session.state.add_army(BOT, Vector2i(2, 3), [&"infantry", &"infantry"] as Array[StringName])
+	_armies_view.sync(_session.state, false)
+	return [guns, target]
+
+
+func test_aiming_marks_only_the_targets_and_a_tap_fires_via_command() -> void:
+	var pair: Array[Army] = _guns_and_target()
+	_interaction.on_hex_tapped(pair[0].hex)
+	_interaction.set_aiming(true)
+	assert_true(_interaction.is_aiming())
+	var shown: Dictionary[Vector2i, Color] = _highlight.shown()
+	assert_eq(shown.size(), 2, "the target and the army itself, no tiles to move to")
+	assert_eq(shown[pair[1].hex], _visuals.strike_color())
+	var before: int = pair[1].figure_count()
+	_interaction.on_hex_tapped(pair[1].hex)
+	assert_false(_interaction.is_aiming())
+	assert_is(_session.get_history().back(), RangedStrikeCommand)
+	assert_lte(pair[1].figure_count(), before)
+	assert_eq(pair[0].fired_in_round, _session.state.turn)
+	_armies_view.sync(_session.state, false)
+	assert_true(_armies_view.shows_fired(pair[0].id), "a puff of smoke over guns that fired")
+	assert_false(_armies_view.shows_fired(pair[1].id))
+
+
+func test_aiming_needs_a_target_and_a_tap_elsewhere_stops_it() -> void:
+	_interaction.on_hex_tapped(_mine.hex)
+	_interaction.set_aiming(true)
+	assert_false(_interaction.is_aiming(), "infantry has no guns")
+	_interaction.deselect()
+	var pair: Array[Army] = _guns_and_target()
+	_interaction.on_hex_tapped(pair[0].hex)
+	_interaction.set_aiming(true)
+	_interaction.on_hex_tapped(Vector2i(-2, 0))
+	assert_false(_interaction.is_aiming())
+	assert_eq(_session.get_history().size(), 0, "no order")
+	assert_eq(_interaction.selected_army_id(), pair[0].id, "the army stays selected")
+
+
+func test_the_fired_mark_goes_with_the_next_round() -> void:
+	var pair: Array[Army] = _guns_and_target()
+	pair[0].fired_in_round = _session.state.turn
+	_armies_view.sync(_session.state, false)
+	assert_true(_armies_view.shows_fired(pair[0].id))
+	_session.state.turn += 1
+	_armies_view.sync(_session.state, false)
+	assert_false(_armies_view.shows_fired(pair[0].id))

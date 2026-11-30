@@ -13,12 +13,35 @@ extends RefCounted
 ## same time. The battle ends when one side has no figures left.
 
 
-## The result of the state's pending battle as the command that ends it.
+## The result of the state's pending battle as the command that ends it. Guns in range
+## support both sides first, one shot each (ADR 0028, I).
 static func resolve(state: GameState) -> BattleResolvedCommand:
 	var battle: PendingBattle = state.pending_battle
-	var attacker: Army = state.find_army(battle.attacker_army_id)
-	var defender: Army = state.find_army(battle.defender_army_id)
-	return _fight(state, attacker, defender, battle.origin_hex, battle.hex, battle.rng(state))
+	var rng: GameRng = battle.rng(state)
+	var attacker: Army = _supported(state, state.find_army(battle.attacker_army_id), battle.defender_support, 0, rng)
+	var defender: Army = _supported(
+		state, state.find_army(battle.defender_army_id), battle.attacker_support,
+		RangedStrike.cover_percent(state, battle.origin_hex, battle.hex), rng
+	)
+	var command: BattleResolvedCommand = _fight(state, attacker, defender, battle.origin_hex, battle.hex, rng)
+	command.fired_army_ids = battle.supporters()
+	return command
+
+
+## A copy of `army` after the guns of `supporters` fired at it. Troops keep their places,
+## also those left without figures, so the result lines up with the real army.
+static func _supported(
+	state: GameState, army: Army, supporters: Array[int], cover: int, rng: GameRng
+) -> Army:
+	var copy: Army = Army.from_dict(army.to_dict())
+	for supporter_id: int in supporters:
+		var supporter: Army = state.find_army(supporter_id)
+		if supporter == null:
+			continue
+		var left: Array[int] = RangedStrike.fire(supporter, copy, HexMath.distance(supporter.hex, army.hex), cover, state.rules.units, rng)
+		for i: int in left.size():
+			copy.units[i].figures = left[i]
+	return copy
 
 
 ## How often out of 100 the attacker would win this battle, by computing it `trials` times

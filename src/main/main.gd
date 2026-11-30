@@ -85,6 +85,7 @@ func _ready() -> void:
 		session.submit(DisbandUnitsCommand.create(human_player_id, army_id, unit_indices)))
 	_hud.refill_pressed.connect(func() -> void:
 		session.submit(RefillArmyCommand.create(human_player_id, _interaction.selected_army_id())))
+	_hud.strike_pressed.connect(func() -> void: _interaction.set_aiming(true))
 	_tech_dialog.research_chosen.connect(func(tech_id: StringName) -> void:
 		session.submit(StartResearchCommand.create(human_player_id, tech_id)))
 	_interaction.selection_changed.connect(_on_selection_changed)
@@ -295,10 +296,25 @@ func _show_event(event: GameEvent) -> void:
 		# Battles among bots are computed by the bot runner and not shown.
 		if session.state.pending_battle.involves_human(session.state):
 			_battle_dialog.show_choice(session.state, human_player_id)
+	elif event is RangedStrikeEvent:
+		_show_strike(event as RangedStrikeEvent)
 	elif event is BattleResolvedEvent:
 		var resolved: BattleResolvedEvent = event
 		if resolved.attacker_owner_id == human_player_id or resolved.defender_owner_id == human_player_id:
 			_battle_dialog.show_result(resolved, human_player_id)
+
+
+## Shells land on the target and a short notice says what they did, for strikes the human
+## fired or suffered, or sees.
+func _show_strike(strike: RangedStrikeEvent) -> void:
+	var seen: bool = _map_revealed or FogOfWar.visible_hexes(session.state, human_player_id).has(strike.target_hex)
+	if strike.owner_id != human_player_id and strike.target_owner_id != human_player_id and not seen:
+		return
+	_armies.show_impacts(strike.target_hex, 3)
+	if strike.owner_id == human_player_id:
+		_hud.show_notice("Beschuss: Der Gegner verliert %d Figuren." % strike.figures_lost)
+	elif strike.target_owner_id == human_player_id:
+		_hud.show_notice("Beschuss! Eigene Verluste: %d Figuren." % strike.figures_lost)
 
 
 func _is_bot_army(army_id: int) -> bool:
@@ -375,6 +391,23 @@ func _refresh_bars() -> void:
 		_hud.set_refill(true, TilePanel.amounts_text(price, session.state.rules.resources), session.state.stockpile_of(human_player_id).can_pay(price))
 	else:
 		_hud.set_refill(false)
+	_refresh_strike(army)
+
+
+## The "fire" button for an army with guns (ADR 0028): ready when it has a target, otherwise
+## greyed with the reason.
+func _refresh_strike(army: Army) -> void:
+	var state: GameState = session.state
+	if not RangedStrike.has_guns(army, state.rules.units) or SeaTravel.is_at_sea(state, army):
+		_hud.set_strike(false)
+	elif not RangedStrike.is_loaded(state, army):
+		_hud.set_strike(true, false, "Hat geschossen")
+	elif not army.has_full_movement(state.rules.units):
+		_hud.set_strike(true, false, "Schon gezogen")
+	elif RangedStrike.targets(state, army).is_empty():
+		_hud.set_strike(true, false, "Kein Ziel")
+	else:
+		_hud.set_strike(true, true)
 
 
 ## Redraws clouds, dimming, cities and enemy visibility from the human player's point of view.

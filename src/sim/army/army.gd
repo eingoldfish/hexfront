@@ -11,6 +11,9 @@ var units: Array[Unit] = []
 var movement_left: int = 0
 ## A city's militia, called up for one battle (CityMilitia). It may belong to nobody.
 var is_militia: bool = false
+## The round in which its ranged weapons last fired, on the map or in support of a battle
+## (ADR 0028); 0 if never. They fire once per round.
+var fired_in_round: int = 0
 
 
 ## An army of full-strength troops of the given types.
@@ -70,6 +73,7 @@ func to_dict() -> Dictionary:
 		"units": unit_dicts,
 		"movement_left": movement_left,
 		"is_militia": is_militia,
+		"fired_in_round": fired_in_round,
 	}
 
 
@@ -82,6 +86,9 @@ static func is_valid_dict(data: Dictionary, catalog: UnitCatalog, max_units: int
 		and DictCheck.has_int(data, "movement_left", 0, DictCheck.MAX_SAFE_JSON_INT)
 		and DictCheck.has_type(data, "units", TYPE_ARRAY)
 	):
+		return false
+	# Saves from before ranged strikes (ADR 0028) have none.
+	if data.has("fired_in_round") and not DictCheck.has_int(data, "fired_in_round", 0, DictCheck.MAX_SAFE_JSON_INT):
 		return false
 	var unit_dicts: Array = data["units"]
 	if unit_dicts.is_empty() or unit_dicts.size() > max_units:
@@ -98,6 +105,7 @@ static func from_dict(data: Dictionary) -> Army:
 	army.hex = Vector2i(int(position[0]), int(position[1]))
 	army.movement_left = int(data["movement_left"])
 	army.is_militia = bool(data["is_militia"])
+	army.fired_in_round = int(data.get("fired_in_round", 0))
 	var unit_dicts: Array = data["units"]
 	for unit_data: Dictionary in unit_dicts:
 		army.units.append(Unit.from_dict(unit_data))
