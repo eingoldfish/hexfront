@@ -12,6 +12,9 @@ const DEFAULT_PATH: String = "res://data/rules/bot_rules.tres"
 ## A bot keeps this many troops per city of its own at most; beyond that its cities stop
 ## training, so it has resources left for everything else.
 @export_range(1, 20) var troops_per_city: int = 4
+## How far a bot looks over water for where to sail, in turns of a ship's movement. Beyond
+## that the search would cost more than the bot's turn may take on a phone.
+@export_range(1, 20) var sail_turns: int = 4
 
 
 static func load_default() -> BotRules:

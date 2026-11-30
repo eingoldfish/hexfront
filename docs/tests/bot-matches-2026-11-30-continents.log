@@ -1,0 +1,45 @@
+MATCH 000 seed=5000 continents radius=14 players=2 classic easy rounds=82 orders=1630 winner=2 cities=11 armies=17 buildings=237 slowest_step=93ms (attack_army in round 42) 19s OK
+MATCH 001 seed=5001 continents radius=21 players=2 dominance normal rounds=108 orders=2887 winner=2 cities=22 armies=29 buildings=656 slowest_step=104ms (move_army in round 93) 55s OK
+MATCH 002 seed=5002 continents radius=14 players=2 classic hard rounds=72 orders=724 winner=1 cities=10 armies=15 buildings=120 slowest_step=19ms (move_army in round 35) 4s OK
+MATCH 003 seed=5003 continents radius=21 players=2 dominance easy rounds=121 orders=3713 winner=-1 cities=26 armies=33 buildings=714 slowest_step=347ms (move_army in round 117) 104s OK
+MATCH 004 seed=5004 continents radius=14 players=2 classic normal rounds=45 orders=717 winner=1 cities=10 armies=15 buildings=112 slowest_step=33ms (move_army in round 40) 4s OK
+MATCH 005 seed=5005 continents radius=29 players=2 dominance hard rounds=121 orders=4619 winner=-1 cities=47 armies=81 buildings=1013 slowest_step=103ms (upgrade_city in round 105) 151s OK
+MATCH 006 seed=5006 continents radius=14 players=3 classic easy rounds=84 orders=2004 winner=2 cities=12 armies=22 buildings=383 slowest_step=112ms (no order in round 68) 25s OK
+MATCH 007 seed=5007 continents radius=21 players=3 dominance normal rounds=121 orders=3293 winner=-1 cities=24 armies=42 buildings=712 slowest_step=107ms (no order in round 74) 67s OK
+MATCH 008 seed=5008 continents radius=14 players=3 classic hard rounds=55 orders=1557 winner=2 cities=12 armies=17 buildings=350 slowest_step=56ms (no order in round 30) 12s OK
+MATCH 009 seed=5009 continents radius=21 players=3 dominance easy rounds=121 orders=3911 winner=-1 cities=25 armies=43 buildings=645 slowest_step=197ms (no order in round 104) 103s OK
+MATCH 010 seed=5010 continents radius=14 players=3 classic normal rounds=59 orders=1195 winner=3 cities=10 armies=14 buildings=237 slowest_step=253ms (no order in round 51) 13s OK
+MATCH 011 seed=5011 continents radius=29 players=3 dominance hard rounds=121 orders=7075 winner=-1 cities=49 armies=87 buildings=1246 slowest_step=224ms (upgrade_city in round 113) 264s OK
+MATCH 012 seed=5012 continents radius=14 players=2 classic easy rounds=35 orders=463 winner=1 cities=13 armies=9 buildings=43 slowest_step=52ms (no order in round 33) 3s OK
+MATCH 013 seed=5013 continents radius=21 players=4 dominance normal rounds=118 orders=3742 winner=4 cities=24 armies=39 buildings=656 slowest_step=123ms (move_army in round 116) 80s OK
+MATCH 014 seed=5014 continents radius=14 players=2 classic hard rounds=57 orders=1349 winner=1 cities=11 armies=19 buildings=266 slowest_step=57ms (move_army in round 48) 13s OK
+MATCH 015 seed=5015 continents radius=21 players=4 dominance easy rounds=121 orders=4380 winner=-1 cities=26 armies=48 buildings=733 slowest_step=98ms (move_army in round 95) 86s OK
+MATCH 016 seed=5016 continents radius=14 players=2 classic normal rounds=63 orders=1311 winner=1 cities=12 armies=18 buildings=280 slowest_step=52ms (no order in round 58) 9s OK
+MATCH 017 seed=5017 continents radius=29 players=4 dominance hard rounds=121 orders=6856 winner=-1 cities=46 armies=87 buildings=1289 slowest_step=194ms (move_army in round 104) 231s OK
+MATCH 018 seed=5018 continents radius=14 players=3 classic easy rounds=60 orders=871 winner=3 cities=12 armies=8 buildings=123 slowest_step=33ms (move_army in round 58) 5s OK
+MATCH 019 seed=5019 continents radius=21 players=5 dominance normal rounds=108 orders=5458 winner=1 cities=25 armies=35 buildings=761 slowest_step=219ms (move_army in round 44) 119s OK
+MATCH 020 seed=5020 continents radius=14 players=3 classic hard rounds=97 orders=2005 winner=1 cities=12 armies=19 buildings=393 slowest_step=130ms (move_army in round 78) 28s OK
+MATCH 021 seed=5021 continents radius=21 players=5 dominance easy rounds=121 orders=3938 winner=-1 cities=23 armies=33 buildings=677 slowest_step=313ms (move_army in round 50) 88s OK
+MATCH 022 seed=5022 continents radius=14 players=3 classic normal rounds=100 orders=1579 winner=1 cities=11 armies=14 buildings=321 slowest_step=33ms (move_army in round 55) 15s OK
+MATCH 023 seed=5023 continents radius=29 players=5 dominance hard rounds=121 orders=7556 winner=-1 cities=48 armies=45 buildings=1305 slowest_step=99ms (upgrade_city in round 120) 194s OK
+MATCH 024 seed=5024 continents radius=14 players=2 classic easy rounds=54 orders=1146 winner=1 cities=11 armies=15 buildings=231 slowest_step=132ms (no order in round 53) 7s OK
+MATCH 025 seed=5025 continents radius=21 players=2 dominance normal rounds=84 orders=1850 winner=2 cities=27 armies=32 buildings=424 slowest_step=63ms (move_army in round 73) 25s OK
+MATCH 026 seed=5026 continents radius=14 players=2 classic hard rounds=62 orders=1498 winner=1 cities=11 armies=19 buildings=342 slowest_step=51ms (move_army in round 49) 13s OK
+MATCH 027 seed=5027 continents radius=21 players=2 dominance easy rounds=121 orders=4173 winner=-1 cities=25 armies=43 buildings=729 slowest_step=240ms (move_army in round 69) 118s OK
+MATCH 028 seed=5028 continents radius=14 players=2 classic normal rounds=86 orders=1748 winner=2 cities=11 armies=14 buildings=365 slowest_step=72ms (move_army in round 79) 21s OK
+MATCH 029 seed=5029 continents radius=29 players=6 dominance hard rounds=121 orders=7767 winner=-1 cities=47 armies=68 buildings=1507 slowest_step=276ms (move_army in round 110) 245s OK
+MATCH 030 seed=5030 continents radius=14 players=3 classic easy rounds=121 orders=1818 winner=-1 cities=10 armies=14 buildings=358 slowest_step=77ms (no order in round 20) 28s OK
+MATCH 031 seed=5031 continents radius=21 players=3 dominance normal rounds=121 orders=2368 winner=-1 cities=26 armies=17 buildings=506 slowest_step=89ms (upgrade_building in round 71) 31s OK
+MATCH 032 seed=5032 continents radius=14 players=3 classic hard rounds=56 orders=1443 winner=2 cities=13 armies=19 buildings=351 slowest_step=44ms (no order in round 52) 11s OK
+MATCH 033 seed=5033 continents radius=21 players=3 dominance easy rounds=121 orders=4642 winner=-1 cities=26 armies=43 buildings=751 slowest_step=166ms (move_army in round 69) 119s OK
+MATCH 034 seed=5034 continents radius=14 players=3 classic normal rounds=55 orders=1458 winner=1 cities=12 armies=16 buildings=268 slowest_step=79ms (move_army in round 46) 12s OK
+MATCH 035 seed=5035 continents radius=29 players=7 dominance hard rounds=121 orders=7650 winner=-1 cities=49 armies=70 buildings=1536 slowest_step=190ms (upgrade_city in round 106) 261s OK
+MATCH 036 seed=5036 continents radius=14 players=2 classic easy rounds=76 orders=1347 winner=1 cities=12 armies=11 buildings=172 slowest_step=58ms (move_army in round 35) 12s OK
+MATCH 037 seed=5037 continents radius=21 players=4 dominance normal rounds=121 orders=4882 winner=-1 cities=26 armies=43 buildings=791 slowest_step=145ms (move_army in round 87) 98s OK
+MATCH 038 seed=5038 continents radius=14 players=2 classic hard rounds=45 orders=1068 winner=2 cities=12 armies=15 buildings=233 slowest_step=25ms (move_army in round 27) 6s OK
+MATCH 039 seed=5039 continents radius=21 players=4 dominance easy rounds=121 orders=3180 winner=-1 cities=24 armies=41 buildings=677 slowest_step=102ms (no order in round 52) 53s OK
+SUMMARY matches=8 problems=0 decided=5 average_rounds=85 slowest_order_msec=253 seconds=580
+SUMMARY matches=8 problems=0 decided=4 average_rounds=96 slowest_order_msec=276 seconds=494
+SUMMARY matches=8 problems=0 decided=5 average_rounds=98 slowest_order_msec=313 seconds=694
+SUMMARY matches=8 problems=0 decided=5 average_rounds=94 slowest_order_msec=347 seconds=433
+SUMMARY matches=8 problems=0 decided=4 average_rounds=89 slowest_order_msec=190 seconds=578

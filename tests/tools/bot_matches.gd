@@ -4,7 +4,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s tests/tools/bot_matches.gd -- --from=0 --count=100
 ##
-## Optional: --rounds=N (cap per match, default 120), --seed=N (first seed, default 5000).
+## Optional: --rounds=N (cap per match, default 120), --seed=N (first seed, default 5000),
+## --map-type=ID (only this map type, e.g. continents; default: all, one after another).
 ## Several runs with different --from can share the work.
 ##
 ## Every match gets its own seed, and map radius, map type, number of bots, game mode and difficulty
@@ -27,17 +28,20 @@ const REPLAY_EVERY: int = 10
 
 func _initialize() -> void:
 	var options: Dictionary[String, int] = {"from": 0, "count": 100, "rounds": 120, "seed": 5000}
+	var only_map_type: StringName = &""
 	for argument: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.trim_prefix("--").split("=")
 		if parts.size() == 2 and options.has(parts[0]) and parts[1].is_valid_int():
 			options[parts[0]] = parts[1].to_int()
+		elif parts.size() == 2 and parts[0] == "map-type":
+			only_map_type = StringName(parts[1])
 	var problems: int = 0
 	var decided: int = 0
 	var rounds_sum: int = 0
 	var slowest_order_msec: int = 0
 	var started: int = Time.get_ticks_msec()
 	for index: int in range(options["from"], options["from"] + options["count"]):
-		var result: Dictionary = _play_match(index, options["seed"] + index, options["rounds"])
+		var result: Dictionary = _play_match(index, options["seed"] + index, options["rounds"], only_map_type)
 		print(_line(result))
 		problems += 1 if not (result["problems"] as Array).is_empty() else 0
 		decided += 1 if result["winner"] != -1 else 0
@@ -50,7 +54,7 @@ func _initialize() -> void:
 	quit(1 if problems > 0 else 0)
 
 
-func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
+func _play_match(index: int, seed_value: int, max_rounds: int, only_map_type: StringName) -> Dictionary:
 	var map_gen: MapGenSettings = MapGenSettings.load_default()
 	var land_radius: int = LAND_RADII[index % LAND_RADII.size()]
 	var min_players: int = NewGameSettings.min_bots() + 1
@@ -60,7 +64,9 @@ func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
 	var players: Array[PlayerState] = []
 	for i: int in player_count:
 		players.append(PlayerState.create(i + 1, "Bot %d" % (i + 1), true))
-	var map_type: StringName = map_gen.map_types[index % map_gen.map_types.size()].id
+	var map_type: StringName = only_map_type
+	if map_type == &"":
+		map_type = map_gen.map_types[index % map_gen.map_types.size()].id
 	var mode: StringName = MODES[index % MODES.size()]
 	var difficulty: StringName = Difficulty.all()[index % Difficulty.all().size()]
 	var session: GameSession = GameSession.start(seed_value, players, map_gen.map_radius(land_radius), null, mode, difficulty, map_type)

@@ -31,6 +31,15 @@ func explored_count() -> int:
 	return _explored_count
 
 
+## A copy that does not change when this one does.
+func copy() -> ExploredTiles:
+	var other: ExploredTiles = ExploredTiles.new()
+	other._tile_count = _tile_count
+	other._bits = _bits.duplicate()
+	other._explored_count = _explored_count
+	return other
+
+
 func to_base64() -> String:
 	return Marshalls.raw_to_base64(_bits)
 
