@@ -10,7 +10,8 @@ extends Camera3D
 @export var pitch_degrees: float = 40.0
 ## Turn of the view around the vertical axis. 0 in the game; only the debug aid changes it.
 @export var yaw_degrees: float = 0.0
-## How far back along the view direction the camera sits; only needs to clear the terrain.
+## How far back along the view direction the camera sits beyond what the view needs; only
+## needs to clear the terrain. Zoomed far out, the camera moves back further (_apply).
 @export var distance: float = 120.0
 ## Smallest orthographic height (most zoomed in), in world units. About four hex rows.
 @export var min_view_size: float = 6.0
@@ -29,7 +30,6 @@ var _max_view_size: float = 30.0
 func _ready() -> void:
 	projection = PROJECTION_ORTHOGONAL
 	near = 0.05
-	far = distance * 3.0
 	_apply()
 
 
@@ -101,8 +101,21 @@ func _apply() -> void:
 	var flat: Vector2 = Vector2(focus.x, focus.z).limit_length(_bounds_radius)
 	focus = Vector3(flat.x, 0.0, flat.y)
 	rotation = Vector3(deg_to_rad(-pitch_degrees), deg_to_rad(yaw_degrees), 0.0)
+	# The ground under the top and bottom screen edge lies this much farther and nearer
+	# along the view than the focus. On a big map zoomed out it is hundreds of units: the
+	# camera then has to stand further back and see further, or the ground under both edges
+	# is cut off (black bars).
+	var reach: float = ground_depth_reach()
 	# The camera looks along its -Z axis, so it sits behind the focus along +Z.
-	position = focus + global_transform.basis.z * distance
+	position = focus + global_transform.basis.z * (distance + reach)
+	far = 2.0 * (distance + reach)
+
+
+## How far the ground under the top or bottom screen edge lies beyond or before the focus,
+## measured along the view direction.
+func ground_depth_reach() -> float:
+	var tilt: float = tan(deg_to_rad(pitch_degrees))
+	return 0.0 if tilt > 1000.0 else size * 0.5 / tilt
 
 
 func _viewport_height() -> float:
