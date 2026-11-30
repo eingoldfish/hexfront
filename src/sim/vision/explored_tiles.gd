@@ -7,6 +7,10 @@ var _bits: PackedByteArray = []
 var _tile_count: int = 0
 ## Kept up to date by mark(), so asking "did anything new get explored?" costs nothing.
 var _explored_count: int = 0
+## The explored tiles in the order they were explored, so the view can ask for only what is
+## new instead of looking at every tile of a big map (ADR 0025). Not saved: a loaded one lists
+## its tiles in storage order.
+var _order: PackedInt32Array = []
 
 
 static func create(tile_count: int) -> ExploredTiles:
@@ -24,11 +28,17 @@ func mark(index: int) -> void:
 	if not is_explored(index):
 		_bits[index >> 3] |= 1 << (index & 7)
 		_explored_count += 1
+		_order.append(index)
 
 
 ## Explored tiles never become unexplored, so an unchanged count means nothing changed.
 func explored_count() -> int:
 	return _explored_count
+
+
+## The tiles explored after the first `count` ones, in the order they were explored.
+func explored_since(count: int) -> PackedInt32Array:
+	return _order.slice(clampi(count, 0, _order.size()))
 
 
 ## A copy that does not change when this one does.
@@ -37,6 +47,7 @@ func copy() -> ExploredTiles:
 	other._tile_count = _tile_count
 	other._bits = _bits.duplicate()
 	other._explored_count = _explored_count
+	other._order = _order.duplicate()
 	return other
 
 
@@ -66,6 +77,7 @@ static func from_base64(text: String, tile_count: int) -> ExploredTiles:
 	for i: int in tile_count:
 		if explored.is_explored(i):
 			explored._explored_count += 1
+			explored._order.append(i)
 	return explored
 
 

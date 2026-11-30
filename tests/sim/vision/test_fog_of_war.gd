@@ -142,3 +142,19 @@ func test_walking_over_a_mountain_explores_the_wider_view() -> void:
 	assert_true(move.validate(_state))
 	move.apply(_state)
 	assert_true(FogOfWar.is_explored(_state, ME, far))
+
+
+## Big maps (ADR 0025): the view asks only for what was explored since it last looked.
+func test_newly_explored_tiles_are_listed_in_the_order_they_were_explored() -> void:
+	var tiles: ExploredTiles = ExploredTiles.create(20)
+	tiles.mark(7)
+	tiles.mark(3)
+	tiles.mark(7)
+	assert_eq(tiles.explored_since(0), PackedInt32Array([7, 3]), "a tile counts once")
+	var seen: int = tiles.explored_count()
+	tiles.mark(12)
+	assert_eq(tiles.explored_since(seen), PackedInt32Array([12]))
+	assert_eq(tiles.explored_since(99), PackedInt32Array())
+	assert_eq(tiles.copy().explored_since(0), PackedInt32Array([7, 3, 12]))
+	var loaded: ExploredTiles = ExploredTiles.from_base64(tiles.to_base64(), 20)
+	assert_eq(loaded.explored_since(0), PackedInt32Array([3, 7, 12]), "a loaded one lists its tiles in storage order")
