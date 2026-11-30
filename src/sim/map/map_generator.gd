@@ -20,6 +20,8 @@ var _plate: PackedInt32Array = []
 var _land: PackedByteArray = []
 var _level: PackedInt32Array = []
 var _coast_distance: PackedInt32Array = []
+## The outermost ring that may hold land; everything beyond is open sea.
+var _last_land_ring: int = 0
 ## Relief ids by elevation level, from the catalog.
 var _relief_by_level: Dictionary[int, StringName] = {}
 
@@ -45,14 +47,14 @@ func _setup(rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGen
 	_level.resize(count)
 	_level.fill(WATER_LEVEL)
 	_coast_distance.resize(count)
+	_last_land_ring = radius - ocean_border_rings(radius, settings)
 	for relief: TerrainRelief in catalog.reliefs:
 		_relief_by_level[relief.elevation_level] = relief.id
 
 
-## How many outer rings of a map of this radius are open sea.
+## How many outer rings of a map of this (whole) radius are open sea.
 static func ocean_border_rings(radius: int, settings: MapGenSettings) -> int:
-	@warning_ignore("integer_division")
-	return maxi(settings.ocean_border_rings, radius * settings.ocean_border_per_mille_of_radius / 1000)
+	return radius - settings.land_radius_of(radius)
 
 
 ## How many land rings inside the ocean border fray out towards the sea. None on maps too
@@ -66,6 +68,19 @@ static func coast_fade_rings(radius: int, settings: MapGenSettings) -> int:
 ## Cities stand within this distance of the map's centre: inside the frayed land edge.
 static func settled_radius(radius: int, settings: MapGenSettings) -> int:
 	return radius - ocean_border_rings(radius, settings) - coast_fade_rings(radius, settings)
+
+
+## How far `hex` lies from the equator towards a pole, in percent: 0 at the equator, 100 in
+## the last land row (ADR 0025). Measured on the land, not on the open sea around it. Small
+## maps have no polar zones: their scale ends just short of the tundra.
+static func latitude_percent(hex: Vector2i, radius: int, settings: MapGenSettings) -> int:
+	var land_radius: int = maxi(settings.land_radius_of(radius), 1)
+	@warning_ignore("integer_division")
+	var latitude: int = mini(absi(hex.y) * 100 / land_radius, 100)
+	if land_radius < settings.polar_min_land_radius:
+		@warning_ignore("integer_division")
+		latitude = latitude * (settings.tundra_latitude_percent - 1) / 100
+	return latitude
 
 
 func _run() -> void:
@@ -151,9 +166,8 @@ func _roughen_coastline() -> void:
 ## line along the map's hexagon.
 func _fray_land_edge() -> void:
 	var rings: int = coast_fade_rings(_map.radius, _settings)
-	var last_land_ring: int = _map.radius - ocean_border_rings(_map.radius, _settings)
 	for i: int in _map.tile_count():
-		var depth: int = last_land_ring - HexMath.distance(HexMap.ORIGIN, _map.hex_at(i))
+		var depth: int = _last_land_ring - HexMath.distance(HexMap.ORIGIN, _map.hex_at(i))
 		if depth < 0 or depth >= rings or _land[i] == 0:
 			continue
 		if not _rng.chance(_settings.coast_fade_percents[depth], 100):
@@ -161,8 +175,7 @@ func _fray_land_edge() -> void:
 
 
 func _in_ocean_border(index: int) -> bool:
-	var hex: Vector2i = _map.hex_at(index)
-	return HexMath.distance(HexMap.ORIGIN, hex) > _map.radius - ocean_border_rings(_map.radius, _settings)
+	return HexMath.distance(HexMap.ORIGIN, _map.hex_at(index)) > _last_land_ring
 
 
 # --- Mountains ---------------------------------------------------------------------------
@@ -404,8 +417,7 @@ func _write_climate() -> void:
 
 
 func _land_climate(index: int, hex: Vector2i) -> StringName:
-	@warning_ignore("integer_division")
-	var latitude: int = absi(hex.y) * 100 / maxi(1, _map.radius)
+	var latitude: int = latitude_percent(hex, _map.radius, _settings)
 	if latitude >= _settings.ice_latitude_percent:
 		return _settings.ice_id
 	if latitude >= _settings.tundra_latitude_percent:

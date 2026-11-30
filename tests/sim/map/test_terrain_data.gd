@@ -1,7 +1,6 @@
 extends GutTest
 ## Checks the content files in data/ against ADR 0005, so a slip in the editor shows up in CI.
 
-const MAP_SIZE_DIR: String = "res://data/map_sizes"
 
 var _catalog: TerrainCatalog
 
@@ -78,19 +77,26 @@ func test_defaults_point_to_existing_entries() -> void:
 	assert_gt(_catalog.river_crossing_extra_cost, 0)
 
 
-## ADR 0005 with its addendum of 2026-11-19: the land radius as before (14, 21, 29), and
-## around it 2, 3 and 4 rings of open sea.
-func test_map_sizes_match_adr_0005() -> void:
-	var land_radius: Dictionary[StringName, int] = {&"small": 14, &"medium": 21, &"large": 29}
-	var sea_rings: Dictionary[StringName, int] = {&"small": 2, &"medium": 3, &"large": 4}
+## ADR 0025: the land radius is free from 14 to 200, default 21. Around it lies a seventh of
+## the radius as open sea, 2 to 6 rings: 14, 21 and 29 keep their 2, 3 and 4 rings.
+func test_map_size_rules_match_adr_0025() -> void:
 	var settings: MapGenSettings = MapGenSettings.load_default()
-	for id: StringName in land_radius:
-		var preset: MapSizePreset = load(MAP_SIZE_DIR.path_join("%s.tres" % id))
-		assert_not_null(preset, "missing map size %s" % id)
-		assert_eq(preset.radius, land_radius[id], String(id))
-		assert_eq(preset.sea_rings, sea_rings[id], String(id))
-		assert_eq(preset.map_radius(), land_radius[id] + sea_rings[id], String(id))
-		assert_eq(preset.tile_count(), 3 * preset.map_radius() * (preset.map_radius() + 1) + 1, String(id))
-		# The generator must make exactly these rings of sea out of a map of that radius.
-		assert_eq(MapGenerator.ocean_border_rings(preset.map_radius(), settings), preset.sea_rings, String(id))
-		assert_true(preset.min_players >= 2 and preset.min_players <= preset.max_players, String(id))
+	assert_eq(settings.land_radius_min, 14)
+	assert_eq(settings.land_radius_max, 200)
+	assert_eq(settings.land_radius_default, 21)
+	var sea_rings: Dictionary[int, int] = {14: 2, 21: 3, 29: 4, 50: 6, 200: 6}
+	for land_radius: int in sea_rings:
+		assert_eq(settings.sea_rings(land_radius), sea_rings[land_radius], "radius %d" % land_radius)
+		assert_eq(settings.map_radius(land_radius), land_radius + sea_rings[land_radius])
+	assert_eq(settings.clamp_land_radius(3), 14)
+	assert_eq(settings.clamp_land_radius(500), 200)
+
+
+## The generator only gets the whole radius; it must find the same sea in it for every land
+## radius a player can choose.
+func test_every_choosable_radius_gives_back_its_land_and_sea() -> void:
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	for land_radius: int in range(settings.land_radius_min, settings.land_radius_max + 1):
+		var whole: int = settings.map_radius(land_radius)
+		assert_eq(settings.land_radius_of(whole), land_radius, "radius %d" % land_radius)
+		assert_eq(MapGenerator.ocean_border_rings(whole, settings), settings.sea_rings(land_radius))

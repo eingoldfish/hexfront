@@ -6,16 +6,32 @@ extends Resource
 
 const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 
+@export_group("Size")
+## The land radius a player may choose for a new match (ADR 0025). The open sea around it
+## comes on top.
+@export var land_radius_min: int = 0
+@export var land_radius_max: int = 0
+@export var land_radius_default: int = 0
+## From this land radius on the menu warns that the map may be slow on a phone.
+@export var land_radius_slow: int = 0
+## Most players a map can take: (land radius - offset) / land radius per player, within
+## these bounds.
+@export var players_min: int = 0
+@export var players_max: int = 0
+@export var players_land_radius_offset: int = 0
+@export var players_land_radius_per_player: int = 0
+## Outer rings that are always water, so the world ends at open sea that ships can sail
+## around on: the land radius divided by this, but at least …
+@export var ocean_border_land_radius_divisor: int = 0
+@export var ocean_border_rings: int = 0
+## … and at most this many. Huge maps need no wider sea.
+@export var ocean_border_max_rings: int = 0
+
 @export_group("Land")
 ## Average plate size in tiles; plates become continents or ocean floor.
 @export var tiles_per_plate: int = 0
 ## Target share of land among the tiles inside the ocean border.
 @export var land_percent: int = 0
-## Outer rings that are always water, so the world ends at open sea that ships can sail
-## around on: at least this many …
-@export var ocean_border_rings: int = 0
-## … and on bigger maps this share of the radius, in thousandths (rounded down).
-@export var ocean_border_per_mille_of_radius: int = 0
 ## How the land frays out towards that sea, so the coast does not follow the map's hexagon:
 ## chance in percent for land to stay land, for the land ring next to the ocean border, the
 ## ring inside that, and so on. No cities stand in these rings.
@@ -77,7 +93,7 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var river_relief_weight: int = 0
 
 @export_group("Climate")
-## Latitude is |r| / radius in percent: 0 at the equator, 100 at the poles.
+## Latitude is |r| / land radius in percent: 0 at the equator, 100 at the last land row.
 @export var ice_latitude_percent: int = 0
 @export var tundra_latitude_percent: int = 0
 @export var desert_latitude_min_percent: int = 0
@@ -88,6 +104,9 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var grassland_max_coast_distance: int = 0
 ## Chance to swap grassland and plains, so climate zones have ragged edges.
 @export var climate_noise_percent: int = 0
+## Maps with a smaller land radius have no tundra and no ice: their latitude scale ends
+## where tundra would begin, so the other zones get the room.
+@export var polar_min_land_radius: int = 0
 
 @export_group("Start positions")
 ## Players start only on landmasses of at least this many passable tiles…
@@ -107,3 +126,35 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 
 static func load_default() -> MapGenSettings:
 	return load(DEFAULT_PATH) as MapGenSettings
+
+
+func clamp_land_radius(land_radius: int) -> int:
+	return clampi(land_radius, land_radius_min, land_radius_max)
+
+
+## Rings of open sea around land of this radius.
+func sea_rings(land_radius: int) -> int:
+	@warning_ignore("integer_division")
+	var rings: int = land_radius / maxi(ocean_border_land_radius_divisor, 1)
+	return clampi(rings, ocean_border_rings, maxi(ocean_border_max_rings, ocean_border_rings))
+
+
+## Radius of the whole map, sea included, for land of this radius: what a match starts with.
+func map_radius(land_radius: int) -> int:
+	return land_radius + sea_rings(land_radius)
+
+
+## The land radius of a map of this whole radius: the largest one whose map fits. Every
+## map radius has one, also those no land radius leads to exactly (tiny test maps).
+func land_radius_of(whole_radius: int) -> int:
+	var land_radius: int = whole_radius
+	while land_radius > 0 and map_radius(land_radius) > whole_radius:
+		land_radius -= 1
+	return land_radius
+
+
+## Most players, the human included, a map with land of this radius can take.
+func max_players(land_radius: int) -> int:
+	@warning_ignore("integer_division")
+	var players: int = (land_radius - players_land_radius_offset) / maxi(players_land_radius_per_player, 1)
+	return clampi(players, players_min, players_max)

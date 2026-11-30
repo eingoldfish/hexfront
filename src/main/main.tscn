@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://src/main/main.gd" id="1_main"]
 [ext_resource type="Resource" path="res://assets/visual_sets/terrain_procedural.tres" id="2_visuals"]
-[ext_resource type="Resource" path="res://data/map_sizes/medium.tres" id="3_size"]
 [ext_resource type="Script" path="res://src/view/world/world_map_view.gd" id="4_world"]
 [ext_resource type="Script" path="res://src/view/world/world_camera.gd" id="5_camera"]
 [ext_resource type="Script" path="res://src/view/world/world_input.gd" id="6_input"]
@@ -38,7 +37,6 @@ script = ExtResource("1_main")
 terrain_visuals = ExtResource("2_visuals")
 army_visuals = ExtResource("8_army_visuals")
 city_visuals = ExtResource("16_city_visuals")
-map_size = ExtResource("3_size")
 battle_scene = ExtResource("15_battle_screen")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]

@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 ## The main menu (ADR 0023, question D): continue the latest match, pick up an older one,
-## or start a new one with map size, number of bots, game mode, difficulty and seed.
+## or start a new one with map radius, number of bots, game mode, difficulty and seed.
 ##
 ## It only shows and asks; the app starts, loads and deletes matches.
 
@@ -22,9 +22,10 @@ const DIFFICULTY_NAMES: Dictionary[StringName, String] = {
 	Difficulty.HARD: "Schwer",
 }
 
-var _map_sizes: Array[MapSizePreset] = []
-var _size_index: int = 0
-var _bot_count: int = 1
+## Limits of the map radius and how many players a map takes (ADR 0025).
+var _map_gen: MapGenSettings = MapGenSettings.load_default()
+var _land_radius: int = _map_gen.land_radius_default
+var _bot_count: int = 2
 var _mode_index: int = 0
 var _difficulty_index: int = 1
 
@@ -32,7 +33,8 @@ var _pages: Dictionary[StringName, Control] = {}
 var _continue_button: Button
 var _saves_button: Button
 var _saves_list: VBoxContainer
-var _size_button: Button
+var _radius_slider: HSlider
+var _radius_label: Label
 var _bots_button: Button
 var _mode_button: Button
 var _difficulty_button: Button
@@ -52,15 +54,6 @@ func _ready() -> void:
 	_show_page(&"start")
 
 
-## Sets the sizes a new match can have; the middle one is preselected.
-func set_map_sizes(sizes: Array[MapSizePreset]) -> void:
-	_map_sizes = sizes
-	@warning_ignore("integer_division")
-	_size_index = sizes.size() / 2
-	_bot_count = clampi(2, NewGameSettings.min_bots(_size()), NewGameSettings.max_bots(_size()))
-	_refresh_new_game()
-
-
 ## Shows the saved matches, newest first. "Fortsetzen" continues the newest one that is not
 ## over.
 func show_saves(summaries: Array[SaveSummary]) -> void:
@@ -73,7 +66,7 @@ func show_saves(summaries: Array[SaveSummary]) -> void:
 	for summary: SaveSummary in summaries:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 8)
-		var open: Button = _button(summary_text(summary, _map_sizes), 900)
+		var open: Button = _button(summary_text(summary, _map_gen), 900)
 		open.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Every row is equally wide; a text too long for it is cut, not the layout stretched.
 		open.clip_text = true
@@ -100,7 +93,7 @@ func continuable_save() -> String:
 ## What the player has set for a new match.
 func settings() -> NewGameSettings:
 	var result: NewGameSettings = NewGameSettings.new()
-	result.map_size = _size()
+	result.land_radius = _land_radius
 	result.bot_count = _bot_count
 	result.game_mode = MODE_NAMES.keys()[_mode_index]
 	result.difficulty = Difficulty.all()[_difficulty_index]
@@ -127,9 +120,14 @@ func save_texts() -> Array[String]:
 	return result
 
 
-## The texts of the choices for a new match: size, bots, mode, difficulty (for tests).
+## The texts of the choices for a new match: radius, bots, mode, difficulty (for tests).
 func choice_texts() -> Array[String]:
-	return [_size_button.text, _bots_button.text, _mode_button.text, _difficulty_button.text]
+	return [_radius_label.text, _bots_button.text, _mode_button.text, _difficulty_button.text]
+
+
+## Sets the map radius as moving the slider would (for tests).
+func set_land_radius(land_radius: int) -> void:
+	_radius_slider.value = land_radius
 
 
 func set_seed_text(text: String) -> void:
@@ -141,18 +139,13 @@ func press(button_name: String) -> void:
 	(find_child(button_name, true, false) as Button).pressed.emit()
 
 
-## E.g. "Runde 12 · Mittel · 2 Bots · Klassisch · Normal · 19.11.2026 14:30".
-static func summary_text(summary: SaveSummary, sizes: Array[MapSizePreset]) -> String:
+## E.g. "Runde 12 · Radius 21 · 2 Bots · Klassisch · Normal · 19.11.2026 14:30".
+static func summary_text(summary: SaveSummary, map_gen: MapGenSettings) -> String:
 	if not summary.is_readable:
 		return "%s · nicht lesbar" % summary.save_name
-	var size_name: String = "Radius %d" % summary.map_radius
-	for size: MapSizePreset in sizes:
-		# Saves from before the open sea around the land hold the land radius alone.
-		if size.map_radius() == summary.map_radius or size.radius == summary.map_radius:
-			size_name = size.display_name
 	var parts: PackedStringArray = [
 		"Runde %d" % summary.turn,
-		size_name,
+		"Radius %d" % map_gen.land_radius_of(summary.map_radius),
 		"1 Bot" if summary.bot_count == 1 else "%d Bots" % summary.bot_count,
 		String(MODE_NAMES.get(summary.game_mode, String(summary.game_mode))).get_slice(":", 0),
 		DIFFICULTY_NAMES.get(summary.difficulty, String(summary.difficulty)),
@@ -164,10 +157,6 @@ static func summary_text(summary: SaveSummary, sizes: Array[MapSizePreset]) -> S
 	var date: Dictionary = Time.get_datetime_dict_from_unix_time(local)
 	parts.append("%02d.%02d.%d %02d:%02d" % [date["day"], date["month"], date["year"], date["hour"], date["minute"]])
 	return " · ".join(parts)
-
-
-func _size() -> MapSizePreset:
-	return _map_sizes[_size_index] if not _map_sizes.is_empty() else MapSizePreset.new()
 
 
 func _build_start_page() -> void:
@@ -203,19 +192,17 @@ func _build_saves_page() -> void:
 
 func _build_new_game_page() -> void:
 	var column: VBoxContainer = _page(&"new_game", "Neue Partie")
-	_size_button = _button("", 520)
-	_size_button.name = "SizeButton"
-	_size_button.pressed.connect(func() -> void:
-		_size_index = (_size_index + 1) % maxi(_map_sizes.size(), 1)
-		_bot_count = clampi(_bot_count, NewGameSettings.min_bots(_size()), NewGameSettings.max_bots(_size()))
-		_refresh_new_game())
-	column.add_child(_size_button)
+	_radius_label = Label.new()
+	_radius_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_radius_label.add_theme_font_size_override(&"font_size", 26)
+	column.add_child(_radius_label)
+	column.add_child(_build_radius_row())
 	_bots_button = _button("", 520)
 	_bots_button.name = "BotsButton"
 	_bots_button.pressed.connect(func() -> void:
 		_bot_count += 1
-		if _bot_count > NewGameSettings.max_bots(_size()):
-			_bot_count = NewGameSettings.min_bots(_size())
+		if _bot_count > NewGameSettings.max_bots(_land_radius, _map_gen):
+			_bot_count = NewGameSettings.min_bots()
 		_refresh_new_game())
 	column.add_child(_bots_button)
 	_mode_button = _button("", 520)
@@ -247,10 +234,42 @@ func _build_new_game_page() -> void:
 	_refresh_new_game()
 
 
+## The map radius: a slider for big jumps, − and + for single steps, and the number. A slow
+## map is marked, since big maps take long on a phone.
+func _build_radius_row() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var down: Button = _button("−", BUTTON_HEIGHT)
+	down.name = "RadiusDownButton"
+	down.pressed.connect(func() -> void: _radius_slider.value -= 1)
+	row.add_child(down)
+	_radius_slider = HSlider.new()
+	_radius_slider.name = "RadiusSlider"
+	_radius_slider.min_value = _map_gen.land_radius_min
+	_radius_slider.max_value = _map_gen.land_radius_max
+	_radius_slider.step = 1
+	_radius_slider.value = _land_radius
+	# With − and + as wide as the buttons below.
+	_radius_slider.custom_minimum_size = Vector2(520 - 2 * BUTTON_HEIGHT - 16, BUTTON_HEIGHT)
+	_radius_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_radius_slider.value_changed.connect(func(value: float) -> void:
+		_land_radius = _map_gen.clamp_land_radius(roundi(value))
+		_bot_count = clampi(_bot_count, NewGameSettings.min_bots(), NewGameSettings.max_bots(_land_radius, _map_gen))
+		_refresh_new_game())
+	row.add_child(_radius_slider)
+	var up: Button = _button("+", BUTTON_HEIGHT)
+	up.name = "RadiusUpButton"
+	up.pressed.connect(func() -> void: _radius_slider.value += 1)
+	row.add_child(up)
+	return row
+
+
 func _refresh_new_game() -> void:
-	if _size_button == null:
+	if _radius_label == null:
 		return
-	_size_button.text = "Karte: %s" % _size().display_name
+	var slow: bool = _land_radius >= _map_gen.land_radius_slow
+	_radius_label.text = "Kartenradius: %d%s" % [_land_radius, " · langsam" if slow else ""]
+	_radius_label.add_theme_color_override(&"font_color", Color(1.0, 0.7, 0.3) if slow else Color.WHITE)
 	_bots_button.text = "Gegner: %s" % ("1 Bot" if _bot_count == 1 else "%d Bots" % _bot_count)
 	_mode_button.text = "Modus: %s" % MODE_NAMES.values()[_mode_index]
 	_difficulty_button.text = "Schwierigkeit: %s" % DIFFICULTY_NAMES[Difficulty.all()[_difficulty_index]]

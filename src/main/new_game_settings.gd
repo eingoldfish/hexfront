@@ -2,7 +2,8 @@ class_name NewGameSettings
 extends RefCounted
 ## What the player chose for a new match (ADR 0023, question D).
 
-var map_size: MapSizePreset
+## How far the land reaches (ADR 0025); the open sea around it comes on top.
+var land_radius: int = 0
 var bot_count: int = 1
 var game_mode: StringName = GameMode.CLASSIC
 var difficulty: StringName = Difficulty.NORMAL
@@ -10,13 +11,14 @@ var difficulty: StringName = Difficulty.NORMAL
 var seed_text: String = ""
 
 
-## How many bots a map of this size can take: one player is the human.
-static func min_bots(size: MapSizePreset) -> int:
-	return maxi(size.min_players - 1, 1)
+## Every match has at least one bot.
+static func min_bots() -> int:
+	return 1
 
 
-static func max_bots(size: MapSizePreset) -> int:
-	return maxi(size.max_players - 1, min_bots(size))
+## How many bots a map with land of this radius can take: one player is the human.
+static func max_bots(land_radius: int, map_gen: MapGenSettings) -> int:
+	return maxi(map_gen.max_players(land_radius) - 1, min_bots())
 
 
 ## True if the player gave a seed that can be used as it is.

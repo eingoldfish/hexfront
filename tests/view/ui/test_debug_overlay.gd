@@ -36,7 +36,7 @@ func test_text_without_session_shows_placeholders() -> void:
 
 func test_text_with_session_and_hex() -> void:
 	var text: String = DebugOverlay.build_text(60, _session(), true, Vector2i(3, -2), SCREEN, "build")
-	assert_string_contains(text, "Seed 123456789 · Turn 1 · Player 1 Player")
+	assert_string_contains(text, "Seed 123456789 · Radius 1 · Turn 1 · Player 1 Player")
 	assert_string_contains(text, "Hex q=3 r=-2")
 
 
