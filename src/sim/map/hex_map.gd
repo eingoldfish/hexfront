@@ -12,7 +12,9 @@ extends RefCounted
 
 const ORIGIN: Vector2i = Vector2i.ZERO
 const OWNED_EDGE_DIRECTIONS: int = 3
-const MAX_RADIUS: int = 100
+## Largest radius a saved map or a hex in a save may have: above the biggest map a player can
+## choose (land radius 200 plus the open sea, ADR 0025). A test keeps the two in step.
+const MAX_RADIUS: int = 250
 
 var radius: int = 0
 var catalog: TerrainCatalog
