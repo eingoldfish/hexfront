@@ -175,3 +175,24 @@ func test_the_game_looks_at_the_map_at_forty_degrees() -> void:
 	assert_eq(camera.yaw_degrees, 0.0)
 	assert_almost_eq(camera.rotation_degrees.x, -40.0, 0.01)
 
+
+## Seen along the view, how far a ground point lies from the camera.
+func _depth(point: Vector3) -> float:
+	return (point - _camera.global_position).dot(-_camera.global_transform.basis.z)
+
+
+## A map of land radius 200, zoomed out all the way: the ground under the top and the bottom
+## edge of the screen must lie between the near and the far plane, or it is cut off and the
+## screen shows black bars there.
+func test_the_whole_view_stays_visible_zoomed_out_on_the_biggest_map() -> void:
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	var world_radius: float = HexLayout.new().hex_width() * (settings.map_radius(settings.land_radius_max) + 1)
+	_camera.configure(world_radius)
+	for pitch: float in [_camera.pitch_degrees, WorldCamera.MIN_PITCH_DEGREES, 90.0]:
+		_camera.set_angles(pitch, 0.0)
+		_camera.set_view_size(_camera.max_view_size())
+		var height: float = _camera.get_viewport().get_visible_rect().size.y
+		for y: float in [0.0, height * 0.5, height]:
+			var depth: float = _depth(_camera.ground_point_at(Vector2(10.0, y)))
+			assert_gt(depth, _camera.near, "pitch %d, screen row %d: ground behind the camera" % [pitch, y])
+			assert_lt(depth, _camera.far, "pitch %d, screen row %d: ground beyond the far plane" % [pitch, y])
