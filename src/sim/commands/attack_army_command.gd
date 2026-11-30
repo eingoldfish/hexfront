@@ -71,6 +71,9 @@ func apply(state: GameState) -> Array[GameEvent]:
 	if defender == null:
 		defender = CityMilitia.call_up(state, state.city_at(target))
 	state.pending_battle = PendingBattle.create(army, defender, state.next_battle_number)
+	var fighting: Array[int] = [army.id, defender.id]
+	state.pending_battle.attacker_support = RangedStrike.supporters(state, army.owner_id, target, fighting)
+	state.pending_battle.defender_support = RangedStrike.supporters(state, defender.owner_id, target, fighting)
 	state.next_battle_number += 1
 	events.append(BattleStartedEvent.create(army, defender))
 	return events

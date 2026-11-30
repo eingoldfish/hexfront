@@ -175,3 +175,31 @@ func test_every_button_of_the_bar_is_a_big_enough_touch_target() -> void:
 	for node: Node in _hud.find_children("", "Button", true, false):
 		assert_gte((node as Button).custom_minimum_size.y, MIN_TOUCH_HEIGHT, (node as Button).text)
 
+
+
+# --- Ranged strikes (ADR 0028, J) ---
+
+
+func test_the_fire_button_shows_its_state_and_signals() -> void:
+	var army: Army = _state.armies_of(1)[0]
+	_hud.show_army(_state, army, [] as Array[int])
+	_hud.set_strike(false)
+	assert_eq(_hud.strike_text(), "", "hidden for an army without guns")
+	_hud.set_strike(true, false, "Hat geschossen")
+	assert_eq(_hud.strike_text(), "Hat geschossen")
+	assert_false(_hud.is_strike_ready())
+	_hud.set_strike(true, true)
+	assert_eq(_hud.strike_text(), TurnHud.STRIKE_TEXT)
+	assert_true(_hud.is_strike_ready())
+	watch_signals(_hud)
+	_hud.press_strike()
+	assert_signal_emitted(_hud, "strike_pressed")
+	_hud.hide_army()
+	assert_eq(_hud.strike_text(), "", "gone with the army bar")
+
+
+func test_a_notice_shows_and_goes_away() -> void:
+	_hud.show_notice("Beschuss: Der Gegner verliert 3 Figuren.")
+	assert_eq(_hud.notice_text(), "Beschuss: Der Gegner verliert 3 Figuren.")
+	await wait_seconds(TurnHud.NOTICE_SECONDS + 0.6)
+	assert_eq(_hud.notice_text(), "")

@@ -7,7 +7,9 @@ extends Node
 ## Own armies the selected one can join are marked too; tapping one merges the armies
 ## (ADR 0020). With set_subset() only some troops of the army are on the move: the lit tiles
 ## are theirs, and a tap splits them off or lets them change over to another army.
-## Tap a lit tile to move there, a marked army or city to attack it. Tap anything else to deselect. The game only changes through commands submitted to
+## Tap a lit tile to move there, a marked army or city to attack it. After "fire" (aiming,
+## ADR 0028) only the armies the guns can reach are marked; tapping one fires, tapping anything
+## else stops aiming. Tap anything else to deselect. The game only changes through commands submitted to
 ## the session (CLAUDE.md rules 2 and 3); reachability comes from ArmyMovement, the same rules
 ## the move command validates with, so a highlighted tile is always a legal move.
 
@@ -30,6 +32,8 @@ var _marked_tile: Vector2i = Vector2i.ZERO
 ## Debug tool: any army can be selected, also a bot's, and a tap moves it to any free tile
 ## it could stand on.
 var _free_move: bool = false
+## The selected army's guns are about to fire: the next tap picks the target.
+var _aiming: bool = false
 
 
 func setup(session: GameSession, highlight: HexHighlight, visuals: ArmyVisualSet, human_player_id: int) -> void:
@@ -48,6 +52,18 @@ func set_free_move(enabled: bool) -> void:
 
 func selected_army_id() -> int:
 	return _selected_id
+
+
+## Starts or stops picking a target for the selected army's guns. Only starts if they have
+## something to fire at.
+func set_aiming(enabled: bool) -> void:
+	var selected: Army = _session.state.find_army(_selected_id)
+	_aiming = enabled and selected != null and not RangedStrike.targets(_session.state, selected).is_empty()
+	refresh()
+
+
+func is_aiming() -> bool:
+	return _aiming
 
 
 ## Puts only these troops of the selected army on the move; an empty list means all again.
@@ -70,6 +86,13 @@ func on_hex_tapped(hex: Vector2i) -> void:
 		_select(NO_ARMY)
 		return
 	var state: GameState = _session.state
+	if _aiming:
+		_aiming = false
+		var strike: RangedStrikeCommand = RangedStrikeCommand.create(_human_id, _selected_id, hex)
+		if strike.validate(state):
+			_session.submit(strike)
+		refresh()
+		return
 	var tapped: Army = state.army_at(hex)
 	var mover: Army = state.find_army(_selected_id)
 	if mover != null and mover.owner_id == _human_id and hex != mover.hex:
@@ -141,6 +164,12 @@ func refresh() -> void:
 			_highlight.clear()
 		return
 	var colored: Dictionary[Vector2i, Color] = {}
+	if _aiming:
+		for hex: Vector2i in RangedStrike.targets(_session.state, selected):
+			colored[hex] = _visuals.strike_color()
+		colored[selected.hex] = _visuals.selected_color()
+		_highlight.show_hexes(colored)
+		return
 	if not _subset.is_empty() and not ArmySplit.is_selection(selected, _subset):
 		# The army changed under the choice (a battle, a merger): the choice is void.
 		_subset.clear()
@@ -164,6 +193,7 @@ func _select(army_id: int) -> void:
 	var changed: bool = army_id != _selected_id
 	if changed:
 		_subset.clear()
+		_aiming = false
 	_selected_id = army_id
 	refresh()
 	if changed:

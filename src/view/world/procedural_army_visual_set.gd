@@ -14,10 +14,15 @@ extends ArmyVisualSet
 @export var selected_tint: Color = Color(1, 0.85, 0.2, 0.6)
 @export var attack_tint: Color = Color(0.95, 0.2, 0.15, 0.65)
 @export var join_tint: Color = Color(0.2, 0.75, 0.35, 0.65)
+@export var strike_tint: Color = Color(1.0, 0.55, 0.1, 0.65)
+@export var smoke_color: Color = Color(0.75, 0.75, 0.72)
+@export var impact_color: Color = Color(0.35, 0.3, 0.25)
 
 var _army_mesh: Mesh
 var _highlight_mesh: Mesh
 var _ship_mesh: Mesh
+var _fired_mark_mesh: Mesh
+var _impact_mesh: Mesh
 var _materials: Dictionary[int, Material] = {}
 var _highlight_material: StandardMaterial3D
 
@@ -75,6 +80,36 @@ func attack_color() -> Color:
 
 func join_color() -> Color:
 	return join_tint
+
+
+func strike_color() -> Color:
+	return strike_tint
+
+
+func fired_mark_mesh() -> Mesh:
+	if _fired_mark_mesh == null:
+		_fired_mark_mesh = _puff(0.12 * hex_size, smoke_color)
+	return _fired_mark_mesh
+
+
+func impact_mesh() -> Mesh:
+	if _impact_mesh == null:
+		_impact_mesh = _puff(0.1 * hex_size, impact_color)
+	return _impact_mesh
+
+
+## A coarse ball with its own unshaded colour.
+static func _puff(radius: float, color: Color) -> Mesh:
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	mesh.material = material
+	return mesh
 
 
 ## Colours repeat if there are more players than colours, so nobody is ever left without one.

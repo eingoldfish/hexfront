@@ -35,3 +35,15 @@ extends Resource
 
 ## Tint of a tile with an own army the selected troops can join.
 @abstract func join_color() -> Color
+
+
+## Tint of the tiles the selected army's guns can fire at (ADR 0028).
+@abstract func strike_color() -> Color
+
+
+## A small mark over an army whose guns have fired this round, e.g. a puff of smoke.
+@abstract func fired_mark_mesh() -> Mesh
+
+
+## One puff of an impact where a strike lands.
+@abstract func impact_mesh() -> Mesh

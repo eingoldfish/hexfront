@@ -15,6 +15,10 @@ var origin_hex: Vector2i = Vector2i.ZERO
 ## Counts the battles of the match. Its random numbers are derived from it, so a battle
 ## never uses up the match's main random stream.
 var number: int = 0
+## Armies whose guns are in range and may support each side (ADR 0028, G). Worked out when
+## the battle begins; they fire once the battle is fought, if they are used.
+var attacker_support: Array[int] = []
+var defender_support: Array[int] = []
 
 
 static func create(attacker: Army, defender: Army, battle_number: int) -> PendingBattle:
@@ -39,6 +43,8 @@ func to_dict() -> Dictionary:
 		"hex": [hex.x, hex.y],
 		"origin_hex": [origin_hex.x, origin_hex.y],
 		"number": number,
+		"attacker_support": attacker_support.duplicate(),
+		"defender_support": defender_support.duplicate(),
 	}
 
 
@@ -49,7 +55,17 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		and DictCheck.has_int_array(data, "hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS)
 		and DictCheck.has_int_array(data, "origin_hex", 2, -HexMap.MAX_RADIUS, HexMap.MAX_RADIUS)
 		and DictCheck.has_int(data, "number", 1, DictCheck.MAX_SAFE_JSON_INT)
+		and _support_is_valid(data, "attacker_support") and _support_is_valid(data, "defender_support")
 	)
+
+
+## Saves from before ranged strikes (ADR 0028) have no support lists.
+static func _support_is_valid(data: Dictionary, key: String) -> bool:
+	if not data.has(key):
+		return true
+	if not DictCheck.has_type(data, key, TYPE_ARRAY):
+		return false
+	return (data[key] as Array).all(func(v: Variant) -> bool: return DictCheck.is_int_in_range(v, 0, DictCheck.MAX_SAFE_JSON_INT))
 
 
 ## Expects data that passed is_valid_dict().
@@ -62,7 +78,16 @@ static func from_dict(data: Dictionary) -> PendingBattle:
 	var from: Array = data["origin_hex"]
 	battle.origin_hex = Vector2i(int(from[0]), int(from[1]))
 	battle.number = int(data["number"])
+	battle.attacker_support.assign((data.get("attacker_support", []) as Array).map(func(v: Variant) -> int: return int(v)))
+	battle.defender_support.assign((data.get("defender_support", []) as Array).map(func(v: Variant) -> int: return int(v)))
 	return battle
+
+
+## Every army that may support this battle, on either side.
+func supporters() -> Array[int]:
+	var all: Array[int] = attacker_support.duplicate()
+	all.append_array(defender_support)
+	return all
 
 
 ## True if a human owns one of the two armies. Such a battle waits for that player's choice
