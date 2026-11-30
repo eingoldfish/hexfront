@@ -1,7 +1,8 @@
 # ADR 0029 – Reihenfolge und Abnahme von Phase 4, Bot v2 in Phase 4.2
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-30
+- **Entschieden von:** Philipp (2026-11-30)
 
 ## Kontext
 
@@ -137,6 +138,17 @@ Regeln testbar sind:
 
 **Empfehlung: so.** Das ist wenig Arbeit, verändert die Bot-Partien kaum und lässt den Bot v2
 in Phase 4.2 auf fertigen Regeln aufbauen.
+
+## Entscheidung
+
+Philipp hat am 2026-11-30 entschieden. Die Fragen oben zeigen den Vorschlag, es gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A bis E. Bot v2 | Kommt in Phase 4.2. Die Vorschläge oben sind bis dahin ein Ausblick und werden dann entschieden. |
+| F. Reihenfolge | Phase 4.1: Fernwaffen, Moral und Aufstände, Diplomatie. Phase 4.2: Bot v2. Jeder Schritt eine eigene PR, nicht gestapelt. |
+| G. Abnahme | Wie vorgeschlagen, getrennt für 4.1 und 4.2. |
+| H. Übergang in 4.1 | Bots erklären bei Kontakt den Krieg und lehnen Angebote ab; Debug-Schalter „Bots nehmen Angebote an“; Moral und Beschuss beachten sie noch nicht. |
 
 ## Folgen
 

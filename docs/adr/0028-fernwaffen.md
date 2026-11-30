@@ -1,7 +1,8 @@
 # ADR 0028 – Fernwaffen: Beschuss auf der Karte und Feuerunterstützung im Gefecht
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-30
+- **Entschieden von:** Philipp (2026-11-30)
 
 ## Kontext
 
@@ -111,6 +112,24 @@ Unterstützung mit.
 - **Einsatz verbraucht:** Wer diese Runde schon geschossen hat, trägt ein kleines Zeichen.
 
 **Empfehlung: so.**
+
+## Entscheidung
+
+Philipp hat am 2026-11-30 alle Empfehlungen angenommen. Die Fragen oben zeigen den Vorschlag, es
+gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Wer | Option 1: jede Truppe mit dem Merkmal Fernwaffe in ihren Daten, heute die Artillerie. |
+| B. Beschuss auf der Karte | Jede Artillerie-Truppe der Armee schießt einmal, Schaden sofort berechnet. |
+| C. Reichweite | 2 Felder, das Ziel muss sichtbar sein, nur Armeen von Spielern im Krieg. |
+| D. Bewegen und schießen | Option 1: entweder oder. |
+| E. Schaden | Ein Wurf je Geschütz mit seiner Treffsicherheit, gesenkt durch Geländeschutz; 1 Figur je Treffer, gegen Infanterie 2. |
+| F. Antwort | Option 1: kein Gegenfeuer. |
+| G. Unterstützung im Gefecht | Batterien in Reichweite, die noch nicht geschossen haben, unterstützen; das ist ihr Einsatz der Runde. |
+| H. Im gespielten Gefecht | Option 1: Knopf „Beschuss“ je Batterie und ein Zielort. |
+| I. Im berechneten Gefecht | Jede Batterie schießt vor der ersten Runde einmal wie auf der Karte. |
+| J. Bedienung | „Beschießen“ in der Leiste, Ziele in eigener Farbe, Meldung und Einschläge, Zeichen für verbrauchten Einsatz. |
 
 ## Folgen
 

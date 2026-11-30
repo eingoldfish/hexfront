@@ -1,7 +1,8 @@
 # ADR 0026 – Diplomatie: Krieg, Frieden, Bündnis, Durchmarsch und Handel
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-30
+- **Entschieden von:** Philipp (2026-11-30)
 
 ## Kontext
 
@@ -126,6 +127,24 @@ einem Verrat. Wer allein gewinnen will, kann vorher austreten.
   Gebiet, das man nicht betreten darf, ist bei der Zugwahl gesperrt.
 
 **Empfehlung: so.** Kein eigener Bildschirm mit Verhandlungen, nur Angebote und Antworten.
+
+## Entscheidung
+
+Philipp hat am 2026-11-30 alle Empfehlungen angenommen. Die Fragen oben zeigen den Vorschlag, es
+gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Beziehungen | Krieg, Frieden oder Bündnis, dazu Durchmarschrecht als eigene Vereinbarung. |
+| B. Beginn | Option 2: Vor dem ersten Kontakt keine Diplomatie, danach Frieden. Krieg muss man erklären. |
+| C. Frieden | Option 2: keine Angriffe, fremdes Gebiet nur mit Durchmarschrecht. Die Grenzregel ist eine Eigenschaft der Truppenart, damit später schwer entdeckbare Späher sie übertreten können. |
+| D. Krieg und Frieden | Krieg erklären jederzeit und sofort, Frieden als Angebot, 10 Runden Schutzfrist, ein Bündnis vor dem Krieg kündigen. Kein Ansehen-Wert. |
+| E. Bündnis | Option 2 und 3: Verteidigungsbündnis und geteilte Sicht, Durchmarsch eingeschlossen. |
+| F. Mehrere Partner | Ein Bündnis ist eine Gruppe; Aufnahme mit Zustimmung aller, Austritt jederzeit, ein Bündnis je Spieler. |
+| G. Durchmarsch | Option 1: gegenseitig, endet mit Krieg oder Kündigung. |
+| H. Handel | Einmaliger Tausch von Rohstoffen unter Verbündeten, auch als Geschenk. |
+| I. Sieg | Option 1: gemeinsamer Sieg des Bündnisses. |
+| J. Bedienung | Diplomatie-Leiste über das Menü, Angebote und Antworten mit Grund, Angebote der Bots als Dialog zu Beginn des Zugs. |
 
 ## Folgen
 
