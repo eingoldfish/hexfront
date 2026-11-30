@@ -1,7 +1,8 @@
 class_name MapGenerator
 extends RefCounted
-## Builds an earth-like HexMap from a seed (ADR 0005): continents from plates, mountain chains
-## along plate boundaries, lakes, climate zones by latitude, forests and rivers.
+## Builds an earth-like HexMap from a seed (ADR 0005, ADR 0025): land shaped by the map type
+## (continents, all land, or a ring around an inner sea), mountain chains, lakes, climate zones
+## by latitude, forests and rivers.
 ##
 ## Integer arithmetic only. Floating-point noise or sin/sqrt can differ in the last bit between
 ## Android and desktop, and then one seed would give two maps. All randomness comes from the
@@ -13,6 +14,7 @@ const WATER_LEVEL: int = -1
 var _map: HexMap
 var _rng: GameRng
 var _settings: MapGenSettings
+var _type: MapType
 var _catalog: TerrainCatalog
 ## Per tile index: plate id, land flag, relief elevation level (WATER_LEVEL on water),
 ## distance to the nearest water tile (0 on water).
@@ -22,23 +24,34 @@ var _level: PackedInt32Array = []
 var _coast_distance: PackedInt32Array = []
 ## The outermost ring that may hold land; everything beyond is open sea.
 var _last_land_ring: int = 0
+## The hex each plate grew from.
+var _plate_seed: Array[Vector2i] = []
+## Continent of every plate, -1 for ocean floor (map type with continents only).
+var _continent_of_plate: PackedInt32Array = []
+## Radius of the sea in the middle (map type with an inner sea only).
+var _inner_sea_radius: int = 0
 ## Relief ids by elevation level, from the catalog.
 var _relief_by_level: Dictionary[int, StringName] = {}
 
 
+## `map_type` null means the settings' default map type.
 static func generate(
-	rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGenSettings
+	rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGenSettings, map_type: MapType = null
 ) -> HexMap:
 	var generator: MapGenerator = MapGenerator.new()
-	generator._setup(rng.derive("map"), radius, catalog, settings)
+	var shape: MapType = map_type if map_type != null else settings.map_type(&"")
+	generator._setup(rng.derive("map"), radius, catalog, settings, shape)
 	generator._run()
 	return generator._map
 
 
-func _setup(rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGenSettings) -> void:
+func _setup(
+	rng: GameRng, radius: int, catalog: TerrainCatalog, settings: MapGenSettings, map_type: MapType
+) -> void:
 	_rng = rng
 	_catalog = catalog
 	_settings = settings
+	_type = map_type
 	_map = HexMap.create(radius, catalog)
 	var count: int = _map.tile_count()
 	_plate.resize(count)
@@ -85,11 +98,24 @@ static func latitude_percent(hex: Vector2i, radius: int, settings: MapGenSetting
 
 func _run() -> void:
 	var plate_count: int = _grow_plates()
-	_raise_continents(plate_count)
-	_fray_land_edge()
+	match _type.land_shape:
+		MapType.LandShape.CONTINENTS:
+			_raise_continents(plate_count)
+		MapType.LandShape.ALL_LAND:
+			_raise_all_land()
+		MapType.LandShape.RING:
+			_raise_ring()
+	# Roughen first: it would otherwise fill the frayed edge in again.
 	_roughen_coastline()
+	_fray_land_edge()
+	if _type.land_shape == MapType.LandShape.CONTINENTS:
+		_keep_continents_apart()
+	_scatter_islands()
+	if not _type.has_lakes:
+		_fill_enclosed_water()
 	_build_mountains()
-	_place_lakes()
+	if _type.has_lakes:
+		_place_lakes()
 	_compute_coast_distance()
 	_write_relief()
 	_write_climate()
@@ -103,13 +129,15 @@ func _run() -> void:
 func _grow_plates() -> int:
 	var count: int = _map.tile_count()
 	@warning_ignore("integer_division")
-	var plate_count: int = clampi(count / maxi(1, _settings.tiles_per_plate), mini(2, count), count)
+	var plate_count: int = clampi(count / maxi(1, _tiles_per_plate()), mini(2, count), count)
 	var order: Array = range(count)
 	_rng.shuffle(order)
 	var frontier: Array[int] = []
+	_plate_seed.clear()
 	for plate_id: int in plate_count:
 		var seed_index: int = order[plate_id]
 		_plate[seed_index] = plate_id
+		_plate_seed.append(_map.hex_at(seed_index))
 		frontier.append(seed_index)
 	while not frontier.is_empty():
 		var slot: int = _rng.pick_index(frontier.size())
@@ -124,7 +152,10 @@ func _grow_plates() -> int:
 	return plate_count
 
 
-## Turns whole plates into land, in random order, until the land target is reached.
+## Grows a few continents out of whole plates (ADR 0025). Every continent starts on its own
+## plate, the seeds spread far apart, and then they take neighbouring plates one at a time
+## until the land target is reached. A plate that touches two continents stays ocean floor,
+## so continents never grow into each other.
 func _raise_continents(plate_count: int) -> void:
 	var plate_sizes: PackedInt32Array = []
 	plate_sizes.resize(plate_count)
@@ -134,18 +165,279 @@ func _raise_continents(plate_count: int) -> void:
 			plate_sizes[_plate[i]] += 1
 			inner_count += 1
 	@warning_ignore("integer_division")
-	var target: int = inner_count * _settings.land_percent / 100
-	var plate_order: Array = range(plate_count)
-	_rng.shuffle(plate_order)
-	var continental: Dictionary[int, bool] = {}
+	var target: int = inner_count * _type.land_percent / 100
+	var per_continent: int = maxi(_type.land_tiles_per_continent, 1)
+	@warning_ignore("integer_division")
+	var wanted: int = clampi((target + per_continent / 2) / per_continent, _type.continents_min, _type.continents_max)
+	var touching: Array[Dictionary] = _plate_neighbours(plate_count)
+	_continent_of_plate.resize(plate_count)
+	_continent_of_plate.fill(-1)
 	var land_so_far: int = 0
-	for plate_id: int in plate_order:
-		if land_so_far >= target:
+	var seeds: Array[int] = _continent_seeds(plate_sizes, wanted)
+	var continent_sizes: PackedInt32Array = []
+	continent_sizes.resize(seeds.size())
+	for continent: int in seeds.size():
+		_continent_of_plate[seeds[continent]] = continent
+		continent_sizes[continent] = plate_sizes[seeds[continent]]
+		land_so_far += plate_sizes[seeds[continent]]
+	while land_so_far < target:
+		# The free plates each continent may take. The smallest continent that can still grow
+		# takes one of them, so no continent gets boxed in by a neighbour that grew first.
+		var options: Dictionary[int, Array] = {}
+		for plate: int in plate_count:
+			if _continent_of_plate[plate] < 0 and plate_sizes[plate] > 0:
+				var continent: int = _sole_neighbouring_continent(touching[plate])
+				if continent >= 0:
+					if not options.has(continent):
+						options[continent] = []
+					options[continent].append(plate)
+		if options.is_empty():
 			break
-		continental[plate_id] = true
-		land_so_far += plate_sizes[plate_id]
+		var chosen: int = -1
+		for continent: int in options:
+			if chosen < 0 or continent_sizes[continent] < continent_sizes[chosen]:
+				chosen = continent
+		var plates: Array = options[chosen]
+		plates.sort()
+		var taken: int = plates[_rng.pick_index(plates.size())]
+		_continent_of_plate[taken] = chosen
+		continent_sizes[chosen] += plate_sizes[taken]
+		land_so_far += plate_sizes[taken]
 	for i: int in _map.tile_count():
-		_land[i] = 1 if continental.has(_plate[i]) and not _in_ocean_border(i) else 0
+		_land[i] = 1 if _continent_of_plate[_plate[i]] >= 0 and not _in_ocean_border(i) else 0
+
+
+func _tiles_per_plate() -> int:
+	return _type.tiles_per_plate if _type.tiles_per_plate > 0 else _settings.tiles_per_plate
+
+
+## For every plate, the set of plates it touches.
+func _plate_neighbours(plate_count: int) -> Array[Dictionary]:
+	var touching: Array[Dictionary] = []
+	for _plate_id: int in plate_count:
+		touching.append({})
+	for i: int in _map.tile_count():
+		for n: int in _neighbor_indices_where(i, func(n: int) -> bool: return _plate[n] != _plate[i]):
+			touching[_plate[i]][_plate[n]] = true
+	return touching
+
+
+## The plates continents start on: big enough plates inside the land, each as far as possible
+## from the seeds chosen before.
+func _continent_seeds(plate_sizes: PackedInt32Array, wanted: int) -> Array[int]:
+	var candidates: Array = []
+	@warning_ignore("integer_division")
+	var big_enough: int = maxi(_tiles_per_plate() / 2, 1)
+	for plate: int in plate_sizes.size():
+		if plate_sizes[plate] >= big_enough and HexMath.distance(HexMap.ORIGIN, _plate_seed[plate]) <= _last_land_ring:
+			candidates.append(plate)
+	_rng.shuffle(candidates)
+	var seeds: Array[int] = []
+	while seeds.size() < mini(wanted, candidates.size()):
+		var best: int = -1
+		var best_distance: int = -1
+		for plate: int in candidates:
+			if seeds.has(plate):
+				continue
+			var nearest: int = 2147483647
+			for other: int in seeds:
+				nearest = mini(nearest, HexMath.distance(_plate_seed[plate], _plate_seed[other]))
+			if nearest > best_distance:
+				best_distance = nearest
+				best = plate
+		seeds.append(best)
+	return seeds
+
+
+## The continent all continental neighbours of a plate belong to, or -1 if it has none or
+## touches two continents.
+func _sole_neighbouring_continent(neighbours: Dictionary) -> int:
+	var found: int = -1
+	for other: int in neighbours:
+		var continent: int = _continent_of_plate[other]
+		if continent < 0:
+			continue
+		if found >= 0 and found != continent:
+			return -1
+		found = continent
+	return found
+
+
+## Rough coasts can bring two continents close again. Land of two continents closer than the
+## strait width becomes water on both sides, so a narrow strait always stays.
+func _keep_continents_apart() -> void:
+	var label: PackedInt32Array = _nearest_continent()
+	var reach: Array[Vector2i] = HexMath.within(Vector2i.ZERO, maxi(_type.strait_min_width, 1))
+	var drowned: Array[int] = []
+	for i: int in _map.tile_count():
+		if _land[i] == 0:
+			continue
+		var hex: Vector2i = _map.hex_at(i)
+		for offset: Vector2i in reach:
+			var n: int = _map.index_of(hex + offset)
+			if n >= 0 and _land[n] == 1 and label[n] != label[i]:
+				drowned.append(i)
+				break
+	for i: int in drowned:
+		_land[i] = 0
+
+
+## For every tile the continent whose plates lie nearest; coast tiles that the roughening
+## turned into land belong to the continent next to them.
+func _nearest_continent() -> PackedInt32Array:
+	var label: PackedInt32Array = []
+	label.resize(_map.tile_count())
+	label.fill(-1)
+	var queue: Array[int] = []
+	for i: int in _map.tile_count():
+		var continent: int = _continent_of_plate[_plate[i]]
+		if continent >= 0:
+			label[i] = continent
+			queue.append(i)
+	var head: int = 0
+	while head < queue.size():
+		var current: int = queue[head]
+		head += 1
+		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return label[n] < 0):
+			label[n] = label[current]
+			queue.append(n)
+	return label
+
+
+## Land on every tile inside the open sea around the map.
+func _raise_all_land() -> void:
+	for i: int in _map.tile_count():
+		_land[i] = 0 if _in_ocean_border(i) else 1
+
+
+## How many points around the inner sea set the swing of its shore.
+const SHORE_SAMPLES: int = 24
+
+## A sea in the middle and a ring of land around it. The shore swings in and out by a smooth
+## random amount around the circle, so the sea is no regular hexagon.
+func _raise_ring() -> void:
+	@warning_ignore("integer_division")
+	_inner_sea_radius = _last_land_ring * _type.inner_sea_percent_of_radius / 100
+	@warning_ignore("integer_division")
+	var swing: Array[int] = _smooth_loop(SHORE_SAMPLES, _inner_sea_radius * _type.inner_sea_wobble_percent / 100)
+	for i: int in _map.tile_count():
+		_land[i] = 0
+	for k: int in range(1, _last_land_ring + 1):
+		var ring: Array[Vector2i] = HexMath.ring(HexMap.ORIGIN, k)
+		var length: int = ring.size()
+		for p: int in length:
+			# Where along the circle this tile lies, between two samples of the shore.
+			var sample: int = p * SHORE_SAMPLES / length
+			var between: int = p * SHORE_SAMPLES % length
+			@warning_ignore("integer_division")
+			var shore: int = _inner_sea_radius + (
+				swing[sample] * (length - between) + swing[(sample + 1) % SHORE_SAMPLES] * between
+			) / length
+			_land[_map.index_of(ring[p])] = 1 if k > shore else 0
+
+
+## `count` random values between -amplitude and amplitude around a closed loop, smoothed so
+## neighbouring values differ little.
+func _smooth_loop(count: int, amplitude: int) -> Array[int]:
+	var values: Array[int] = []
+	for _k: int in count:
+		values.append(_rng.range_int(-amplitude, amplitude))
+	for _pass: int in 2:
+		var smoothed: Array[int] = []
+		for k: int in count:
+			@warning_ignore("integer_division")
+			smoothed.append((values[(k + count - 1) % count] + 2 * values[k] + values[(k + 1) % count]) / 4)
+		values = smoothed
+	return values
+
+
+## A few small islands in open water, away from all other land. On a map with an inner sea
+## they lie in that sea.
+func _scatter_islands() -> void:
+	@warning_ignore("integer_division")
+	var wanted: int = _land_count() * _type.islands_per_1000_land_tiles / 1000
+	if wanted <= 0:
+		return
+	var away: int = _type.island_min_water_distance
+	var water_distance: PackedInt32Array = _distance_to_land()
+	var spots: Array[int] = []
+	for i: int in _map.tile_count():
+		if _land[i] == 1 or _in_ocean_border(i) or water_distance[i] <= away:
+			continue
+		if _type.land_shape == MapType.LandShape.RING and HexMath.distance(HexMap.ORIGIN, _map.hex_at(i)) >= _inner_sea_radius:
+			continue
+		spots.append(i)
+	_rng.shuffle(spots)
+	var islands: Array[Vector2i] = []
+	for spot: int in spots:
+		if wanted <= 0:
+			break
+		if _is_near_any(_map.hex_at(spot), islands, away):
+			continue
+		var tiles: Array[int] = [spot]
+		var size: int = _rng.range_int(1, maxi(_type.island_max_tiles, 1))
+		while tiles.size() < size:
+			var grow: Array[int] = _neighbor_indices_where(tiles[_rng.pick_index(tiles.size())], func(n: int) -> bool:
+				return not tiles.has(n) and water_distance[n] > away and not _in_ocean_border(n) and not _is_near_any(_map.hex_at(n), islands, away))
+			if grow.is_empty():
+				break
+			tiles.append(grow[_rng.pick_index(grow.size())])
+		for tile: int in tiles:
+			_land[tile] = 1
+			islands.append(_map.hex_at(tile))
+		wanted -= 1
+
+
+func _is_near_any(hex: Vector2i, others: Array[Vector2i], away: int) -> bool:
+	for other: Vector2i in others:
+		if HexMath.distance(hex, other) <= away:
+			return true
+	return false
+
+
+## Breadth-first distance from every tile to the nearest land tile (0 on land).
+func _distance_to_land() -> PackedInt32Array:
+	var distance: PackedInt32Array = []
+	distance.resize(_map.tile_count())
+	distance.fill(-1)
+	var queue: Array[int] = []
+	for i: int in _map.tile_count():
+		if _land[i] == 1:
+			distance[i] = 0
+			queue.append(i)
+	if queue.is_empty():
+		distance.fill(2147483647)
+		return distance
+	var head: int = 0
+	while head < queue.size():
+		var current: int = queue[head]
+		head += 1
+		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return distance[n] < 0):
+			distance[n] = distance[current] + 1
+			queue.append(n)
+	return distance
+
+
+## Water that is not connected to the open sea around the map becomes land: a map without
+## lakes has no water inland.
+func _fill_enclosed_water() -> void:
+	var reached: PackedByteArray = []
+	reached.resize(_map.tile_count())
+	var queue: Array[int] = []
+	for i: int in _map.tile_count():
+		if _land[i] == 0 and _in_ocean_border(i):
+			reached[i] = 1
+			queue.append(i)
+	var head: int = 0
+	while head < queue.size():
+		var current: int = queue[head]
+		head += 1
+		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return _land[n] == 0 and reached[n] == 0):
+			reached[n] = 1
+			queue.append(n)
+	for i: int in _map.tile_count():
+		if _land[i] == 0 and reached[i] == 0:
+			_land[i] = 1
 
 
 ## Flips some tiles on the land/water border so coasts get bays and peninsulas.

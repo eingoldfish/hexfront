@@ -1,6 +1,10 @@
 [gd_resource type="Resource" script_class="MapGenSettings" format=3]
 
 [ext_resource type="Script" path="res://src/sim/map/map_gen_settings.gd" id="1_fehvn"]
+[ext_resource type="Script" path="res://src/sim/map/map_type.gd" id="2_maptype"]
+[ext_resource type="Resource" path="res://data/map_types/continents.tres" id="3_continents"]
+[ext_resource type="Resource" path="res://data/map_types/dry_land.tres" id="4_dry_land"]
+[ext_resource type="Resource" path="res://data/map_types/inland_sea.tres" id="5_inland_sea"]
 
 [resource]
 script = ExtResource("1_fehvn")
@@ -14,8 +18,9 @@ players_land_radius_offset = 5
 players_land_radius_per_player = 3
 ocean_border_land_radius_divisor = 7
 ocean_border_max_rings = 6
+map_types = Array[ExtResource("2_maptype")]([ExtResource("3_continents"), ExtResource("4_dry_land"), ExtResource("5_inland_sea")])
+default_map_type_id = &"continents"
 tiles_per_plate = 70
-land_percent = 68
 ocean_border_rings = 2
 coast_fade_percents = Array[int]([40, 70])
 coast_fade_min_inner_radius = 8
@@ -56,6 +61,7 @@ climate_noise_percent = 15
 polar_min_land_radius = 21
 start_min_landmass_tiles = 25
 start_min_land_neighbors = 4
+start_max_latitude_percent = 68
 deep_water_id = &"deep_ocean"
 shallow_water_id = &"shallow_water"
 grassland_id = &"grassland"

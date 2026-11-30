@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MapType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/map_type.gd" id="1_maptype"]
+
+[resource]
+script = ExtResource("1_maptype")
+id = &"inland_sea"
+display_name = "Binnenmeer"
+land_shape = 2
+inner_sea_percent_of_radius = 50
+inner_sea_wobble_percent = 20
+islands_per_1000_land_tiles = 5
+island_max_tiles = 5
+island_min_water_distance = 2
+has_lakes = true

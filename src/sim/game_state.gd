@@ -14,6 +14,9 @@ var current_player_index: int = 0
 var game_mode: StringName = GameMode.CLASSIC
 ## How strong the bots play: one of the Difficulty ids.
 var difficulty: StringName = Difficulty.NORMAL
+## What kind of map the match was generated with: a MapType id (ADR 0025), empty for maps
+## from before the map types. The map itself is in `map`; this only names it.
+var map_type_id: StringName = &""
 ## The match is decided or the last human is out. Nothing can be ordered any more.
 var is_over: bool = false
 ## Who won, or Victory.NO_WINNER.
@@ -57,7 +60,8 @@ func _init(match_rules: GameRules = null) -> void:
 ## gives the same world. Every player starts with a capital and one army standing in it.
 static func new_game(
 	seed_value: int, match_players: Array[PlayerState], map_radius: int, match_rules: GameRules = null,
-	mode: StringName = GameMode.CLASSIC, bot_difficulty: StringName = Difficulty.NORMAL
+	mode: StringName = GameMode.CLASSIC, bot_difficulty: StringName = Difficulty.NORMAL,
+	map_type: StringName = &""
 ) -> GameState:
 	var state: GameState = GameState.new(match_rules)
 	state.game_mode = mode
@@ -65,7 +69,9 @@ static func new_game(
 	state.players = match_players.duplicate()
 	state.rng = GameRng.new(seed_value)
 	var settings: MapGenSettings = state.rules.map_gen
-	state.map = MapGenerator.generate(state.rng, map_radius, state.rules.terrain, settings)
+	var shape: MapType = settings.map_type(map_type)
+	state.map_type_id = shape.id
+	state.map = MapGenerator.generate(state.rng, map_radius, state.rules.terrain, settings, shape)
 	var starts: Array[Vector2i] = StartPositions.pick(
 		state.map, state.players.size(), state.rng.derive("start"), settings
 	)
@@ -194,6 +200,7 @@ func to_dict() -> Dictionary:
 		"current_player_index": current_player_index,
 		"game_mode": String(game_mode),
 		"difficulty": String(difficulty),
+		"map_type": String(map_type_id),
 		"is_over": is_over,
 		"winner_id": winner_id,
 		"players": player_dicts,
@@ -268,6 +275,9 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 		return false
 	if not _match_is_valid(data):
 		return false
+	# Saves from before the map types (ADR 0025) have none or an empty one.
+	if data.has("map_type") and not _map_type_is_valid(data["map_type"], checked):
+		return false
 	if not DictCheck.has_type(data, "rng", TYPE_DICTIONARY) or not GameRng.is_valid_dict(data["rng"]):
 		return false
 	if not DictCheck.has_type(data, "map", TYPE_DICTIONARY) or not HexMap.is_valid_dict(data["map"], checked.terrain):
@@ -278,6 +288,10 @@ static func is_valid_dict(data: Dictionary, match_rules: GameRules = null) -> bo
 		and _research_is_valid(data, checked)
 		and _explored_is_valid(data) and _battle_is_valid(data)
 	)
+
+
+static func _map_type_is_valid(value: Variant, checked: GameRules) -> bool:
+	return value is String and (String(value).is_empty() or checked.map_gen.has_map_type(StringName(String(value))))
 
 
 ## Every building is a known kind (not an action) on its own tile of the map.
@@ -553,6 +567,7 @@ static func from_dict(data: Dictionary, match_rules: GameRules = null) -> GameSt
 	state.current_player_index = int(data["current_player_index"])
 	state.game_mode = StringName(String(data["game_mode"]))
 	state.difficulty = StringName(String(data["difficulty"]))
+	state.map_type_id = StringName(String(data.get("map_type", "")))
 	state.is_over = bool(data["is_over"])
 	state.winner_id = int(data["winner_id"])
 	var player_dicts: Array = data["players"]

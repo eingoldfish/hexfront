@@ -49,7 +49,7 @@ func start_new_match(settings: NewGameSettings) -> void:
 	var seed_value: int = settings.seed_or(_random_seed())
 	var map_radius: int = MapGenSettings.load_default().map_radius(settings.land_radius)
 	var session: GameSession = GameSession.start(
-		seed_value, settings.players(), map_radius, null, settings.game_mode, settings.difficulty
+		seed_value, settings.players(), map_radius, null, settings.game_mode, settings.difficulty, settings.map_type
 	)
 	_save_name = _new_save_name()
 	_open(session)
