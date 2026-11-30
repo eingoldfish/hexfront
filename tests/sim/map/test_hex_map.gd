@@ -179,6 +179,19 @@ func test_json_roundtrip() -> void:
 	assert_true(restored.has_river(Vector2i(1, -1), Vector2i(2, -2)))
 
 
+## ADR 0025: land radius up to 200. Such a map must still pass the save check, or the
+## match could be played but never loaded again.
+func test_the_biggest_choosable_map_can_be_saved() -> void:
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	var biggest: int = settings.map_radius(settings.land_radius_max)
+	assert_lte(biggest, HexMap.MAX_RADIUS)
+	var data: Dictionary = HexMap.create(biggest, _catalog).to_dict()
+	assert_true(HexMap.is_valid_dict(data, _catalog))
+	var units: UnitCatalog = GameRules.load_default().units
+	var army: Army = Army.create(1, 1, Vector2i(-biggest, biggest), [&"infantry"] as Array[StringName], units)
+	assert_true(Army.is_valid_dict(army.to_dict(), units, 1), "a hex on the edge of that map")
+
+
 func test_reordered_catalog_still_loads_old_data() -> void:
 	var data: Dictionary = _sample_map().to_dict()
 	var reordered: TerrainCatalog = _catalog.duplicate()
