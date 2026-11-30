@@ -24,6 +24,11 @@ var _level: PackedInt32Array = []
 var _coast_distance: PackedInt32Array = []
 ## The outermost ring that may hold land; everything beyond is open sea.
 var _last_land_ring: int = 0
+## The six neighbours of every tile in direction order, -1 off the map (tile i at 6 i .. 6 i + 5),
+## and how far every tile lies from the centre. Worked out once: maps reach 128,000 tiles
+## (ADR 0025), and looking neighbours up through hexes took most of the generation time.
+var _nb: PackedInt32Array = []
+var _ring: PackedInt32Array = []
 ## The hex each plate grew from.
 var _plate_seed: Array[Vector2i] = []
 ## Continent of every plate, -1 for ocean floor (map type with continents only).
@@ -61,6 +66,13 @@ func _setup(
 	_level.fill(WATER_LEVEL)
 	_coast_distance.resize(count)
 	_last_land_ring = radius - ocean_border_rings(radius, settings)
+	_nb.resize(count * HexMath.DIRECTION_COUNT)
+	_ring.resize(count)
+	for i: int in count:
+		var hex: Vector2i = _map.hex_at(i)
+		_ring[i] = HexMath.distance(HexMap.ORIGIN, hex)
+		for k: int in HexMath.DIRECTION_COUNT:
+			_nb[i * HexMath.DIRECTION_COUNT + k] = _map.index_of(HexMath.neighbor(hex, k))
 	for relief: TerrainRelief in catalog.reliefs:
 		_relief_by_level[relief.elevation_level] = relief.id
 
@@ -141,7 +153,11 @@ func _grow_plates() -> int:
 		frontier.append(seed_index)
 	while not frontier.is_empty():
 		var slot: int = _rng.pick_index(frontier.size())
-		var free: Array[int] = _neighbor_indices_where(frontier[slot], func(i: int) -> bool: return _plate[i] == NO_PLATE)
+		var free: Array[int] = []
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[frontier[slot] * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and _plate[n] == NO_PLATE:
+				free.append(n)
 		if free.is_empty():
 			frontier[slot] = frontier.back()
 			frontier.pop_back()
@@ -176,16 +192,21 @@ func _raise_continents(plate_count: int) -> void:
 	var seeds: Array[int] = _continent_seeds(plate_sizes, wanted)
 	var continent_sizes: PackedInt32Array = []
 	continent_sizes.resize(seeds.size())
+	# Free plates next to a continent: only they can be taken, so only they are looked at.
+	var frontier: Dictionary[int, bool] = {}
 	for continent: int in seeds.size():
 		_continent_of_plate[seeds[continent]] = continent
 		continent_sizes[continent] = plate_sizes[seeds[continent]]
 		land_so_far += plate_sizes[seeds[continent]]
+		_add_free_neighbours(seeds[continent], touching, plate_sizes, frontier)
 	while land_so_far < target:
 		# The free plates each continent may take. The smallest continent that can still grow
 		# takes one of them, so no continent gets boxed in by a neighbour that grew first.
 		var options: Dictionary[int, Array] = {}
-		for plate: int in plate_count:
-			if _continent_of_plate[plate] < 0 and plate_sizes[plate] > 0:
+		var candidates: Array = frontier.keys()
+		candidates.sort()
+		for plate: int in candidates:
+			if _continent_of_plate[plate] < 0:
 				var continent: int = _sole_neighbouring_continent(touching[plate])
 				if continent >= 0:
 					if not options.has(continent):
@@ -203,6 +224,8 @@ func _raise_continents(plate_count: int) -> void:
 		_continent_of_plate[taken] = chosen
 		continent_sizes[chosen] += plate_sizes[taken]
 		land_so_far += plate_sizes[taken]
+		frontier.erase(taken)
+		_add_free_neighbours(taken, touching, plate_sizes, frontier)
 	for i: int in _map.tile_count():
 		_land[i] = 1 if _continent_of_plate[_plate[i]] >= 0 and not _in_ocean_border(i) else 0
 
@@ -211,14 +234,24 @@ func _tiles_per_plate() -> int:
 	return _type.tiles_per_plate if _type.tiles_per_plate > 0 else _settings.tiles_per_plate
 
 
+func _add_free_neighbours(
+	plate: int, touching: Array[Dictionary], plate_sizes: PackedInt32Array, frontier: Dictionary[int, bool]
+) -> void:
+	for other: int in touching[plate]:
+		if _continent_of_plate[other] < 0 and plate_sizes[other] > 0:
+			frontier[other] = true
+
+
 ## For every plate, the set of plates it touches.
 func _plate_neighbours(plate_count: int) -> Array[Dictionary]:
 	var touching: Array[Dictionary] = []
 	for _plate_id: int in plate_count:
 		touching.append({})
 	for i: int in _map.tile_count():
-		for n: int in _neighbor_indices_where(i, func(n: int) -> bool: return _plate[n] != _plate[i]):
-			touching[_plate[i]][_plate[n]] = true
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[i * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and _plate[n] != _plate[i]:
+				touching[_plate[i]][_plate[n]] = true
 	return touching
 
 
@@ -298,9 +331,11 @@ func _nearest_continent() -> PackedInt32Array:
 	while head < queue.size():
 		var current: int = queue[head]
 		head += 1
-		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return label[n] < 0):
-			label[n] = label[current]
-			queue.append(n)
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and label[n] < 0:
+				label[n] = label[current]
+				queue.append(n)
 	return label
 
 
@@ -412,9 +447,11 @@ func _distance_to_land() -> PackedInt32Array:
 	while head < queue.size():
 		var current: int = queue[head]
 		head += 1
-		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return distance[n] < 0):
-			distance[n] = distance[current] + 1
-			queue.append(n)
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and distance[n] < 0:
+				distance[n] = distance[current] + 1
+				queue.append(n)
 	return distance
 
 
@@ -432,9 +469,11 @@ func _fill_enclosed_water() -> void:
 	while head < queue.size():
 		var current: int = queue[head]
 		head += 1
-		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return _land[n] == 0 and reached[n] == 0):
-			reached[n] = 1
-			queue.append(n)
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and _land[n] == 0 and reached[n] == 0:
+				reached[n] = 1
+				queue.append(n)
 	for i: int in _map.tile_count():
 		if _land[i] == 0 and reached[i] == 0:
 			_land[i] = 1
@@ -447,8 +486,7 @@ func _roughen_coastline() -> void:
 		for i: int in _map.tile_count():
 			if _in_ocean_border(i):
 				continue
-			var opposite: Array[int] = _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] != _land[i])
-			if not opposite.is_empty() and _rng.chance(_settings.coastline_flip_percent, 100):
+			if _has_neighbor_with_land(i, 1 - _land[i]) and _rng.chance(_settings.coastline_flip_percent, 100):
 				next[i] = 1 - _land[i]
 		_land = next
 
@@ -459,7 +497,7 @@ func _roughen_coastline() -> void:
 func _fray_land_edge() -> void:
 	var rings: int = coast_fade_rings(_map.radius, _settings)
 	for i: int in _map.tile_count():
-		var depth: int = _last_land_ring - HexMath.distance(HexMap.ORIGIN, _map.hex_at(i))
+		var depth: int = _last_land_ring - _ring[i]
 		if depth < 0 or depth >= rings or _land[i] == 0:
 			continue
 		if not _rng.chance(_settings.coast_fade_percents[depth], 100):
@@ -467,7 +505,7 @@ func _fray_land_edge() -> void:
 
 
 func _in_ocean_border(index: int) -> bool:
-	return HexMath.distance(HexMap.ORIGIN, _map.hex_at(index)) > _last_land_ring
+	return _ring[index] > _last_land_ring
 
 
 # --- Mountains ---------------------------------------------------------------------------
@@ -497,8 +535,9 @@ func _raise_hill_country() -> void:
 	for i: int in _map.tile_count():
 		if _land[i] == 0:
 			continue
-		for n: int in _neighbor_indices_where(i, func(_n: int) -> bool: return true):
-			if _plate[n] == _plate[i] or not (_plate[i] < _plate[n] or _land[n] == 0):
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[i * HexMath.DIRECTION_COUNT + k]
+			if n < 0 or _plate[n] == _plate[i] or not (_plate[i] < _plate[n] or _land[n] == 0):
 				continue
 			var key: Vector2i = Vector2i(mini(_plate[i], _plate[n]), maxi(_plate[i], _plate[n]))
 			if not is_hilly.has(key):
@@ -519,7 +558,10 @@ func _draw_mountain_chains() -> void:
 			starts.append(i)
 	_rng.shuffle(starts)
 	var wanted: int = _mountain_chain_count()
-	var taken: Array[Vector2i] = []
+	# Tiles closer to a drawn chain than the separation; a new chain keeps off them.
+	var taken: PackedByteArray = []
+	taken.resize(_map.tile_count())
+	var near: Array[Vector2i] = HexMath.within(Vector2i.ZERO, _settings.mountain_chain_separation - 1)
 	var drawn: int = 0
 	for attempt: int in mini(starts.size(), wanted * CHAIN_ATTEMPTS):
 		if drawn >= wanted:
@@ -530,7 +572,11 @@ func _draw_mountain_chains() -> void:
 			continue
 		# The first chain is always high, so every map has high mountains.
 		var is_high: bool = drawn == 0 or _rng.chance(_settings.chain_high_percent, 100)
-		taken.append_array(_raise_chain(path, heading, is_high))
+		for tile: Vector2i in _raise_chain(path, heading, is_high):
+			for offset: Vector2i in near:
+				var index: int = _map.index_of(tile + offset)
+				if index >= 0:
+					taken[index] = 1
 		drawn += 1
 
 
@@ -546,9 +592,9 @@ func _mountain_chain_count() -> int:
 ## now and then (never further than the allowed bend, so it cannot curl back) and wiggles
 ## by single sidesteps. It ends at water, at the ocean border, near another chain, where it
 ## would touch itself, or at its length. Empty if `start` is too close to another chain.
-func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Array[Vector2i]:
+func _trace_chain(start: Vector2i, heading: int, taken: PackedByteArray) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
-	if _is_near_chain(start, taken):
+	if taken[_map.index_of(start)] == 1:
 		return path
 	@warning_ignore("integer_division")
 	var longest: int = maxi(_map.radius * _settings.mountain_chain_max_percent_of_radius / 100, _settings.mountain_chain_min_tiles)
@@ -564,7 +610,7 @@ func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Arra
 			turn = 1 if _rng.chance(1, 2) else -1
 		var next: Vector2i = HexMath.neighbor(current, posmod(heading + bend + turn, HexMath.DIRECTION_COUNT))
 		var index: int = _map.index_of(next)
-		if index < 0 or _land[index] == 0 or _in_ocean_border(index) or _is_near_chain(next, taken):
+		if index < 0 or _land[index] == 0 or _in_ocean_border(index) or taken[index] == 1:
 			break
 		if _touches_own_line(next, path):
 			break
@@ -578,13 +624,6 @@ func _trace_chain(start: Vector2i, heading: int, taken: Array[Vector2i]) -> Arra
 func _touches_own_line(hex: Vector2i, path: Array[Vector2i]) -> bool:
 	for k: int in path.size() - 2:
 		if HexMath.distance(hex, path[k]) <= 1:
-			return true
-	return false
-
-
-func _is_near_chain(hex: Vector2i, taken: Array[Vector2i]) -> bool:
-	for other: Vector2i in taken:
-		if HexMath.distance(hex, other) < _settings.mountain_chain_separation:
 			return true
 	return false
 
@@ -653,8 +692,9 @@ func _spread_slopes() -> void:
 		for i: int in _map.tile_count():
 			if _land[i] == 0:
 				continue
-			for n: int in _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] == 1):
-				if _level[n] - 1 > _level[i]:
+			for k: int in HexMath.DIRECTION_COUNT:
+				var n: int = _nb[i * HexMath.DIRECTION_COUNT + k]
+				if n >= 0 and _land[n] == 1 and _level[n] - 1 > _level[i]:
 					_level[i] = _level[n] - 1
 					changed = true
 
@@ -687,9 +727,11 @@ func _compute_coast_distance() -> void:
 	while head < queue.size():
 		var current: int = queue[head]
 		head += 1
-		for n: int in _neighbor_indices_where(current, func(n: int) -> bool: return _coast_distance[n] == -1):
-			_coast_distance[n] = _coast_distance[current] + 1
-			queue.append(n)
+		for k: int in HexMath.DIRECTION_COUNT:
+			var n: int = _nb[current * HexMath.DIRECTION_COUNT + k]
+			if n >= 0 and _coast_distance[n] == -1:
+				_coast_distance[n] = _coast_distance[current] + 1
+				queue.append(n)
 
 
 func _write_relief() -> void:
@@ -703,7 +745,7 @@ func _write_climate() -> void:
 		var hex: Vector2i = _map.hex_at(i)
 		if _land[i] == 0:
 			# Coastal water and lakes (always surrounded by land) are shallow, open sea is deep.
-			var near_land: bool = not _neighbor_indices_where(i, func(n: int) -> bool: return _land[n] == 1).is_empty()
+			var near_land: bool = _has_neighbor_with_land(i, 1)
 			_map.set_climate(hex, _settings.shallow_water_id if near_land else _settings.deep_water_id)
 		else:
 			var swing: int = wobble[0 if hex.y < 0 else 1][hex.x + _map.radius]
@@ -771,8 +813,17 @@ func _land_count() -> int:
 ## in direction order.
 func _neighbor_indices_where(index: int, accept: Callable) -> Array[int]:
 	var result: Array[int] = []
-	for hex: Vector2i in HexMath.neighbors(_map.hex_at(index)):
-		var n: int = _map.index_of(hex)
+	for k: int in HexMath.DIRECTION_COUNT:
+		var n: int = _nb[index * HexMath.DIRECTION_COUNT + k]
 		if n >= 0 and accept.call(n):
 			result.append(n)
 	return result
+
+
+## True if a neighbour of tile `index` has this land flag (1 land, 0 water).
+func _has_neighbor_with_land(index: int, land: int) -> bool:
+	for k: int in HexMath.DIRECTION_COUNT:
+		var n: int = _nb[index * HexMath.DIRECTION_COUNT + k]
+		if n >= 0 and _land[n] == land:
+			return true
+	return false

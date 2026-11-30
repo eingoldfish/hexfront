@@ -7,11 +7,14 @@ extends RefCounted
 ## `capitals` are the start tiles of the players; they count towards the number of cities.
 ## Cities stand within `settled_radius` of the map's centre (MapGenerator.settled_radius),
 ## not on the frayed land edge; a negative radius means anywhere.
+## `landmass_size` is StartPositions.landmass_sizes(map) when the caller has it already.
 static func pick_neutral(
-	map: HexMap, capitals: Array[Vector2i], rng: GameRng, rules: CityRules, settled_radius: int = -1
+	map: HexMap, capitals: Array[Vector2i], rng: GameRng, rules: CityRules, settled_radius: int = -1,
+	landmass_size: Dictionary[Vector2i, int] = {}
 ) -> Array[Vector2i]:
 	# Only passable land tiles have an entry, with the size of their landmass.
-	var landmass_size: Dictionary[Vector2i, int] = StartPositions.landmass_sizes(map)
+	if landmass_size.is_empty():
+		landmass_size = StartPositions.landmass_sizes(map)
 	var candidates: Array[Vector2i] = []
 	for hex: Vector2i in map.all_hexes():
 		if settled_radius >= 0 and HexMath.distance(HexMap.ORIGIN, hex) > settled_radius:
