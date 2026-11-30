@@ -37,7 +37,8 @@ func test_tile_colours_and_positions_follow_the_map() -> void:
 	for i: int in _map.tile_count():
 		var hex: Vector2i = _map.hex_at(i)
 		var climate: TerrainClimate = _map.get_climate(hex)
-		assert_eq(data.colors[i], _visuals.tile_color(climate.id))
+		var zone: TerrainZone = _map.get_zone(hex)
+		assert_eq(data.colors[i], _visuals.tile_color(climate.id, zone.id if zone != null else &""))
 		assert_eq(data.transforms[i].origin, _view.layout.to_world(hex) + Vector3(0, _visuals.tile_offset(climate), 0))
 
 

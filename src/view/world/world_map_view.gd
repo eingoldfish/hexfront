@@ -129,7 +129,7 @@ func _add_tiles(map: HexMap, visuals: TerrainVisualSet) -> void:
 	for hex: Vector2i in map.all_hexes():
 		var climate: TerrainClimate = map.get_climate(hex)
 		transforms.append(Transform3D(Basis.IDENTITY, _ground(hex) + Vector3(0, visuals.tile_offset(climate), 0)))
-		colors.append(visuals.tile_color(climate.id))
+		colors.append(visuals.tile_color(climate.id, _zone_id(map, hex)))
 		hexes.append(hex)
 	_add_layer(LAYER_TILES, visuals.tile_mesh(), transforms, colors, hexes)
 
@@ -144,10 +144,15 @@ func _add_relief(map: HexMap, visuals: TerrainVisualSet, relief_id: StringName) 
 	for hex: Vector2i in map.all_hexes():
 		if map.get_relief(hex).id == relief_id and not map.get_climate(hex).is_water:
 			transforms.append(Transform3D(_turned(hex), _ground(hex)))
-			colors.append(visuals.relief_color(relief_id, map.get_climate(hex).id))
+			colors.append(visuals.relief_color(relief_id, map.get_climate(hex).id, _zone_id(map, hex)))
 			hexes.append(hex)
 	_add_layer(relief_id, mesh, transforms, colors, hexes)
 	_mark_tall(relief_id)
+
+
+static func _zone_id(map: HexMap, hex: Vector2i) -> StringName:
+	var zone: TerrainZone = map.get_zone(hex)
+	return zone.id if zone != null else &""
 
 
 func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
@@ -157,7 +162,7 @@ func _add_forest(map: HexMap, visuals: TerrainVisualSet) -> void:
 	for hex: Vector2i in map.all_hexes():
 		if map.has_forest(hex):
 			transforms.append(Transform3D(_turned(hex), _ground(hex)))
-			colors.append(Color.WHITE)
+			colors.append(visuals.forest_tint(_zone_id(map, hex)))
 			hexes.append(hex)
 	_add_layer(LAYER_FOREST, visuals.forest_mesh(), transforms, colors, hexes)
 	_mark_tall(LAYER_FOREST)

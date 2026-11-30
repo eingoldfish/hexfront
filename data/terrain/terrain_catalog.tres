@@ -14,11 +14,29 @@
 [ext_resource type="Resource" path="res://data/terrain/reliefs/mountains.tres" id="12_uimj4"]
 [ext_resource type="Resource" path="res://data/terrain/reliefs/high_mountains.tres" id="13_0keb8"]
 [ext_resource type="Script" path="res://src/sim/map/terrain_catalog.gd" id="14_33l7h"]
+[ext_resource type="Script" path="res://src/sim/map/terrain_zone.gd" id="15_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/rainforest.tres" id="20_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/savanna.tres" id="21_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/tropical_desert.tres" id="22_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/steppe.tres" id="23_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/temperate_grassland.tres" id="24_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/temperate_plains.tres" id="25_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/taiga.tres" id="26_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/tundra.tres" id="27_zone"]
+[ext_resource type="Resource" path="res://data/terrain/zones/ice.tres" id="28_zone"]
 
 [resource]
 script = ExtResource("14_33l7h")
 climates = Array[ExtResource("1_x2c7y")]([ExtResource("2_nafi5"), ExtResource("3_iwips"), ExtResource("4_lgehx"), ExtResource("5_4nm67"), ExtResource("6_i58qu"), ExtResource("7_4rgjf"), ExtResource("8_lbhmh")])
 reliefs = Array[ExtResource("9_h1oi0")]([ExtResource("10_aejv2"), ExtResource("11_fu1pe"), ExtResource("12_uimj4"), ExtResource("13_0keb8")])
+zones = Array[ExtResource("15_zone")]([ExtResource("20_zone"), ExtResource("21_zone"), ExtResource("22_zone"), ExtResource("23_zone"), ExtResource("24_zone"), ExtResource("25_zone"), ExtResource("26_zone"), ExtResource("27_zone"), ExtResource("28_zone")])
+default_zone_by_climate = Dictionary[StringName, StringName]({
+&"desert": &"tropical_desert",
+&"grassland": &"temperate_grassland",
+&"ice": &"ice",
+&"plains": &"temperate_plains",
+&"tundra": &"tundra"
+})
 default_climate_id = &"deep_ocean"
 flat_relief_id = &"flat"
 forest_extra_move_cost = 2
