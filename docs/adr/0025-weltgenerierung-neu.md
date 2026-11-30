@@ -179,3 +179,24 @@ Von Philipp entschieden: schmalere Wüsten, breitere Regenwälder und eine breit
 | Gemäßigt | 46–60 % | 40–60 % |
 
 Taiga, Tundra und Eis bleiben, wie sie sind.
+
+## Nachtrag 2026-11-30: Trockenland, Binnenmeer und Flecken
+
+Von Philipp entschieden:
+
+- **Trockenland:** Es bekommt Seen und Flüsse. Das ersetzt „kein See“ aus Abschnitt B; Meer gibt es im Inneren weiter keines.
+- **Klimazonen:** Sie sollen weniger gerade verlaufen und mehr abweichen, damit die Karte nicht gestreift aussieht.
+- **Binnenmeer, Verbindungen:** Meerengen und Flüsse verbinden das Binnenmeer mit dem Außenmeer.
+- **Binnenmeer, Ring:** Er wird ab einer bestimmten Größe nicht dicker, höchstens so dick wie bei Radius 21. Stattdessen bilden sich im Binnenmeer größere Inseln.
+
+Von Claude umgesetzt:
+
+- **Seen:** Sie sind 1 bis 4 Felder groß, auf allen Kartenarten mit Seen. Auf Trockenland gibt es 3 Flüsse je 100 Landfelder; sie dürfen in Seen münden.
+- **Flecken im Breitengrad:** Ganze Flecken Land, etwa 6 Felder groß, liegen bis zu 12 % weiter nördlich oder südlich.
+- **Feuchte Flecken:** Etwa ein Viertel des Landes fern vom Wasser gilt als feucht und trägt die Zone vom Wasser. Flussufer sind immer feucht, zum Beispiel als Steppe statt Wüste am Fluss.
+- **Breite des Rings:** Bei Radius 21 ist er etwa 11 Felder breit. Darüber wächst das Binnenmeer, und das Ufer schwingt weniger weit aus, damit der schmale Ring nicht zerfällt.
+- **Große Inseln:** 35 % des dazugewonnenen Meeres werden große Inseln mit mindestens 15 Feldern. Spieler starten nur außerhalb des Binnenmeers; neutrale Städte dürfen auf den Inseln stehen.
+- **Meerengen:** eine je 21 Felder Radius, ein bis zwei Felder breit, leicht gewunden.
+- **Flüsse zum Außenmeer:** einer je 14 Felder Radius, je höchstens 6. Sie laufen an Feldkanten vom Ufer des Binnenmeers zum Außenmeer, auf einem kürzesten Weg mit zufälligen Kosten, damit sie sich schlängeln.
+
+Werte in `data/map_types/*.tres` und `data/map_gen/default_map_gen.tres`.

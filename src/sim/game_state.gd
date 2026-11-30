@@ -82,7 +82,8 @@ static func new_game(
 	# Start positions and neutral cities both need the landmasses; on big maps they are dear.
 	var landmass_size: Dictionary[Vector2i, int] = StartPositions.landmass_sizes(state.map)
 	var starts: Array[Vector2i] = StartPositions.pick(
-		state.map, state.players.size(), state.rng.derive("start"), settings, landmass_size
+		state.map, state.players.size(), state.rng.derive("start"), settings, landmass_size,
+		MapGenerator.start_min_distance(map_radius, settings, shape)
 	)
 	for i: int in starts.size():
 		state.add_city(starts[i], state.players[i].id, true)

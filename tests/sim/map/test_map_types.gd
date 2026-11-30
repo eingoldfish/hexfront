@@ -104,16 +104,57 @@ func test_continents_have_small_islands() -> void:
 	assert_gt(islands, 0)
 
 
-func test_dry_land_has_no_water_inside() -> void:
+## No sea inside the dry land; only lakes (Philipp, 2026-11-30: lakes and rivers).
+func test_dry_land_has_lakes_but_no_sea_inside() -> void:
+	var lakes: int = 0
 	for land_radius: int in LAND_RADII:
 		for seed_value: int in SEEDS:
 			var map: HexMap = _generate(&"dry_land", seed_value, land_radius)
-			assert_eq(_enclosed_water(map), 0, "radius %d seed %d" % [land_radius, seed_value])
+			var bodies: Array[Array] = _enclosed_water_bodies(map)
+			lakes += bodies.size()
+			for body: Array in bodies:
+				assert_lte(body.size(), 3 * _settings.lake_max_tiles, "radius %d seed %d: a sea inland at %s" % [land_radius, seed_value, body[0]])
+			# Water deep inland is always a lake, never a bay of the open sea.
 			var settled: int = MapGenerator.settled_radius(map.radius, _settings)
-			for hex: Vector2i in HexMath.within(HexMap.ORIGIN, settled - 1):
-				if not _is_land(map, hex):
-					fail_test("radius %d seed %d: water inland at %s" % [land_radius, seed_value, hex])
+			var enclosed: Dictionary[Vector2i, bool] = {}
+			for body: Array in bodies:
+				for hex: Vector2i in body:
+					enclosed[hex] = true
+			for hex: Vector2i in HexMath.within(HexMap.ORIGIN, settled - _settings.coastline_passes - 1):
+				if not _is_land(map, hex) and not enclosed.has(hex):
+					fail_test("radius %d seed %d: open sea inland at %s" % [land_radius, seed_value, hex])
 					return
+	assert_gt(lakes, LAND_RADII.size() * SEEDS.size(), "dry land has lakes")
+
+
+## Bodies of water that cannot reach the open sea around the map.
+func _enclosed_water_bodies(map: HexMap) -> Array[Array]:
+	var reached: Dictionary[Vector2i, bool] = {}
+	var queue: Array[Vector2i] = HexMath.ring(HexMap.ORIGIN, map.radius)
+	for hex: Vector2i in queue:
+		reached[hex] = true
+	var head: int = 0
+	while head < queue.size():
+		for n: Vector2i in HexMath.neighbors(queue[head]):
+			if map.contains(n) and not reached.has(n) and not _is_land(map, n):
+				reached[n] = true
+				queue.append(n)
+		head += 1
+	var bodies: Array[Array] = []
+	for start: Vector2i in map.all_hexes():
+		if _is_land(map, start) or reached.has(start):
+			continue
+		var body: Array = [start]
+		reached[start] = true
+		var at: int = 0
+		while at < body.size():
+			for n: Vector2i in HexMath.neighbors(body[at]):
+				if map.contains(n) and not reached.has(n) and not _is_land(map, n):
+					reached[n] = true
+					body.append(n)
+			at += 1
+		bodies.append(body)
+	return bodies
 
 
 func test_dry_land_still_has_rivers() -> void:
@@ -127,9 +168,11 @@ func test_dry_land_still_has_rivers() -> void:
 	assert_gt(rivers, 0)
 
 
+## Up to the reference radius the inner sea is open water in the middle with one ring of land
+## around it (cut once by a strait, so still one piece).
 func test_inland_sea_is_water_in_the_middle_and_a_ring_of_land_around_it() -> void:
 	var type: MapType = _settings.map_type(&"inland_sea")
-	for land_radius: int in LAND_RADII:
+	for land_radius: int in [14, 21]:
 		for seed_value: int in SEEDS:
 			var map: HexMap = _generate(&"inland_sea", seed_value, land_radius)
 			assert_false(_is_land(map, HexMap.ORIGIN), "radius %d seed %d: land in the middle" % [land_radius, seed_value])
@@ -160,7 +203,9 @@ func test_inland_sea_has_a_few_islands_but_nobody_starts_there() -> void:
 		var masses: Array[Array] = _landmasses(map)
 		var small: Array = masses.filter(func(mass: Array) -> bool: return mass.size() <= _settings.map_type(&"inland_sea").island_max_tiles)
 		islands += small.size()
-		var starts: Array[Vector2i] = StartPositions.pick(map, 6, GameRng.new(seed_value), _settings)
+		var starts: Array[Vector2i] = StartPositions.pick(
+			map, 6, GameRng.new(seed_value), _settings, {}, MapGenerator.start_min_distance(map.radius, _settings, _settings.map_type(&"inland_sea"))
+		)
 		for start: Vector2i in starts:
 			for mass: Array in small:
 				assert_false(mass.has(start), "seed %d: a start on an island" % seed_value)
@@ -195,3 +240,159 @@ func test_the_map_type_is_saved_and_old_saves_have_none() -> void:
 	assert_eq(_settings.map_type(&"").id, &"continents", "and is shown as the default")
 	data["map_type"] = "atlantis"
 	assert_false(GameState.is_valid_dict(data), "an unknown map type")
+
+
+# --- Inland sea on big maps, straits and rivers (Philipp, 2026-11-30) ---
+
+
+## The ring never gets wider than on a map of land radius 21; bigger maps get a bigger sea.
+func test_the_ring_is_no_wider_than_at_radius_21() -> void:
+	var type: MapType = _settings.map_type(&"inland_sea")
+	var at_21: Vector2i = MapGenerator.inner_sea_layout(_settings.map_radius(21), _settings, type)
+	var width: int = 21 - at_21.x
+	for land_radius: int in [14, 21, 29, 60, 200]:
+		var layout: Vector2i = MapGenerator.inner_sea_layout(_settings.map_radius(land_radius), _settings, type)
+		assert_lte(land_radius - layout.x, width, "radius %d" % land_radius)
+		assert_lte(layout.y, maxi(at_21.y, width / 3), "radius %d: a narrow ring keeps its shore calm" % land_radius)
+	assert_eq(MapGenerator.inner_sea_layout(_settings.map_radius(21), _settings, _settings.map_type(&"continents")), Vector2i.ZERO)
+
+
+## The sea a big map gains holds large islands; nobody starts on them.
+func test_big_inland_seas_hold_large_islands_without_starts() -> void:
+	var type: MapType = _settings.map_type(&"inland_sea")
+	var map: HexMap = _generate(&"inland_sea", 3, 50)
+	var layout: Vector2i = MapGenerator.inner_sea_layout(map.radius, _settings, type)
+	var large: int = 0
+	for mass: Array in _landmasses(map):
+		var inside: bool = mass.all(func(h: Vector2i) -> bool: return HexMath.distance(HexMap.ORIGIN, h) < layout.x - layout.y)
+		if inside and mass.size() >= type.large_island_min_tiles:
+			large += 1
+	assert_gt(large, 2, "large islands in the inner sea")
+	var min_distance: int = MapGenerator.start_min_distance(map.radius, _settings, type)
+	for start: Vector2i in StartPositions.pick(map, _settings.max_players(50), GameRng.new(3), _settings, {}, min_distance):
+		assert_gte(HexMath.distance(HexMap.ORIGIN, start), min_distance, "a start on an island at %s" % start)
+	var small: HexMap = _generate(&"inland_sea", 3, 21)
+	var small_layout: Vector2i = MapGenerator.inner_sea_layout(small.radius, _settings, type)
+	for mass: Array in _landmasses(small):
+		if mass.all(func(h: Vector2i) -> bool: return HexMath.distance(HexMap.ORIGIN, h) < small_layout.x - small_layout.y):
+			assert_lte(mass.size(), _settings.map_type(&"inland_sea").island_max_tiles, "radius 21 keeps only small islands")
+
+
+## Straits join the inner sea to the open sea: a ship can sail from the middle out.
+func test_a_strait_joins_the_inner_sea_to_the_open_sea() -> void:
+	var type: MapType = _settings.map_type(&"inland_sea")
+	for land_radius: int in [14, 21, 40]:
+		for seed_value: int in SEEDS:
+			var map: HexMap = _generate(&"inland_sea", seed_value, land_radius)
+			var layout: Vector2i = MapGenerator.inner_sea_layout(map.radius, _settings, type)
+			var start: Vector2i = Vector2i(-1, -1)
+			for hex: Vector2i in HexMath.within(HexMap.ORIGIN, layout.x / 2):
+				if not _is_land(map, hex):
+					start = hex
+					break
+			var reached: Dictionary[Vector2i, bool] = {start: true}
+			var queue: Array[Vector2i] = [start]
+			var head: int = 0
+			var out: bool = false
+			while head < queue.size() and not out:
+				for n: Vector2i in HexMath.neighbors(queue[head]):
+					if map.contains(n) and not reached.has(n) and not _is_land(map, n):
+						reached[n] = true
+						queue.append(n)
+						out = out or HexMath.distance(HexMap.ORIGIN, n) == map.radius
+				head += 1
+			assert_true(out, "radius %d seed %d: the inner sea is closed" % [land_radius, seed_value])
+
+
+## A river runs from the inner sea across the ring to the open sea.
+func test_a_river_joins_the_inner_sea_to_the_open_sea() -> void:
+	var type: MapType = _settings.map_type(&"inland_sea")
+	var joined: int = 0
+	for land_radius: int in [14, 21, 40]:
+		for seed_value: int in SEEDS:
+			var map: HexMap = _generate(&"inland_sea", seed_value, land_radius)
+			var layout: Vector2i = MapGenerator.inner_sea_layout(map.radius, _settings, type)
+			if _river_joins(map, layout.x + layout.y, _open_sea(map, layout.x + layout.y + 1)):
+				joined += 1
+	assert_gte(joined, 8, "almost every map has a river from the inner sea to the open sea")
+
+
+## Water reached from the edge of the map without coming nearer to the centre than `inner`:
+## the open sea and its bays, not the inner sea or lakes.
+func _open_sea(map: HexMap, inner: int) -> Dictionary[Vector2i, bool]:
+	var reached: Dictionary[Vector2i, bool] = {}
+	var queue: Array[Vector2i] = HexMath.ring(HexMap.ORIGIN, map.radius)
+	for hex: Vector2i in queue:
+		reached[hex] = true
+	var head: int = 0
+	while head < queue.size():
+		for n: Vector2i in HexMath.neighbors(queue[head]):
+			if map.contains(n) and not reached.has(n) and not _is_land(map, n) and HexMath.distance(HexMap.ORIGIN, n) > inner:
+				reached[n] = true
+				queue.append(n)
+		head += 1
+	return reached
+
+
+## True if one connected river touches water inside `inner` and water of `open_sea`.
+func _river_joins(map: HexMap, inner: int, open_sea: Dictionary[Vector2i, bool]) -> bool:
+	var edges: Array[Vector4i] = []
+	for hex: Vector2i in map.all_hexes():
+		for d: int in HexMap.OWNED_EDGE_DIRECTIONS:
+			var n: Vector2i = HexMath.neighbor(hex, d)
+			if map.contains(n) and map.has_river(hex, n):
+				edges.append(Vector4i(hex.x, hex.y, n.x, n.y))
+	# Edges are joined where they share a corner: a tile next to both ends of each.
+	var group: Dictionary[Vector4i, int] = {}
+	var corner_group: Dictionary[String, int] = {}
+	var parent: Array[int] = []
+	for e: Vector4i in edges:
+		parent.append(parent.size())
+		group[e] = parent.size() - 1
+	for e: Vector4i in edges:
+		for c: Vector2i in _corners_of(Vector2i(e.x, e.y), Vector2i(e.z, e.w)):
+			var key: String = _corner_key(Vector2i(e.x, e.y), Vector2i(e.z, e.w), c)
+			if corner_group.has(key):
+				_union(parent, corner_group[key], group[e])
+			else:
+				corner_group[key] = group[e]
+	var touches_inner: Dictionary[int, bool] = {}
+	var touches_outer: Dictionary[int, bool] = {}
+	for e: Vector4i in edges:
+		var root: int = _find(parent, group[e])
+		for c: Vector2i in _corners_of(Vector2i(e.x, e.y), Vector2i(e.z, e.w)):
+			if map.contains(c) and not _is_land(map, c):
+				var distance: int = HexMath.distance(HexMap.ORIGIN, c)
+				if distance <= inner:
+					touches_inner[root] = true
+				if open_sea.has(c):
+					touches_outer[root] = true
+	for root: int in touches_inner:
+		if touches_outer.has(root):
+			return true
+	return false
+
+
+func _corners_of(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for n: Vector2i in HexMath.neighbors(a):
+		if HexMath.distance(n, b) == 1:
+			result.append(n)
+	return result
+
+
+func _corner_key(a: Vector2i, b: Vector2i, c: Vector2i) -> String:
+	var tiles: Array[Vector2i] = [a, b, c]
+	tiles.sort()
+	return str(tiles)
+
+
+func _find(parent: Array[int], i: int) -> int:
+	while parent[i] != i:
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	return i
+
+
+func _union(parent: Array[int], a: int, b: int) -> void:
+	parent[_find(parent, a)] = _find(parent, b)

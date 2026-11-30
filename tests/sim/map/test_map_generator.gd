@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "5caa2c7d3f714d03223ff2526418a6c6ffad24c9e83d0e8831acd4e3f162462a"
+const PINNED_HASH: String = "d60a9eeeab7e50864ea4f1235e07c9f5149ed714047dfb60a343a8f12a3f8981"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),

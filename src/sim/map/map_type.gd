@@ -36,6 +36,20 @@ enum LandShape {
 @export var inner_sea_percent_of_radius: int = 0
 ## … and how far its shore swings in and out, in percent of that sea radius.
 @export var inner_sea_wobble_percent: int = 0
+## The ring of land never gets wider than on a map of this land radius; bigger maps get a
+## bigger inner sea instead. 0: the ring grows with the map.
+@export var ring_max_width_at_land_radius: int = 0
+## Of the sea a bigger map gains that way, this share becomes large islands …
+@export var large_island_percent: int = 0
+## … each of at least this many tiles and at most this many per tile of sea radius.
+@export var large_island_min_tiles: int = 0
+@export var large_island_tiles_per_sea_radius: int = 0
+## Straits from the inner sea through the ring to the open sea: one for every this many
+## tiles of land radius, at least one, at most the maximum. 0: none.
+@export var straits_land_radius_each: int = 0
+## Rivers from the inner sea across the ring to the open sea, counted the same way.
+@export var connecting_rivers_land_radius_each: int = 0
+@export var connections_max: int = 0
 
 @export_group("Islands and lakes")
 ## Small islands in open water, by the land of the map.
@@ -45,3 +59,5 @@ enum LandShape {
 @export var island_min_water_distance: int = 0
 ## Inland lakes as given by MapGenSettings; without them every enclosed water becomes land.
 @export var has_lakes: bool = true
+## Rivers per 100 land tiles for this map type; 0 keeps MapGenSettings.rivers_per_100_land_tiles.
+@export var rivers_per_100_land_tiles: int = 0
