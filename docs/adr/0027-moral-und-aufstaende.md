@@ -1,7 +1,8 @@
 # ADR 0027 – Moral der Städte und Aufstände
 
-- **Status:** Vorgeschlagen
+- **Status:** Angenommen
 - **Datum:** 2026-11-30
+- **Entschieden von:** Philipp (2026-11-30)
 
 ## Kontext
 
@@ -110,6 +111,22 @@ schenken, wäre für den Menschen frustrierend und für den Bot ein Zufallsgewin
 - Auf der Karte trägt eine Stadt mit Unruhe ein Warnzeichen.
 
 **Empfehlung: so.**
+
+## Entscheidung
+
+Philipp hat am 2026-11-30 alle Empfehlungen angenommen. Die Fragen oben zeigen den Vorschlag, es
+gilt diese Tabelle.
+
+| Frage | Entscheidung |
+| --- | --- |
+| A. Führung | Option 2: Moral von 0 bis 100 folgt einem Zielwert, höchstens 5 Punkte je Runde. |
+| B. Faktoren | Die sieben Faktoren der Tabelle, ausgehend von 60, mit dem Theater als neuer Verbesserung. |
+| C. Besatzung | Ab 70 keine Truppe, darunter 1, 2 oder 3; jede fehlende Truppe senkt die Moral um 5 je Runde. |
+| D. Weitere Folgen | Option 2: Unter 30 zahlen die Einwohner nur halb so viel Gold. |
+| E. Auslöser | Aufstand bei Moral 0, eine Runde vorher eine Warnung. Kein Zufall. |
+| F. Aufstand | Option 2: Aufständische (Miliz) kämpfen gegen die Besatzung; verliert sie, wird die Stadt neutral. |
+| G. Neutrale Städte | Option 1: keine Moral. |
+| H. Bedienung | Moral mit Pfeil und nötiger Besatzung in der Stadt-Leiste, Faktoren auf Antippen, Warnzeichen auf der Karte. |
 
 ## Folgen
 
