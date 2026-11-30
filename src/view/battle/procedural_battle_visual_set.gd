@@ -42,6 +42,8 @@ extends BattleVisualSet
 @export var player_colors: Array[Color] = []
 @export var selected_tint: Color = Color(1, 0.85, 0.2, 0.9)
 @export var smoke_color: Color = Color(0.9, 0.9, 0.9)
+## Where called guns will land; the orange of targets for guns on the world map.
+@export var support_target_tint: Color = Color(1.0, 0.45, 0.1)
 
 var _material: StandardMaterial3D
 var _meshes: Dictionary[StringName, Mesh] = {}
@@ -132,6 +134,23 @@ func selection_mesh() -> Mesh:
 
 func selection_color() -> Color:
 	return selected_tint
+
+
+func support_target_mesh() -> Mesh:
+	return _cached(&"support_target", func() -> Mesh:
+		var mesh: ArrayMesh = LowPolyMeshes.hex_prism(1.0, 0.05, Color.WHITE, 0.15)
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.vertex_color_use_as_albedo = true
+		material.vertex_color_is_srgb = true
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mesh.surface_set_material(0, material)
+		return mesh
+	)
+
+
+func support_target_color() -> Color:
+	return Color(support_target_tint, 0.45)
 
 
 func effect_mesh() -> Mesh:

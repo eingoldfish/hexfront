@@ -45,13 +45,20 @@ func has_ranged_strike() -> bool:
 
 ## Accuracy in percent of the attack this troop reaches farthest with in battle.
 func ranged_strike_accuracy() -> int:
+	var best: AttackAbility = ranged_strike_attack()
+	return best.accuracy_percent if best != null else 0
+
+
+## The attack this troop reaches farthest with in battle. Its guns fire the same shells
+## from beyond the battle site (ADR 0028, H). Null if it has none.
+func ranged_strike_attack() -> AttackAbility:
 	var best: AttackAbility = null
 	if battle != null:
 		for ability: BattleAbility in battle.abilities:
 			var attack: AttackAbility = ability as AttackAbility
 			if attack != null and (best == null or attack.max_reach() > best.max_reach()):
 				best = attack
-	return best.accuracy_percent if best != null else 0
+	return best
 
 
 ## Figures one hit kills on a troop with these tags: the most any of them allows, at least 1.
