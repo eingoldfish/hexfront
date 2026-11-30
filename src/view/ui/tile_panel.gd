@@ -5,9 +5,9 @@ extends Control
 ##
 ## - A tile in the territory of an own city: what stands there and what can be built or done
 ##   there (ADR 0019), one button each.
-## - An own city: its level, population and the like, and two buttons, "Ausbauen" and
-##   "Ausbilden". Each opens a menu in the middle of the screen with the offers of that kind
-##   (ADR 0018, ADR 0020).
+## - An own city: its level, population, morale and the like, and the buttons "Moral",
+##   "Ausbauen" and "Ausbilden". Each opens a menu in the middle of the screen: the factors of
+##   the morale (ADR 0027), the offers of that kind (ADR 0018, ADR 0020).
 ## - Anything else worth a line (a foreign city, a building): the line alone.
 ##
 ## A button the player cannot pay for is disabled. Emits signals instead of changing the
@@ -35,7 +35,10 @@ const GROUP_BAR: StringName = &""
 ## Offers of these groups are listed in a menu in the middle of the screen.
 const GROUP_UPGRADE: StringName = &"upgrade"
 const GROUP_TRAIN: StringName = &"train"
-const GROUP_TITLES: Dictionary[StringName, String] = {GROUP_UPGRADE: "Ausbauen", GROUP_TRAIN: "Ausbilden"}
+const GROUP_MORALE: StringName = &"morale"
+const GROUP_TITLES: Dictionary[StringName, String] = {
+	GROUP_MORALE: "Moral", GROUP_UPGRADE: "Ausbauen", GROUP_TRAIN: "Ausbilden",
+}
 
 var _panel: PanelContainer
 var _title: Label
@@ -48,6 +51,8 @@ var _hex: Vector2i = Vector2i.ZERO
 var _is_shown: bool = false
 ## Everything on offer for the shown tile, in order: text, enabled, action, group.
 var _offers: Array[Dictionary] = []
+## Lines to read in the menus, by group: the factors of an own city's morale.
+var _infos: Dictionary[StringName, Array] = {}
 
 
 func _ready() -> void:
@@ -121,6 +126,7 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 	var keep_group: StringName = _open_group if _is_shown and hex == _hex else GROUP_BAR
 	_hex = hex
 	_offers.clear()
+	_infos.clear()
 	var title: String = describe(state, player_id, hex)
 	var is_own_turn: bool = state.current_player().id == player_id
 	var stockpile: Stockpile = state.stockpile_of(player_id)
@@ -137,6 +143,7 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 		)
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id == player_id:
+		_infos[GROUP_MORALE] = MoraleText.factor_lines(state, city)
 		if city.open_choices > 0:
 			_add_offer("Verbesserung wählen", is_own_turn, func() -> void: improvement_wanted.emit(city.id), GROUP_UPGRADE)
 		var step: CityLevelRule = state.rules.city.next_level(city)
@@ -145,7 +152,7 @@ func show_tile(state: GameState, player_id: int, hex: Vector2i) -> void:
 				is_own_turn and stockpile.can_pay(step.cost)
 				and Economy.population(state, city) >= step.required_population
 			)
-			_add_offer(upgrade_text(state.rules, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id), GROUP_UPGRADE)
+			_add_offer(upgrade_text(state, city, step), can_upgrade, func() -> void: upgrade_chosen.emit(city.id), GROUP_UPGRADE)
 		if city.is_training():
 			_add_offer(
 				"Wiederholen ausschalten" if city.repeat_training else "Wiederholen einschalten", is_own_turn,
@@ -221,6 +228,11 @@ func open_menu(group: StringName) -> void:
 	_open_group = group
 	_menu_title.text = GROUP_TITLES.get(group, "")
 	_clear(_menu_buttons)
+	for text: String in _infos.get(group, []):
+		var line: Label = Label.new()
+		line.text = text
+		line.add_theme_font_size_override(&"font_size", 22)
+		_menu_buttons.add_child(line)
 	for offer: Dictionary in _offers:
 		if offer["group"] == group:
 			_menu_buttons.add_child(_new_button(offer["text"], offer["enabled"], _take.bind(offer)))
@@ -242,7 +254,7 @@ func open_group() -> StringName:
 func menu_texts() -> Array[String]:
 	var result: Array[String] = []
 	for child: Node in _menu_buttons.get_children():
-		result.append((child as Button).text)
+		result.append((child as Button).text if child is Button else (child as Label).text)
 	return result
 
 
@@ -251,7 +263,7 @@ func _add_offer(text: String, is_enabled: bool, on_pressed: Callable, group: Str
 
 
 func _has_group(group: StringName) -> bool:
-	return _offers.any(func(offer: Dictionary) -> bool: return offer["group"] == group)
+	return _infos.has(group) or _offers.any(func(offer: Dictionary) -> bool: return offer["group"] == group)
 
 
 ## A taken offer closes its menu: what it changed shows on the map and in the bar.
@@ -266,7 +278,7 @@ func _fill_bar() -> void:
 	for offer: Dictionary in _offers:
 		if offer["group"] == GROUP_BAR:
 			_buttons.add_child(_new_button(bar_text(offer["text"]), offer["enabled"], _take.bind(offer)))
-	for group: StringName in [GROUP_UPGRADE, GROUP_TRAIN]:
+	for group: StringName in [GROUP_MORALE, GROUP_UPGRADE, GROUP_TRAIN]:
 		if _has_group(group):
 			var opener: Button = _new_button(GROUP_TITLES[group], true, open_menu.bind(group))
 			opener.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -302,12 +314,13 @@ func _clear(container: Container) -> void:
 
 
 ## E.g. "Ausbauen · 5 Holz, 3 Eisen → Verbesserung nach Wahl".
-static func upgrade_text(rules: GameRules, city: City, step: CityLevelRule) -> String:
+static func upgrade_text(state: GameState, city: City, step: CityLevelRule) -> String:
+	var rules: GameRules = state.rules
 	var text: String = "Ausbauen"
 	var cost: String = _amounts_text(step.cost, rules.resources, "")
 	if cost != "":
 		text += " · " + cost
-	if rules.city.next_upgrade_brings_choice(city):
+	if Research.next_upgrade_brings_choice(state, city):
 		return text + " → Verbesserung nach Wahl"
 	var gain: String = _amounts_text(rules.city.plain_upgrade_yield, rules.resources, "+")
 	return text if gain == "" else "%s → %s" % [text, gain]
@@ -352,6 +365,8 @@ static func improvement_text(improvement: CityImprovement, resources: ResourceCa
 		effects.append("Mauer mit Toren im Gefecht")
 	if improvement.defense_bonus_percent > 0:
 		effects.append("+%d %% Schutz berechnet" % improvement.defense_bonus_percent)
+	if improvement.morale_bonus > 0:
+		effects.append("+%d Moral" % improvement.morale_bonus)
 	return improvement.display_name if effects.is_empty() else "%s · %s" % [improvement.display_name, ", ".join(effects)]
 
 
@@ -386,7 +401,7 @@ static func describe(state: GameState, player_id: int, hex: Vector2i) -> String:
 			parts.append("Bevölkerung %d von %d für den Ausbau" % [inhabitants, step.required_population])
 		else:
 			parts.append("Bevölkerung %d" % inhabitants)
-		var lines: PackedStringArray = [" · ".join(parts)]
+		var lines: PackedStringArray = [" · ".join(parts), MoraleText.line(state, city)]
 		var chosen: PackedStringArray = []
 		for improvement: CityImprovement in state.rules.city.improvements_of(city):
 			chosen.append(improvement.display_name)

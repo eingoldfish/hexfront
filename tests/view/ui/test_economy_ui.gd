@@ -89,7 +89,11 @@ func test_foreign_and_free_land_shows_nothing() -> void:
 func test_a_city_tile_tells_about_the_city() -> void:
 	_state.add_city(Vector2i(4, 0), OTHER, false)
 	_state.add_city(Vector2i(-4, 0), City.NO_OWNER, false)
-	assert_eq(TilePanel.describe(_state, ME, HOME), "Hauptstadt · Player · Stufe 1 · Bevölkerung 1 von 3 für den Ausbau")
+	assert_eq(
+		TilePanel.describe(_state, ME, HOME),
+		"Hauptstadt · Player · Stufe 1 · Bevölkerung 1 von 3 für den Ausbau\nMoral 55 ↓ · Besatzung 0 von 1 · Unruhe",
+		"no food in store: hunger costs morale (ADR 0027)"
+	)
 	assert_eq(TilePanel.describe(_state, ME, Vector2i(4, 0)), "Stadt · Bot · Stufe 1")
 	assert_eq(TilePanel.describe(_state, ME, Vector2i(-4, 0)), "Stadt · neutral · Stufe 1")
 	_panel.show_tile(_state, ME, Vector2i(4, 0))
@@ -177,7 +181,7 @@ func test_the_upgrade_waits_for_population_and_resources() -> void:
 	_grow(2)
 	_panel.show_tile(_state, ME, HOME)
 	assert_false(_panel.offers()[0]["disabled"])
-	assert_eq(_panel.title(), "Hauptstadt · Player · Stufe 1 · Bevölkerung 3")
+	assert_eq(_panel.title().get_slice("\n", 0), "Hauptstadt · Player · Stufe 1 · Bevölkerung 3")
 	_state.stockpiles.erase(ME)
 	_panel.show_tile(_state, ME, HOME)
 	assert_true(_panel.offers()[0]["disabled"], "cannot pay")
@@ -242,10 +246,13 @@ func test_the_dialog_lists_every_improvement_the_city_can_still_get() -> void:
 	assert_true(dialog.is_open())
 	assert_string_contains(dialog.title(), "Stufe 3")
 	assert_eq(dialog.choices(), [
-		"Kornspeicher · +2 Nahrung je Runde", "Werkstatt · +1 Holz, +1 Eisen je Runde",
+		"Kornspeicher · +2 Nahrung je Runde, +10 Moral", "Werkstatt · +1 Holz, +1 Eisen je Runde",
 		"Kaserne · +1 Miliz", "Wachturm · +1 Sicht",
 		"Stadtmauer · Mauer mit Toren im Gefecht, +50 % Schutz berechnet",
-	] as Array[String])
+	] as Array[String], "the theater waits for its technology")
+	_state.research_of(city.owner_id).researched.append(&"stagecraft")
+	dialog.show_for(_state, city)
+	assert_eq(dialog.choices().back(), "Theater · +15 Moral")
 
 
 func test_choosing_asks_for_the_improvement_and_closes() -> void:
@@ -345,12 +352,12 @@ func test_a_tile_shows_its_offers_as_buttons_of_the_bar() -> void:
 	assert_signal_emitted(_panel, "closed")
 
 
-func test_a_city_shows_two_buttons_that_open_menus_in_the_middle() -> void:
+func test_a_city_shows_buttons_that_open_menus_in_the_middle() -> void:
 	_state.stockpile_of(ME).add({&"food": 50} as Dictionary[StringName, int])
 	_panel.show_tile(_state, ME, HOME)
 	assert_string_contains(_panel.title(), "Stufe 1")
 	assert_string_contains(_panel.title(), "Bevölkerung")
-	assert_eq(_panel.bar_texts(), ["Weg\n1 Holz", "Ausbauen", "Ausbilden", "Schließen"] as Array[String])
+	assert_eq(_panel.bar_texts(), ["Weg\n1 Holz", "Moral", "Ausbauen", "Ausbilden", "Schließen"] as Array[String])
 	_panel.open_menu(TilePanel.GROUP_TRAIN)
 	assert_eq(_panel.open_group(), TilePanel.GROUP_TRAIN)
 	assert_has(_panel.menu_texts(), "Infanterie ausbilden · 4 Gold, 4 Nahrung · 1 Runde")
@@ -358,6 +365,28 @@ func test_a_city_shows_two_buttons_that_open_menus_in_the_middle() -> void:
 	_panel.open_menu(TilePanel.GROUP_UPGRADE)
 	assert_eq(_panel.menu_texts().size(), 1)
 	assert_true(_panel.menu_texts()[0].begins_with("Ausbauen · "))
+
+
+func test_the_morale_menu_lists_the_factors() -> void:
+	_state.stockpile_of(ME).add({&"food": 50} as Dictionary[StringName, int])
+	_state.city_at(HOME).improvements.append(&"granary")
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.title().get_slice("\n", 1), "Moral 85 → · keine Besatzung nötig")
+	_panel.open_menu(TilePanel.GROUP_MORALE)
+	assert_eq(_panel.menu_texts(), [
+		"Grundwert +60", "Hauptstadt +15", "Kornspeicher +10", "Ziel 85, die Moral folgt um höchstens 5 je Runde",
+	] as Array[String])
+
+
+func test_the_morale_menu_tells_about_unrest_and_tax() -> void:
+	var city: City = _state.city_at(HOME)
+	city.morale = 20
+	_panel.show_tile(_state, ME, HOME)
+	assert_eq(_panel.title().get_slice("\n", 1), "Moral 20 ↓ · Besatzung 0 von 3 · Unruhe")
+	_panel.open_menu(TilePanel.GROUP_MORALE)
+	assert_has(_panel.menu_texts(), "Hunger, keine Nahrung im Vorrat −20")
+	assert_has(_panel.menu_texts(), "Unruhe: 3 Truppen fehlen, −15 je Runde")
+	assert_has(_panel.menu_texts(), "Moral unter 30: nur 50 % Steuer")
 
 
 func test_taking_an_entry_closes_the_menu() -> void:

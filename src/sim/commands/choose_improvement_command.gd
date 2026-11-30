@@ -38,7 +38,8 @@ func validate(state: GameState) -> bool:
 	var city: City = state.find_city(city_id)
 	if city == null or city.owner_id != player_id or city.open_choices <= 0:
 		return false
-	return state.rules.city.find_improvement(improvement_id) != null and not city.improvements.has(improvement_id)
+	var improvement: CityImprovement = state.rules.city.find_improvement(improvement_id)
+	return improvement != null and Research.open_improvements(state, city).has(improvement)
 
 
 func apply(state: GameState) -> Array[GameEvent]:

@@ -64,7 +64,7 @@ func show_for(state: GameState, city: City) -> void:
 	for child: Node in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	for improvement: CityImprovement in state.rules.city.open_improvements(city):
+	for improvement: CityImprovement in Research.open_improvements(state, city):
 		var button: Button = _button(TilePanel.improvement_text(improvement, state.rules.resources))
 		button.pressed.connect(func() -> void:
 			improvement_chosen.emit(_city_id, improvement.id)

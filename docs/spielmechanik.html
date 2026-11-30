@@ -139,7 +139,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Einnahme</td><td>Eine fremde oder neutrale Stadt betritt man nur durch einen Angriff. Wer das Gefecht auf dem Stadtfeld gewinnt, besitzt die Stadt sofort, mit ihren Bauten. Eine Truppe in Ausbildung geht verloren.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Miliz</td><td>Ist die Stadt leer, kämpft die Miliz: eine Truppe je Stufe, höchstens vier, mit 6 Figuren je Truppe und schwächer als Infanterie. Sie ist bei jedem Angriff wieder voll. Steht eine Armee in der Stadt, kämpft diese statt der Miliz.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 <tr><td>Sicht</td><td>Eine eigene Stadt deckt ihr Gebiet und ein Feld darüber hinaus auf, mit Wachturm zwei.</td><td><span class="tag entschieden">entschieden</span></td></tr>
-<tr><td>Moral und Aufstände</td><td>Ab Phase 4.1 (ADR 0027): Moral von 0 bis 100 folgt langsam (höchstens 5 je Runde) einem Zielwert. Er beginnt bei 60 und ändert sich durch: erobert −30 (sinkt um 3 je Runde), Hauptstadt +15, Kornspeicher +10, Markt +10, Theater +15, Hunger −20, feindliche Armee im Gebiet −10, Entfernung zur Hauptstadt −2 je 5 Felder (höchstens −15). Nötige Besatzung: ab 70 keine, ab 50 eine, ab 30 zwei, darunter drei Truppen; jede fehlende senkt die Moral um 5 je Runde. Unter 30 zahlen die Einwohner nur halb so viel Gold. Bei 0 greifen Aufständische (Miliz) die Besatzung an, eine Runde vorher kommt eine Warnung; verliert die Besatzung, wird die Stadt neutral. Neutrale Städte haben keine Moral.</td><td><span class="tag entschieden">entschieden</span></td></tr>
+<tr><td>Moral und Aufstände</td><td>Ab Phase 4.1 (ADR 0027): Moral von 0 bis 100 folgt langsam (höchstens 5 je Runde) einem Zielwert. Er beginnt bei 60 und ändert sich durch: erobert −30 (sinkt um 3 je Runde), Hauptstadt +15, Kornspeicher +10, Markt +10, Theater +15, Hunger −20, feindliche Armee im Gebiet −10, Entfernung zur Hauptstadt −2 je 5 Felder (höchstens −15). Nötige Besatzung: ab 70 keine, ab 50 eine, ab 30 zwei, darunter drei Truppen; jede fehlende senkt die Moral um 5 je Runde. Unter 30 zahlen die Einwohner nur halb so viel Gold. Bei 0 greifen Aufständische (Miliz) die Besatzung an, eine Runde vorher kommt eine Warnung; verliert die Besatzung, wird die Stadt neutral. Neutrale Städte haben keine Moral. Umgesetzt am 30.11.2026: Moral, Zielwert, Besatzung, Unruhe und halbe Steuer. Die Moral rückt zu Beginn des Zugs des Besitzers vor, vor dem Einkommen. Eine neue oder gerade eroberte Stadt beginnt bei ihrem Zielwert. Hunger heißt: kein Nahrungsvorrat zu Beginn des Zugs. Wer seine Hauptstadt verloren hat, zahlt in jeder Stadt den höchsten Entfernungsabzug. Als Besatzung zählen die Truppen der eigenen Armee auf dem Stadtfeld. Die Stadtleiste zeigt Moral, Pfeil und Besatzung, der Knopf „Moral“ die Faktoren, und über eigenen Städten mit Unruhe steht ein rotes Warnzeichen. Die Aufstände folgen als nächster Schritt.</td><td><span class="tag entschieden">entschieden</span></td></tr>
 </tbody></table>
 <p><b>Ausbaustufen</b>:</p>
 <table class="free"><thead><tr><th>Ausbau</th><th>Braucht Bevölkerung</th><th>Kostet</th><th>Dazu</th></tr></thead><tbody>
@@ -151,12 +151,13 @@ li { margin: 2.5pt 0; }
 </tbody></table>
 <p><b>Verbesserungen</b>:</p>
 <table class="free"><thead><tr><th>Verbesserung</th><th>Wirkung</th></tr></thead><tbody>
-<tr><td>Markt</td><td>+2 Gold je Runde</td></tr>
-<tr><td>Kornspeicher</td><td>+2 Nahrung je Runde</td></tr>
+<tr><td>Markt</td><td>+2 Gold je Runde, +10 Moral</td></tr>
+<tr><td>Kornspeicher</td><td>+2 Nahrung je Runde, +10 Moral</td></tr>
 <tr><td>Werkstatt</td><td>+1 Holz und +1 Eisen je Runde</td></tr>
 <tr><td>Kaserne</td><td>eine Miliz-Truppe mehr</td></tr>
 <tr><td>Wachturm</td><td>die Stadt sieht ein Feld weiter</td></tr>
 <tr><td>Stadtmauer</td><td>Mauerring im gespielten Gefecht, 50 % Schutz im berechneten</td></tr>
+<tr><td>Theater</td><td>+15 Moral; braucht die Technologie Schauspielkunst (ADR 0027)</td></tr>
 </tbody></table>
 <h2>9. Rohstoffe und Bauten</h2>
 <table><thead><tr><th>Thema</th><th>Regel</th><th>Stand</th></tr></thead><tbody>
@@ -219,6 +220,7 @@ li { margin: 2.5pt 0; }
 <tr><td>Seefahrt</td><td>Hochseefahrt</td><td>25 Gold</td><td>3 Runden</td><td>Schiffe befahren tiefes Wasser</td><td>Hafen und Segelschiffe</td></tr>
 <tr><td>Anbau und Städte</td><td>Fruchtwechsel</td><td>10 Gold</td><td>1 Runde</td><td>Felder ausbaubar: +1 Nahrung</td><td>–</td></tr>
 <tr><td>Anbau und Städte</td><td>Mühlenbau</td><td>12 Gold</td><td>2 Runden</td><td>Windmühle bauen</td><td>Fruchtwechsel</td></tr>
+<tr><td>Anbau und Städte</td><td>Schauspielkunst</td><td>15 Gold</td><td>3 Runden</td><td>Verbesserung Theater</td><td>Fruchtwechsel</td></tr>
 <tr><td>Anbau und Städte</td><td>Forstwirtschaft</td><td>10 Gold</td><td>1 Runde</td><td>Sägewerke ausbaubar: +1 Holz</td><td>–</td></tr>
 <tr><td>Bergbau und Schmiede</td><td>Bergbau</td><td>12 Gold</td><td>2 Runden</td><td>Minen ausbaubar: +1 Eisen</td><td>–</td></tr>
 <tr><td>Bergbau und Schmiede</td><td>Brückenbau</td><td>15 Gold</td><td>2 Runden</td><td>Wege am Fluss ohne Aufpreis</td><td>Bergbau</td></tr>
@@ -367,6 +369,7 @@ li { margin: 2.5pt 0; }
 <tr><td>30.11.2026</td><td>Schmalere Wüsten, breitere Regenwälder und eine breitere gemäßigte Zone (Philipp).</td></tr>
 <tr><td>30.11.2026</td><td>Klimazonen als Flecken statt Streifen, feuchte Flussufer. Trockenland mit Seen und Flüssen. Binnenmeer: Ring höchstens so breit wie bei Radius 21, große Inseln auf großen Karten, Meerengen und Flüsse zum Randmeer (Philipp).</td></tr>
 <tr><td>30.11.2026</td><td>Phase 4 begonnen: Philipp hat die ADRs 0026 bis 0029 angenommen. Phase 4.1 baut Fernwaffen, Moral und Aufstände und Diplomatie, Phase 4.2 den Bot v2.</td></tr>
+<tr><td>30.11.2026</td><td>Moral der Städte, Teil 1: Moral mit Zielwert und sieben Faktoren, Besatzung und Unruhe, halbe Steuer unter 30, Theater mit Schauspielkunst, Anzeige in der Stadtleiste und Warnzeichen (ADR 0027).</td></tr>
 <tr><td>30.11.2026</td><td>Fernwaffen, Teil 2: Batterien in Reichweite unterstützen auch das selbst gespielte Gefecht, mit Knopf „Beschuss“ und Zielort; die des Bots schießen zu Beginn (ADR 0028, H).</td></tr>
 <tr><td>30.11.2026</td><td>Fernwaffen, Teil 1: Artillerie beschießt auf der Karte Armeen bis 2 Felder weit und unterstützt berechnete Gefechte in Reichweite (ADR 0028).</td></tr>
 </tbody></table></body></html>

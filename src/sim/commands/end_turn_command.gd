@@ -40,6 +40,8 @@ func apply(state: GameState) -> Array[GameEvent]:
 		army.movement_left = SeaTravel.turn_movement(state, army)
 	# Tiles worked on this turn are free again for whoever owns them next turn.
 	state.worked_tiles.clear()
+	# The morale first: a city in trouble pays less tax right away (ADR 0027).
+	Morale.advance(state, state.current_player().id)
 	Economy.collect(state, state.current_player().id)
 	var events: Array[GameEvent] = [TurnStartedEvent.create(state.current_player().id, state.turn)]
 	# After the income, so a city that repeats its training can pay for the next troop.

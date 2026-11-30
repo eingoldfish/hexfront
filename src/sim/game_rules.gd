@@ -1,6 +1,6 @@
 class_name GameRules
 extends RefCounted
-## The content data one match is played with (CLAUDE.md rule 6): unit types, army and city rules,
+## The content data one match is played with (CLAUDE.md rule 6): unit types, army, city and morale rules,
 ## terrain, map generation settings, the values of the computed battle and of battle sites.
 ##
 ## Loaded once and held by the GameState for the whole match. The engine only keeps a loaded
@@ -13,6 +13,7 @@ extends RefCounted
 var units: UnitCatalog
 var army: ArmyRules
 var city: CityRules
+var morale: MoraleRules
 var resources: ResourceCatalog
 var buildings: BuildingCatalog
 var economy: EconomyRules
@@ -32,6 +33,7 @@ static func load_default() -> GameRules:
 	rules.units = UnitCatalog.load_default()
 	rules.army = ArmyRules.load_default()
 	rules.city = CityRules.load_default()
+	rules.morale = MoraleRules.load_default()
 	rules.resources = ResourceCatalog.load_default()
 	rules.buildings = BuildingCatalog.load_default()
 	rules.economy = EconomyRules.load_default()

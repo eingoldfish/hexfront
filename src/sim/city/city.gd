@@ -10,6 +10,11 @@ const FIRST_LEVEL: int = 1
 const MAX_LEVEL: int = 100
 ## Upper bound for saved training times.
 const MAX_TRAINING_TURNS: int = 1000
+## Morale not worked out yet: a new or newly conquered city takes its target (Morale).
+const MORALE_UNSET: int = -1
+## Upper bound for saved morale; the scale itself is content (MoraleRules).
+const MAX_MORALE: int = 1000
+const NEVER_CONQUERED: int = 0
 
 ## Counts every change of a city's id, tile or level, in any match. Lookups worked out from
 ## the cities (GameState's city index, Territory) are kept until this or the number of cities
@@ -43,6 +48,11 @@ var training_unit_id: StringName = &""
 var training_turns_left: int = 0
 ## Train the same troop again whenever one is done, as long as the owner can pay.
 var repeat_training: bool = false
+## How content the people are with their owner (ADR 0027); MORALE_UNSET until first worked
+## out. Neutral cities have none.
+var morale: int = MORALE_UNSET
+## The round the city was last taken by force, or NEVER_CONQUERED.
+var conquered_round: int = NEVER_CONQUERED
 
 
 static func create(city_id: int, position: Vector2i, owner: int, capital: bool) -> City:
@@ -82,6 +92,8 @@ func to_dict() -> Dictionary:
 		"training_unit_id": String(training_unit_id),
 		"training_turns_left": training_turns_left,
 		"repeat_training": repeat_training,
+		"morale": morale,
+		"conquered_round": conquered_round,
 	}
 
 
@@ -99,6 +111,9 @@ static func is_valid_dict(data: Dictionary) -> bool:
 		and DictCheck.has_type(data, "repeat_training", TYPE_BOOL)
 		and DictCheck.has_type(data, "improvements", TYPE_ARRAY)
 		and (data["improvements"] as Array).all(func(id: Variant) -> bool: return id is String)
+		# Saves from before morale (ADR 0027) have neither.
+		and (not data.has("morale") or DictCheck.has_int(data, "morale", MORALE_UNSET, MAX_MORALE))
+		and (not data.has("conquered_round") or DictCheck.has_int(data, "conquered_round", NEVER_CONQUERED, DictCheck.MAX_SAFE_JSON_INT))
 	)
 
 
@@ -115,6 +130,8 @@ static func from_dict(data: Dictionary) -> City:
 	city.training_unit_id = StringName(String(data["training_unit_id"]))
 	city.training_turns_left = int(data["training_turns_left"])
 	city.repeat_training = bool(data["repeat_training"])
+	city.morale = int(data.get("morale", MORALE_UNSET))
+	city.conquered_round = int(data.get("conquered_round", NEVER_CONQUERED))
 	for improvement_id: String in data["improvements"]:
 		city.improvements.append(StringName(improvement_id))
 	return city

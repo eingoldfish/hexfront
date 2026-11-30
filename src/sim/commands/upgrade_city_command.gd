@@ -47,7 +47,7 @@ func apply(state: GameState) -> Array[GameEvent]:
 	var city: City = state.find_city(city_id)
 	var rules: CityRules = state.rules.city
 	state.stockpile_of(player_id).pay(rules.next_level(city).cost)
-	if rules.next_upgrade_brings_choice(city):
+	if Research.next_upgrade_brings_choice(state, city):
 		city.open_choices += 1
 	city.level += 1
 	# A bigger city may own and see more.

@@ -5,6 +5,8 @@ extends Node3D
 ## MultiMesh. Reads the state only (CLAUDE.md rule 2).
 ##
 ## Cities and borders appear once their tile is explored and stay, like terrain (ADR 0007).
+## Over the viewer's own cities in unrest stands a warning sign (ADR 0027, H); how other
+## players' cities feel is not the viewer's to know.
 
 const BORDERS: StringName = &"Borders"
 
@@ -16,6 +18,8 @@ var _model_looks: Dictionary[int, Vector3i] = {}
 var _borders: MultiMeshInstance3D
 ## One entry per drawn piece of border: the tile it belongs to and the direction of the edge.
 var _border_edges: Array[Vector3i] = []
+## Warning signs by city id, made when a city first needs one.
+var _unrest_marks: Dictionary[int, MeshInstance3D] = {}
 ## What the borders were last built from, to skip the rebuild when nothing changed.
 var _shown_key: String = ""
 ## How often the borders were really rebuilt (for tests).
@@ -58,7 +62,29 @@ func sync(state: GameState, viewer_id: int, reveal_all: bool = false) -> void:
 			_models[city_id].queue_free()
 			_models.erase(city_id)
 			_model_looks.erase(city_id)
+			_unrest_marks.erase(city_id)
+	_sync_unrest(state, viewer_id)
 	_sync_borders(state, viewer_id, reveal_all)
+
+
+## True if the warning sign over this city is shown (for tests).
+func shows_unrest(city_id: int) -> bool:
+	return _unrest_marks.has(city_id) and _unrest_marks[city_id].visible
+
+
+func _sync_unrest(state: GameState, viewer_id: int) -> void:
+	var troubled: Dictionary[int, bool] = {}
+	for city: City in state.cities_of(viewer_id):
+		if Morale.has_unrest(state, city):
+			troubled[city.id] = true
+			if not _unrest_marks.has(city.id):
+				var mark: MeshInstance3D = MeshInstance3D.new()
+				mark.name = "Unrest"
+				mark.mesh = _visuals.unrest_mark_mesh()
+				_models[city.id].add_child(mark)
+				_unrest_marks[city.id] = mark
+	for city_id: int in _unrest_marks:
+		_unrest_marks[city_id].visible = troubled.has(city_id)
 
 
 ## The model of a city, or null (for tests).

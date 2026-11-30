@@ -170,7 +170,7 @@ func _improvement_order(state: GameState, profile: BotProfile) -> Command:
 	for city: City in state.cities_of(player_id):
 		if city.open_choices <= 0:
 			continue
-		var open: Array[CityImprovement] = state.rules.city.open_improvements(city)
+		var open: Array[CityImprovement] = Research.open_improvements(state, city)
 		if open.is_empty():
 			continue
 		var choice: StringName = open[0].id
