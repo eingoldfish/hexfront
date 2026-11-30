@@ -165,3 +165,17 @@ Von Claude bei der Umsetzung ergänzt:
 - **Startplätze:** Ob man auf einer Zone starten darf, steht jetzt an der Zone (Tundra und Eis nein). Das ersetzt die Grenze von 68 % Breite aus dem Nachtrag zu den Kartenarten.
 - **Wald:** Der Waldanteil steht an der Zone, nicht mehr am Klima. Wald im Regenwald, in der Savanne, der Steppe und der Taiga ist leicht anders getönt.
 - **Spielstand:** Die Zone steht je Feld im Spielstand. Ältere Spielstände bekommen sie aus ihrem Klima.
+
+## Nachtrag 2026-11-30: Breite der Zonen
+
+Von Philipp entschieden: schmalere Wüsten, breitere Regenwälder und eine breitere gemäßigte Zone. Die Bänder sind jetzt:
+
+| Zone | Breitengrad vorher | Breitengrad jetzt |
+| --- | --- | --- |
+| Regenwald | 0–10 % | 0–16 % |
+| Savanne | 10–22 % | 16–26 % |
+| Wendekreiswüste (Küste: Steppe) | 22–36 % | 26–33 % |
+| Steppe | 36–46 % | 33–40 % |
+| Gemäßigt | 46–60 % | 40–60 % |
+
+Taiga, Tundra und Eis bleiben, wie sie sind.

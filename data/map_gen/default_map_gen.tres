@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Band_0"]
 script = ExtResource("6_band")
-to_latitude_percent = 10
+to_latitude_percent = 16
 wet_zone_id = &"rainforest"
 dry_zone_id = &"rainforest"
 wet_max_coast_distance = 0
@@ -17,7 +17,7 @@ is_polar = false
 
 [sub_resource type="Resource" id="Band_1"]
 script = ExtResource("6_band")
-to_latitude_percent = 22
+to_latitude_percent = 26
 wet_zone_id = &"savanna"
 dry_zone_id = &"savanna"
 wet_max_coast_distance = 0
@@ -25,7 +25,7 @@ is_polar = false
 
 [sub_resource type="Resource" id="Band_2"]
 script = ExtResource("6_band")
-to_latitude_percent = 36
+to_latitude_percent = 33
 wet_zone_id = &"steppe"
 dry_zone_id = &"tropical_desert"
 wet_max_coast_distance = 1
@@ -33,7 +33,7 @@ is_polar = false
 
 [sub_resource type="Resource" id="Band_3"]
 script = ExtResource("6_band")
-to_latitude_percent = 46
+to_latitude_percent = 40
 wet_zone_id = &"steppe"
 dry_zone_id = &"steppe"
 wet_max_coast_distance = 0
