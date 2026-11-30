@@ -42,6 +42,11 @@ const NEUTRAL: int = -1
 @abstract func selection_mesh() -> Mesh
 @abstract func selection_color() -> Color
 
+## A flat ring of radius 1 m on the ground where called guns will land (ADR 0028, H), and
+## its colour. The view scales it to the area the shells may hit.
+@abstract func support_target_mesh() -> Mesh
+@abstract func support_target_color() -> Color
+
 ## A puff shown where an ability is used or lands.
 @abstract func effect_mesh() -> Mesh
 @abstract func effect_color(ability_key: StringName) -> Color

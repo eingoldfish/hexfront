@@ -6,6 +6,9 @@ extends Control
 ## button switches its kind in or out of the selection, so several kinds can be picked
 ## together (addendum to ADR 0013). No troop name is written here.
 ##
+## Top left, one "Beschuss" button for each of the player's guns beyond the site (ADR 0028,
+## H): pressed, it waits for the target; after firing it stays dead.
+##
 ## The HUD only reports presses; the battle screen decides what they do.
 
 signal pause_pressed
@@ -15,6 +18,8 @@ signal type_pressed(unit_type_id: StringName)
 signal all_pressed
 signal clear_pressed
 signal free_pressed
+## The player's guns beyond the site with this number shall fire.
+signal support_pressed(index: int)
 
 ## Roughly 48 dp on a typical phone after the canvas stretch (CLAUDE.md touch targets).
 const BUTTON_SIZE: Vector2 = Vector2(150, 80)
@@ -23,16 +28,22 @@ const RETREAT_TEXT: String = "Rückzug"
 const RETREAT_CONFIRM_TEXT: String = "Wirklich?"
 const SELECTED_COLOR: Color = Color(1.0, 0.85, 0.2)
 const SELECTED_TEXT_COLOR: Color = Color(0.1, 0.1, 0.1)
+const SUPPORT_TEXT: String = "Beschuss"
+const SUPPORT_AIMING_TEXT: String = "Ziel antippen"
+const SUPPORT_USED_TEXT: String = "Abgefeuert"
 
 @onready var _pause_button: Button = %PauseButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _retreat_button: Button = %RetreatButton
 @onready var _status: Label = %StatusLabel
 @onready var _bar: HBoxContainer = %SelectionBar
+@onready var _support: Control = %Support
+@onready var _support_row: HBoxContainer = %SupportRow
 
 var _type_buttons: Dictionary[StringName, Button] = {}
 var _type_names: Dictionary[StringName, String] = {}
 var _retreat_armed: bool = false
+var _support_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -64,6 +75,48 @@ func show_army(army: Army, units: UnitCatalog, can_retreat: bool) -> void:
 	_add_button("Alle").pressed.connect(func() -> void: all_pressed.emit())
 	_add_button("Keine").pressed.connect(func() -> void: clear_pressed.emit())
 	_add_button("Frei").pressed.connect(func() -> void: free_pressed.emit())
+
+
+## Builds one button for each of the player's guns beyond the site; none hides the row.
+func show_supports(count: int) -> void:
+	for button: Button in _support_buttons:
+		_support_row.remove_child(button)
+		button.queue_free()
+	_support_buttons.clear()
+	for i: int in count:
+		var button: Button = Button.new()
+		button.custom_minimum_size = BUTTON_SIZE
+		button.add_theme_font_size_override(&"font_size", FONT_SIZE)
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_stylebox_override(&"pressed", _selected_style())
+		button.add_theme_color_override(&"font_pressed_color", SELECTED_TEXT_COLOR)
+		button.toggle_mode = true
+		button.pressed.connect(func() -> void: support_pressed.emit(i))
+		_support_row.add_child(button)
+		_support_buttons.append(button)
+	_support.visible = count > 0
+	show_support_state([] as Array[bool], -1, false)
+
+
+## Which guns have fired, which one waits for its target (-1 for none), and whether guns
+## can be called now at all.
+func show_support_state(used: Array[bool], aiming: int, can_fire: bool) -> void:
+	var numbered: bool = _support_buttons.size() > 1
+	for i: int in _support_buttons.size():
+		var button: Button = _support_buttons[i]
+		var is_used: bool = i < used.size() and used[i]
+		if is_used:
+			button.text = SUPPORT_USED_TEXT
+		elif i == aiming:
+			button.text = SUPPORT_AIMING_TEXT
+		else:
+			button.text = "%s %d" % [SUPPORT_TEXT, i + 1] if numbered else SUPPORT_TEXT
+		button.disabled = is_used or not can_fire
+		button.set_pressed_no_signal(i == aiming)
+
+
+func support_buttons() -> Array[Button]:
+	return _support_buttons.duplicate()
 
 
 ## Updates what changes during the battle: figures left per kind of troop, which kinds are

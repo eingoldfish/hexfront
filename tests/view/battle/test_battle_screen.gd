@@ -169,6 +169,112 @@ func test_enemy_figures_cannot_be_selected() -> void:
 	assert_true(_screen.selection.is_empty())
 
 
+# --- Guns beyond the site (ADR 0028, H) ---
+
+
+## My infantry attacks; two batteries of mine and one of theirs stand in range.
+func _start_with_guns() -> void:
+	_state = BattleTestWorld.state(5)
+	var attacker: Army = BattleTestWorld.army(_state, ME, Vector2i.ZERO, [&"infantry"])
+	BattleTestWorld.army(_state, ME, Vector2i(-1, 0), [&"artillery"])
+	BattleTestWorld.army(_state, ME, Vector2i(0, 1), [&"artillery"])
+	BattleTestWorld.army(_state, OTHER, Vector2i(1, 0), [&"infantry"])
+	BattleTestWorld.army(_state, OTHER, Vector2i(2, 0), [&"artillery"])
+	AttackArmyCommand.create(ME, attacker.id, Vector2i(1, 0)).apply(_state)
+	_screen = SCREEN_SCENE.instantiate()
+	add_child_autofree(_screen)
+	_screen.start(_state, ME)
+
+
+func _figures_view() -> BattleFiguresView:
+	return _screen.get_node("%BattleFigures")
+
+
+func test_one_button_for_each_of_the_players_batteries() -> void:
+	_start_with_guns()
+	assert_eq(_texts(_hud().support_buttons()), ["Beschuss 1", "Beschuss 2"] as Array[String], "the bot's guns get no button")
+	for button: Button in _hud().support_buttons():
+		assert_true(button.disabled, "no calls in the pause, like orders")
+		assert_gte(button.size.y, MIN_TOUCH_HEIGHT)
+	_screen.toggle_pause()
+	for button: Button in _hud().support_buttons():
+		assert_false(button.disabled)
+
+
+func test_no_guns_no_buttons() -> void:
+	_start([&"infantry"], [&"infantry"])
+	assert_true(_hud().support_buttons().is_empty())
+	assert_false(_hud().get_node("%Support").visible)
+
+
+func test_button_then_tap_fires_once_at_the_tapped_point() -> void:
+	_start_with_guns()
+	_screen.toggle_pause()
+	_screen.selection.select_all()
+	_hud().support_buttons()[1].pressed.emit()
+	assert_eq(_screen.aiming_support(), 1)
+	assert_eq(_hud().support_buttons()[1].text, "Ziel antippen")
+	var point: Vector2i = Vector2i(500, -800)
+	var before: Array[Vector2i] = []
+	for figure: BattleFigure in _screen.sim.living_of(ATTACKER):
+		before.append(figure.order.point)
+	_screen.on_ground_tapped(point)
+	var called: Array[BattleSupport] = _screen.sim.supports.filter(func(s: BattleSupport) -> bool: return s.side == ATTACKER and s.is_used)
+	assert_eq(called.size(), 1, "only the guns of that button")
+	assert_eq(called[0].target_point, point)
+	for i: int in before.size():
+		assert_eq(_screen.sim.living_of(ATTACKER)[i].order.point, before[i], "the tap was no move order")
+	assert_eq(_screen.aiming_support(), BattleScreen.NOT_AIMING)
+	assert_eq(_hud().support_buttons()[1].text, "Abgefeuert")
+	assert_true(_hud().support_buttons()[1].disabled)
+	_hud().support_buttons()[1].pressed.emit()
+	assert_eq(_screen.aiming_support(), BattleScreen.NOT_AIMING, "fired guns cannot aim again")
+
+
+func test_target_ring_shows_until_the_shells_are_down() -> void:
+	_start_with_guns()
+	_screen.toggle_pause()
+	_screen.advance(0.15)
+	assert_eq(_figures_view().target_count(), 1, "the bot's guns fired at the start")
+	_hud().support_buttons()[0].pressed.emit()
+	_screen.on_ground_tapped(Vector2i.ZERO)
+	_screen.advance(0.0)
+	assert_eq(_figures_view().target_count(), 2)
+	for _frame: int in 20:
+		_screen.advance(0.5)
+	assert_eq(_figures_view().target_count(), 0)
+
+
+func test_pressing_again_or_pausing_stops_aiming() -> void:
+	_start_with_guns()
+	_screen.toggle_pause()
+	_hud().support_buttons()[0].pressed.emit()
+	_hud().support_buttons()[0].pressed.emit()
+	assert_eq(_screen.aiming_support(), BattleScreen.NOT_AIMING)
+	_hud().support_buttons()[0].pressed.emit()
+	_screen.toggle_pause()
+	assert_eq(_screen.aiming_support(), BattleScreen.NOT_AIMING)
+	_screen.toggle_pause()
+	_hud().support_buttons()[0].pressed.emit()
+	_screen.on_ground_tapped(Vector2i(900000, 0))
+	assert_eq(_screen.aiming_support(), BattleScreen.NOT_AIMING, "a tap off the site stops aiming")
+	assert_false(_screen.sim.supports.any(func(s: BattleSupport) -> bool: return s.side == ATTACKER and s.is_used), "and fires nothing")
+
+
+func test_the_result_reports_the_guns_that_fired() -> void:
+	_start_with_guns()
+	watch_signals(_screen)
+	_screen.toggle_pause()
+	_hud().support_buttons()[0].pressed.emit()
+	_screen.on_ground_tapped(Vector2i.ZERO)
+	_screen.advance(0.2)
+	_screen.retreat()
+	_screen.advance(BattleScreen.END_SECONDS + 0.1)
+	var command: BattleResolvedCommand = get_signal_parameters(_screen, "finished")[0]
+	assert_eq(command.fired_army_ids.size(), 2, "mine that I called and the bot's")
+	assert_true(command.validate(_state))
+
+
 # --- Orders (ADR 0013, questions D and E) ---
 
 

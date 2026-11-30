@@ -132,7 +132,7 @@ func test_figures_are_grouped_by_kind_of_troop() -> void:
 	assert_eq(_figures_view.figure_counts[&"infantry"], 24)
 	assert_eq(_figures_view.figure_counts[&"cavalry"], 5)
 	assert_eq(_figures_view.figure_counts[&"artillery"], 2)
-	assert_eq(_figures_view.get_child_count(), 3 + 2, "one layer per kind, plus selection marks and puffs")
+	assert_eq(_figures_view.get_child_count(), 3 + 3, "one layer per kind, plus selection marks, puffs and target rings")
 
 
 func test_selected_figures_are_marked() -> void:

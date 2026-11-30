@@ -2,7 +2,8 @@ class_name BattleFiguresView
 extends Node3D
 ## Draws the figures of a battle: one MultiMesh per kind of troop, so hundreds of figures
 ## cost a few draw calls (CLAUDE.md, mobile performance). Also the markers under selected
-## figures and short puffs of smoke where abilities are used or land.
+## figures, short puffs of smoke where abilities are used or land, and a ring where called
+## guns will land until their shells are down.
 ##
 ## The simulation moves figures in steps; between two steps this view glides them from
 ## where they were to where they are. It reads the simulation and never changes it.
@@ -11,6 +12,7 @@ const MAX_PUFFS: int = 64
 const PUFF_SECONDS: float = 0.45
 const LAYER_SELECTION: StringName = &"Selection"
 const LAYER_PUFFS: StringName = &"Puffs"
+const LAYER_TARGETS: StringName = &"SupportTargets"
 
 var _sim: BattleSim
 var _site_view: BattleSiteView
@@ -23,6 +25,7 @@ var _yaw: PackedFloat32Array = []
 var _was_alive: PackedByteArray = []
 var _selection_mesh: MultiMesh
 var _puff_mesh: MultiMesh
+var _target_mesh: MultiMesh
 var _puff_age: PackedFloat32Array = []
 var _puff_origin: PackedVector3Array = []
 var _puff_size: PackedFloat32Array = []
@@ -66,6 +69,8 @@ func setup(sim: BattleSim, site_view: BattleSiteView, visuals: BattleVisualSet, 
 	_selection_mesh = _add_layer(LAYER_SELECTION, visuals.selection_mesh(), count)
 	_selection_mesh.visible_instance_count = 0
 	_puff_mesh = _add_layer(LAYER_PUFFS, visuals.effect_mesh(), MAX_PUFFS)
+	_target_mesh = _add_layer(LAYER_TARGETS, visuals.support_target_mesh(), maxi(sim.supports.size(), 1))
+	_target_mesh.visible_instance_count = 0
 	_puff_age.resize(MAX_PUFFS)
 	_puff_age.fill(PUFF_SECONDS)
 	_puff_origin.resize(MAX_PUFFS)
@@ -120,7 +125,27 @@ func draw(between: float, delta: float, selected: Dictionary[int, bool]) -> void
 			_selection_mesh.set_instance_color(marked, _visuals.selection_color())
 			marked += 1
 	_selection_mesh.visible_instance_count = marked
+	_draw_targets()
 	_draw_puffs(delta)
+
+
+## How many target rings of called guns are shown right now (for tests).
+func target_count() -> int:
+	return _target_mesh.visible_instance_count
+
+
+func _draw_targets() -> void:
+	var shown: int = 0
+	for support: BattleSupport in _sim.supports:
+		if not support.is_used or _sim.step_count > support.last_landing_step:
+			continue
+		var point: Vector2i = support.target_point
+		var size: float = (_sim.rules.support_scatter_cm + support.blast_radius()) * BattleSiteView.CM
+		var origin: Vector3 = BattleSiteView.to_world(point, _site_view.height_at(point))
+		_target_mesh.set_instance_transform(shown, Transform3D(Basis.IDENTITY.scaled(Vector3(size, 1.0, size)), origin))
+		_target_mesh.set_instance_color(shown, _visuals.support_target_color())
+		shown += 1
+	_target_mesh.visible_instance_count = shown
 
 
 ## How many figures are marked as selected right now (for tests).

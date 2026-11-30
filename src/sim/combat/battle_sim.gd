@@ -7,6 +7,9 @@ extends RefCounted
 ## abilities (ADR 0016). The simulation itself knows no troop by name and no ability by
 ## kind: it only runs what the building blocks in the data ask for.
 ##
+## Guns of nearby armies on the world map support the battle from beyond the site
+## (BattleSupport, ADR 0028 H).
+##
 ## The view runs step() at the battle's speed and draws `figures` and `effects`; orders
 ## come in through give_order(). When the battle is over, result_command() gives the
 ## BattleResolvedCommand for the world map (ADR 0002). Same seed and same orders at the
@@ -20,10 +23,14 @@ var step_count: int = 0
 var outcome: StringName = &""
 ## What happened in the last step, for the view.
 var effects: Array[BattleEffect] = []
+## Guns beyond the site that can fire into the battle once each.
+var supports: Array[BattleSupport] = []
 
 var _rng: GameRng
 var _navigator: BattleNavigator
 var _impacts: Array[BattleImpact] = []
+## Effects of support called between two steps, shown with the next one.
+var _called_effects: Array[BattleEffect] = []
 ## Figures per troop at the start, to report survivors per troop: [side][unit_index].
 var _unit_counts: Array[int] = [0, 0]
 
@@ -40,7 +47,26 @@ static func from_state(state: GameState, held_owner_id: int = -1) -> BattleSim:
 	var from_side: int = HexMath.direction_to(battle.hex, battle.origin_hex)
 	sim.deploy(BattleFigure.ATTACKER, attacker, state.rules.units, battle_site.attacker_centers[from_side], attacker.owner_id == held_owner_id)
 	sim.deploy(BattleFigure.DEFENDER, defender, state.rules.units, battle_site.defender_center, defender.owner_id == held_owner_id)
+	var support_ids: Array = [battle.attacker_support, battle.defender_support]
+	for side: int in support_ids.size():
+		for army_id: int in support_ids[side]:
+			var guns: Army = state.find_army(army_id)
+			var support: BattleSupport = BattleSupport.of_army(guns, state.rules.units, side) if guns != null else null
+			if support == null:
+				continue
+			support.from_point = battle_site.attacker_centers[_side_toward(battle.hex, guns.hex)]
+			support.fires_by_itself = guns.owner_id != held_owner_id
+			sim.supports.append(support)
 	return sim
+
+
+## The side of the site that faces `to` best when seen from `from`, as a direction index.
+static func _side_toward(from: Vector2i, to: Vector2i) -> int:
+	var best: int = 0
+	for direction: int in HexMath.DIRECTIONS.size():
+		if HexMath.distance(from + HexMath.DIRECTIONS[direction], to) < HexMath.distance(from + HexMath.DIRECTIONS[best], to):
+			best = direction
+	return best
 
 
 func _init(battle_site: BattleSite, battle_rules: BattleRules, rng: GameRng) -> void:
@@ -129,6 +155,72 @@ func retreat() -> void:
 	outcome = BattleOutcome.ATTACKER_RETREATED
 
 
+# --- Support from beyond the site (ADR 0028, H) ---
+
+
+## True if these guns may still be called.
+func can_call_support(index: int) -> bool:
+	return index >= 0 and index < supports.size() and not supports[index].is_used and not is_over()
+
+
+## Calls the guns onto a point: every gun fires one shell, the shells land a little apart
+## in time and place after their flight. Once per battle. False if they cannot fire.
+func call_support(index: int, point: Vector2i) -> bool:
+	if not can_call_support(index):
+		return false
+	var support: BattleSupport = supports[index]
+	support.is_used = true
+	support.target_point = point
+	var shot: BattleEffect = BattleEffect.create(BattleEffect.SHOT, support.shells[0].visual_key, support.from_point, point)
+	shot.flight_steps = rules.support_flight_steps
+	_called_effects.append(shot)
+	var scatter: int = rules.support_scatter_cm
+	for i: int in support.shells.size():
+		var impact: BattleImpact = BattleImpact.new()
+		impact.due_step = step_count + rules.support_flight_steps + i * rules.support_volley_gap_steps
+		impact.point = point + Vector2i(_rng.range_int(-scatter, scatter), _rng.range_int(-scatter, scatter))
+		impact.side = support.side
+		impact.ability = support.shells[i]
+		# Aimed from afar but not at the edge of its range: no loss of accuracy for distance.
+		impact.fired_from = impact.point
+		add_impact(impact)
+		support.last_landing_step = impact.due_step
+	return true
+
+
+## Where guns of a bot fire: at the figure with the most enemies of theirs within one
+## shell's blast of it, the largest group.
+func best_support_point(support: BattleSupport) -> Vector2i:
+	var targets: Array[BattleFigure] = living_of(1 - support.side)
+	var reach: int = maxi(support.blast_radius(), rules.formation_gap_cm)
+	var best_point: Vector2i = site.defender_center
+	var best_count: int = 0
+	for candidate: BattleFigure in targets:
+		var count: int = 0
+		for other: BattleFigure in targets:
+			if distance_squared(candidate.position, other.position) <= reach * reach:
+				count += 1
+		if count > best_count:
+			best_count = count
+			best_point = candidate.position
+	return best_point
+
+
+## The armies whose guns fired into this battle, for the world map.
+func fired_support_army_ids() -> Array[int]:
+	var result: Array[int] = []
+	for support: BattleSupport in supports:
+		if support.is_used:
+			result.append(support.army_id)
+	return result
+
+
+func _call_supports_by_themselves() -> void:
+	for i: int in supports.size():
+		if supports[i].fires_by_itself and not supports[i].is_used:
+			call_support(i, best_support_point(supports[i]))
+
+
 # --- Running ---
 
 
@@ -141,6 +233,9 @@ func step() -> void:
 	if is_over():
 		return
 	effects.clear()
+	_call_supports_by_themselves()
+	effects.append_array(_called_effects)
+	_called_effects.clear()
 	_land_impacts()
 	for figure: BattleFigure in figures:
 		if figure.is_alive and figure.next_think_step <= step_count and not is_over():
@@ -155,11 +250,13 @@ func step() -> void:
 	step_count += 1
 
 
-## The result for the world map: outcome and figures left per troop.
+## The result for the world map: outcome, figures left per troop, guns that fired.
 func result_command(attacker_owner_id: int) -> BattleResolvedCommand:
-	return BattleResolvedCommand.create(
+	var command: BattleResolvedCommand = BattleResolvedCommand.create(
 		attacker_owner_id, outcome, figures_left(BattleFigure.ATTACKER), figures_left(BattleFigure.DEFENDER)
 	)
+	command.fired_army_ids = fired_support_army_ids()
+	return command
 
 
 ## Living figures per troop of a side, in the order of the army's units.

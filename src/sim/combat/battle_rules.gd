@@ -21,6 +21,13 @@ const DEFAULT_PATH: String = "res://data/battle/battle_rules.tres"
 ## Share of the attacker's living figures lost when retreating (ADR 0012, question C).
 @export_range(0, 100) var retreat_loss_percent: int = 25
 
+## Guns beyond the battle site that support it (ADR 0028, H): the steps their shells fly
+## after the call, the steps between two guns of one battery, and how far a shell may land
+## from the point aimed at.
+@export var support_flight_steps: int = 30
+@export var support_volley_gap_steps: int = 2
+@export var support_scatter_cm: int = 400
+
 
 static func load_default() -> BattleRules:
 	return load(DEFAULT_PATH) as BattleRules

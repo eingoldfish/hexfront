@@ -9,6 +9,10 @@ extends Node
 ##
 ## A battle starts paused. While paused the player can look around and select, but give no
 ## orders (concept decision 1).
+##
+## The player's guns beyond the site (ADR 0028, H) are called with their button, then a tap
+## on the site picks where the shells land. Like an order, this only works while the battle
+## runs.
 
 ## The battle is over; `command` carries its result.
 signal finished(command: BattleResolvedCommand)
@@ -22,6 +26,7 @@ const END_SECONDS: float = 1.5
 ## A tap picks the figure nearest to the finger within this many screen pixels.
 const PICK_RADIUS_PX: float = 60.0
 const NO_SIDE: int = -1
+const NOT_AIMING: int = -1
 
 @export var visuals: BattleVisualSet
 
@@ -35,6 +40,10 @@ var _speed_index: int = 0
 var _step_debt: float = 0.0
 var _end_timer: float = 0.0
 var _is_reported: bool = false
+## Indices into sim.supports of the player's own guns, in the order of their buttons.
+var _own_supports: Array[int] = []
+## The button whose guns wait for a target, or NOT_AIMING.
+var _aiming: int = NOT_AIMING
 
 @onready var _site_view: BattleSiteView = %BattleSite
 @onready var _figures_view: BattleFiguresView = %BattleFigures
@@ -53,6 +62,7 @@ func _ready() -> void:
 	_hud.all_pressed.connect(func() -> void: selection.select_all())
 	_hud.clear_pressed.connect(func() -> void: selection.clear())
 	_hud.free_pressed.connect(release_selection)
+	_hud.support_pressed.connect(aim_support)
 
 
 ## Sets up the state's pending battle for the human player to play.
@@ -82,6 +92,12 @@ func start(state: GameState, human_player_id: int) -> void:
 	_focus_on_own_figures()
 	var own_army: Army = attacker if _human_side == BattleFigure.ATTACKER else defender
 	_hud.show_army(own_army, state.rules.units, _human_side == BattleFigure.ATTACKER)
+	_own_supports.clear()
+	_aiming = NOT_AIMING
+	for i: int in sim.supports.size():
+		if sim.supports[i].side == _human_side and not sim.supports[i].fires_by_itself:
+			_own_supports.append(i)
+	_hud.show_supports(_own_supports.size())
 	_refresh_hud()
 
 
@@ -121,6 +137,7 @@ func speed() -> int:
 
 func toggle_pause() -> void:
 	is_paused = not is_paused
+	_aiming = NOT_AIMING
 	_refresh_hud()
 
 
@@ -142,6 +159,20 @@ func release_selection() -> void:
 		sim.release(selection.ids())
 
 
+## The guns behind button `button` wait for the next tap to fire there; pressed again, they
+## stop waiting.
+func aim_support(button: int) -> void:
+	if button == _aiming or button < 0 or button >= _own_supports.size():
+		_aiming = NOT_AIMING
+	elif can_give_orders() and sim.can_call_support(_own_supports[button]):
+		_aiming = button
+	_refresh_hud()
+
+
+func aiming_support() -> int:
+	return _aiming
+
+
 ## Orders are taken while the battle runs, not in the pause (concept decision 1).
 func can_give_orders() -> bool:
 	return not is_paused and not sim.is_over() and _human_side != NO_SIDE
@@ -154,6 +185,12 @@ func can_give_orders() -> bool:
 ## - on the ground, with a selection: the selection goes there.
 func on_ground_tapped(point_cm: Vector2i) -> void:
 	if sim == null or _human_side == NO_SIDE:
+		return
+	if _aiming != NOT_AIMING:
+		if can_give_orders() and sim.site.is_inside(sim.site.cell_at(point_cm)):
+			sim.call_support(_own_supports[_aiming], point_cm)
+		_aiming = NOT_AIMING
+		_refresh_hud()
 		return
 	var tapped: BattleFigure = _figure_near(point_cm)
 	if tapped != null and tapped.side == _human_side:
@@ -214,11 +251,17 @@ func _refresh_hud() -> void:
 		if selection.is_type_selected(type_id):
 			selected_types.append(type_id)
 	_hud.show_state(by_type, selected_types, is_paused, speed(), _status_text())
+	var used: Array[bool] = []
+	for index: int in _own_supports:
+		used.append(sim.supports[index].is_used)
+	_hud.show_support_state(used, _aiming, can_give_orders())
 
 
 func _status_text() -> String:
 	if sim.is_over():
 		return "Gefecht entschieden"
+	if _aiming != NOT_AIMING:
+		return "Tippe auf das Ziel des Beschusses"
 	if is_paused and sim.step_count == 0:
 		return "Sieh dich um, dann „Weiter“"
 	return "Pause – keine Befehle" if is_paused else ""

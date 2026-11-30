@@ -11,3 +11,6 @@ long_range_accuracy_percent = 60
 arrive_distance_cm = 120
 formation_gap_cm = 120
 retreat_loss_percent = 25
+support_flight_steps = 30
+support_volley_gap_steps = 2
+support_scatter_cm = 400
