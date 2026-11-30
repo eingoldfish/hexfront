@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 ## The main menu (ADR 0023, question D): continue the latest match, pick up an older one,
-## or start a new one with map radius, number of bots, game mode, difficulty and seed.
+## or start a new one with map radius, map type, number of bots, game mode, difficulty and seed.
 ##
 ## It only shows and asks; the app starts, loads and deletes matches.
 
@@ -25,6 +25,7 @@ const DIFFICULTY_NAMES: Dictionary[StringName, String] = {
 ## Limits of the map radius and how many players a map takes (ADR 0025).
 var _map_gen: MapGenSettings = MapGenSettings.load_default()
 var _land_radius: int = _map_gen.land_radius_default
+var _map_type_index: int = maxi(_map_gen.map_types.find(_map_gen.map_type(&"")), 0)
 var _bot_count: int = 2
 var _mode_index: int = 0
 var _difficulty_index: int = 1
@@ -35,6 +36,7 @@ var _saves_button: Button
 var _saves_list: VBoxContainer
 var _radius_slider: HSlider
 var _radius_label: Label
+var _map_type_button: Button
 var _bots_button: Button
 var _mode_button: Button
 var _difficulty_button: Button
@@ -94,6 +96,7 @@ func continuable_save() -> String:
 func settings() -> NewGameSettings:
 	var result: NewGameSettings = NewGameSettings.new()
 	result.land_radius = _land_radius
+	result.map_type = _map_type().id
 	result.bot_count = _bot_count
 	result.game_mode = MODE_NAMES.keys()[_mode_index]
 	result.difficulty = Difficulty.all()[_difficulty_index]
@@ -120,9 +123,10 @@ func save_texts() -> Array[String]:
 	return result
 
 
-## The texts of the choices for a new match: radius, bots, mode, difficulty (for tests).
+## The texts of the choices for a new match: radius, map type, bots, mode, difficulty (for
+## tests).
 func choice_texts() -> Array[String]:
-	return [_radius_label.text, _bots_button.text, _mode_button.text, _difficulty_button.text]
+	return [_radius_label.text, _map_type_button.text, _bots_button.text, _mode_button.text, _difficulty_button.text]
 
 
 ## Sets the map radius as moving the slider would (for tests).
@@ -145,7 +149,7 @@ static func summary_text(summary: SaveSummary, map_gen: MapGenSettings) -> Strin
 		return "%s · nicht lesbar" % summary.save_name
 	var parts: PackedStringArray = [
 		"Runde %d" % summary.turn,
-		"Radius %d" % map_gen.land_radius_of(summary.map_radius),
+		"%s, Radius %d" % [map_gen.map_type(summary.map_type_id).display_name, map_gen.land_radius_of(summary.map_radius)],
 		"1 Bot" if summary.bot_count == 1 else "%d Bots" % summary.bot_count,
 		String(MODE_NAMES.get(summary.game_mode, String(summary.game_mode))).get_slice(":", 0),
 		DIFFICULTY_NAMES.get(summary.difficulty, String(summary.difficulty)),
@@ -157,6 +161,10 @@ static func summary_text(summary: SaveSummary, map_gen: MapGenSettings) -> Strin
 	var date: Dictionary = Time.get_datetime_dict_from_unix_time(local)
 	parts.append("%02d.%02d.%d %02d:%02d" % [date["day"], date["month"], date["year"], date["hour"], date["minute"]])
 	return " · ".join(parts)
+
+
+func _map_type() -> MapType:
+	return _map_gen.map_types[_map_type_index] if not _map_gen.map_types.is_empty() else _map_gen.map_type(&"")
 
 
 func _build_start_page() -> void:
@@ -197,14 +205,24 @@ func _build_new_game_page() -> void:
 	_radius_label.add_theme_font_size_override(&"font_size", 26)
 	column.add_child(_radius_label)
 	column.add_child(_build_radius_row())
-	_bots_button = _button("", 520)
+	# Map type and bots share a row, so the page still fits a phone in landscape.
+	var pair: HBoxContainer = HBoxContainer.new()
+	pair.add_theme_constant_override(&"separation", 8)
+	column.add_child(pair)
+	_map_type_button = _button("", 256)
+	_map_type_button.name = "MapTypeButton"
+	_map_type_button.pressed.connect(func() -> void:
+		_map_type_index = (_map_type_index + 1) % maxi(_map_gen.map_types.size(), 1)
+		_refresh_new_game())
+	pair.add_child(_map_type_button)
+	_bots_button = _button("", 256)
 	_bots_button.name = "BotsButton"
 	_bots_button.pressed.connect(func() -> void:
 		_bot_count += 1
 		if _bot_count > NewGameSettings.max_bots(_land_radius, _map_gen):
 			_bot_count = NewGameSettings.min_bots()
 		_refresh_new_game())
-	column.add_child(_bots_button)
+	pair.add_child(_bots_button)
 	_mode_button = _button("", 520)
 	_mode_button.name = "ModeButton"
 	_mode_button.pressed.connect(func() -> void:
@@ -270,7 +288,8 @@ func _refresh_new_game() -> void:
 	var slow: bool = _land_radius >= _map_gen.land_radius_slow
 	_radius_label.text = "Kartenradius: %d%s" % [_land_radius, " · langsam" if slow else ""]
 	_radius_label.add_theme_color_override(&"font_color", Color(1.0, 0.7, 0.3) if slow else Color.WHITE)
-	_bots_button.text = "Gegner: %s" % ("1 Bot" if _bot_count == 1 else "%d Bots" % _bot_count)
+	_map_type_button.text = _map_type().display_name
+	_bots_button.text = "1 Bot" if _bot_count == 1 else "%d Bots" % _bot_count
 	_mode_button.text = "Modus: %s" % MODE_NAMES.values()[_mode_index]
 	_difficulty_button.text = "Schwierigkeit: %s" % DIFFICULTY_NAMES[Difficulty.all()[_difficulty_index]]
 

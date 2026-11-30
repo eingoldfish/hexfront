@@ -4,6 +4,8 @@ extends RefCounted
 
 ## How far the land reaches (ADR 0025); the open sea around it comes on top.
 var land_radius: int = 0
+## A MapType id; empty for the default one.
+var map_type: StringName = &""
 var bot_count: int = 1
 var game_mode: StringName = GameMode.CLASSIC
 var difficulty: StringName = Difficulty.NORMAL

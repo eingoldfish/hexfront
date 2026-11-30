@@ -110,7 +110,9 @@ static func build_text(
 			var player: PlayerState = state.current_player()
 			player_text = "%d %s%s" % [player.id, player.display_name, " (bot)" if player.is_bot else ""]
 		var land_radius: int = state.rules.map_gen.land_radius_of(state.map.radius)
-		match_text = "Seed %d · Radius %d · Turn %d · Player %s" % [state.rng.get_seed(), land_radius, state.turn, player_text]
+		match_text = "Seed %d · %s %d · Turn %d · Player %s" % [
+			state.rng.get_seed(), state.rules.map_gen.map_type(state.map_type_id).display_name, land_radius, state.turn, player_text,
+		]
 	lines.append("FPS %d · %dx%d · %s" % [fps, screen_size.x, screen_size.y, match_text])
 	var hex_text: String = "q=%d r=%d" % [hex.x, hex.y] if has_hex else NO_VALUE
 	if has_hex and session != null:

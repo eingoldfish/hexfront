@@ -3,7 +3,7 @@ extends RefCounted
 ## Picks one start tile per player, spread as far apart as possible (farthest-point sampling).
 ##
 ## Good starts are flat or hilly land on a landmass big enough to expand on, with enough
-## passable neighbours. If a (tiny test) map has too few of those, the rules relax step by
+## passable neighbours, away from the polar cold. If a (tiny test) map has too few of those, the rules relax step by
 ## step, so this never fails; real map sizes always have enough good tiles (tested).
 
 
@@ -17,6 +17,7 @@ static func pick(map: HexMap, count: int, rng: GameRng, settings: MapGenSettings
 				landmass_size.get(hex, 0) >= settings.start_min_landmass_tiles
 				and _passable_land_neighbors(map, hex) >= settings.start_min_land_neighbors
 				and HexMath.distance(HexMap.ORIGIN, hex) <= settled
+				and MapGenerator.latitude_percent(hex, map.radius, settings) <= settings.start_max_latitude_percent
 			)),
 		_filter(map, func(hex: Vector2i) -> bool: return landmass_size.has(hex)),
 		map.all_hexes(),

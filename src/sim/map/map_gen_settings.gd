@@ -27,11 +27,14 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 ## … and at most this many. Huge maps need no wider sea.
 @export var ocean_border_max_rings: int = 0
 
+@export_group("Map types")
+## The kinds of map a player can pick (ADR 0025), in the order the menu offers them.
+@export var map_types: Array[MapType] = []
+@export var default_map_type_id: StringName = &""
+
 @export_group("Land")
-## Average plate size in tiles; plates become continents or ocean floor.
+## Average plate size in tiles; plates become continents, ocean floor or hill country.
 @export var tiles_per_plate: int = 0
-## Target share of land among the tiles inside the ocean border.
-@export var land_percent: int = 0
 ## How the land frays out towards that sea, so the coast does not follow the map's hexagon:
 ## chance in percent for land to stay land, for the land ring next to the ocean border, the
 ## ring inside that, and so on. No cities stand in these rings.
@@ -113,6 +116,9 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 @export var start_min_landmass_tiles: int = 0
 ## …and on a tile with at least this many passable land neighbours, so nobody starts boxed in.
 @export var start_min_land_neighbors: int = 0
+## …and not in the cold: at most this latitude (see MapGenerator.latitude_percent), below the
+## tundra. Spreading the starts apart would otherwise push some onto the polar ice.
+@export var start_max_latitude_percent: int = 0
 
 @export_group("Terrain ids")
 @export var deep_water_id: StringName = &""
@@ -126,6 +132,21 @@ const DEFAULT_PATH: String = "res://data/map_gen/default_map_gen.tres"
 
 static func load_default() -> MapGenSettings:
 	return load(DEFAULT_PATH) as MapGenSettings
+
+
+## The map type with this id; the default one for an unknown or empty id.
+func map_type(type_id: StringName) -> MapType:
+	for candidate: MapType in map_types:
+		if candidate.id == type_id:
+			return candidate
+	for candidate: MapType in map_types:
+		if candidate.id == default_map_type_id:
+			return candidate
+	return map_types[0] if not map_types.is_empty() else MapType.new()
+
+
+func has_map_type(type_id: StringName) -> bool:
+	return map_types.any(func(candidate: MapType) -> bool: return candidate.id == type_id)
 
 
 func clamp_land_radius(land_radius: int) -> int:

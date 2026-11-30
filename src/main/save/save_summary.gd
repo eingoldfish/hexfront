@@ -8,6 +8,7 @@ var is_readable: bool = false
 var saved_at_unix: int = 0
 var turn: int = 0
 var map_radius: int = 0
+var map_type_id: StringName = &""
 var bot_count: int = 0
 var game_mode: StringName = &""
 var difficulty: StringName = &""
@@ -27,6 +28,7 @@ static func of_session(name: String, result: SaveLoadResult) -> SaveSummary:
 	summary.saved_at_unix = result.saved_at_unix
 	summary.turn = state.turn
 	summary.map_radius = state.map.radius
+	summary.map_type_id = state.map_type_id
 	summary.bot_count = state.players.filter(func(player: PlayerState) -> bool: return player.is_bot).size()
 	summary.game_mode = state.game_mode
 	summary.difficulty = state.difficulty

@@ -6,7 +6,9 @@ var _view: WorldMapView
 
 
 func before_all() -> void:
-	_map = MapGenerator.generate(GameRng.new(42), 8, TerrainCatalog.load_default(), MapGenSettings.load_default())
+	# Dry land: a small map with plenty of land, rivers and coast to draw.
+	var settings: MapGenSettings = MapGenSettings.load_default()
+	_map = MapGenerator.generate(GameRng.new(42), 8, TerrainCatalog.load_default(), settings, settings.map_type(&"dry_land"))
 	_visuals = load("res://assets/visual_sets/terrain_procedural.tres")
 
 

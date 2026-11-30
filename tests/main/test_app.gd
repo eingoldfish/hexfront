@@ -94,14 +94,16 @@ func test_the_menu_offers_every_choice_for_a_new_match() -> void:
 	_menu.press("NewGameButton")
 	assert_eq(_menu.shown_page(), &"new_game")
 	assert_eq(_menu.choice_texts(), [
-		"Kartenradius: 21", "Gegner: 2 Bots", "Modus: Klassisch: Hauptstädte", "Schwierigkeit: Normal",
+		"Kartenradius: 21", "Kontinente", "2 Bots", "Modus: Klassisch: Hauptstädte", "Schwierigkeit: Normal",
 	] as Array[String])
 	_menu.press("RadiusUpButton")
+	_menu.press("MapTypeButton")
 	_menu.press("ModeButton")
 	_menu.press("DifficultyButton")
 	_menu.set_seed_text("77")
 	var settings: NewGameSettings = _menu.settings()
 	assert_eq(settings.land_radius, 22)
+	assert_eq(settings.map_type, &"dry_land")
 	assert_eq(settings.game_mode, GameMode.DOMINANCE)
 	assert_eq(settings.difficulty, Difficulty.HARD)
 	assert_eq(settings.seed_or(1), 77)
@@ -139,6 +141,7 @@ func test_a_new_match_uses_what_was_chosen_and_is_saved_at_once() -> void:
 	var settings: NewGameSettings = _small_match()
 	settings.game_mode = GameMode.DOMINANCE
 	settings.difficulty = Difficulty.EASY
+	settings.map_type = &"inland_sea"
 	_app.start_new_match(settings)
 	await wait_process_frames(2)
 	assert_not_null(_app.game())
@@ -146,6 +149,7 @@ func test_a_new_match_uses_what_was_chosen_and_is_saved_at_once() -> void:
 	var state: GameState = _session().state
 	assert_eq(state.rng.get_seed(), 4711)
 	assert_eq(state.map.radius, 16, "the land radius and the open sea around it")
+	assert_eq(state.map_type_id, &"inland_sea")
 	assert_eq(state.players.size(), 2)
 	assert_eq(state.game_mode, GameMode.DOMINANCE)
 	assert_eq(state.difficulty, Difficulty.EASY)
@@ -182,7 +186,7 @@ func test_going_back_to_the_menu_saves_and_lists_the_match() -> void:
 	assert_true(_menu.is_continue_enabled())
 	assert_eq(_menu.continuable_save(), save_name)
 	assert_eq(_menu.save_texts().size(), 1)
-	assert_string_contains(_menu.save_texts()[0], "Runde 1 · Radius 14 · 1 Bot · Klassisch · Normal")
+	assert_string_contains(_menu.save_texts()[0], "Runde 1 · Kontinente, Radius 14 · 1 Bot · Klassisch · Normal")
 	var saved: SaveLoadResult = _app.store.load_save(save_name)
 	assert_eq(saved.session.state.stockpile_of(1).amount(&"gold"), 87, "saved as it was left")
 

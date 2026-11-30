@@ -143,3 +143,15 @@ Gebirgsketten, Hügel und Flüsse entstehen bei allen drei Arten wie bisher.
    Breitengrad.
 2. **Kartenarten:** Kontinente, Trockenland, Binnenmeer.
 3. **Klimazonen:** Zonen in der Simulation und im Spielstand, Farben in der Darstellung.
+
+## Nachtrag 2026-11-30: Umsetzung der Kartenarten
+
+Von Claude bei der Umsetzung ergänzt:
+
+- **Startplätze nicht in der Kälte:** Seit es Eis und Tundra wirklich gibt, schob die Verteilung der Startplätze (so weit auseinander wie möglich) manche Spieler an die Pole. Gestartet wird jetzt nur bis Breitengrad 68 %, also vor der Tundra.
+- **Kontinente wachsen gleichmäßig:** Immer der kleinste Kontinent, der noch wachsen kann, bekommt die nächste Platte. Sonst kesselte auf kleinen Karten ein Kontinent den anderen ein (zum Beispiel 238 gegen 27 Felder).
+- **Binnenmeer:** etwa die Hälfte des Radius statt 40 %, damit es auf Radius 14 nicht zur Pfütze zerfällt.
+- **Rand:** Die Küste wird erst aufgeraut, dann franst der Rand aus. Vorher füllte das Aufrauen den ausgefransten Rand teilweise wieder auf.
+- Die Kartenart steht im Spielstand. Ältere Spielstände haben keine und werden als Kontinente angezeigt; ihre Karte bleibt, wie sie ist.
+
+Werte in `data/map_types/*.tres` und `data/map_gen/default_map_gen.tres`.

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MapType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/map_type.gd" id="1_maptype"]
+
+[resource]
+script = ExtResource("1_maptype")
+id = &"dry_land"
+display_name = "Trockenland"
+land_shape = 1
+has_lakes = false

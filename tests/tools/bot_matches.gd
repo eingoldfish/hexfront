@@ -7,7 +7,7 @@ extends SceneTree
 ## Optional: --rounds=N (cap per match, default 120), --seed=N (first seed, default 5000).
 ## Several runs with different --from can share the work.
 ##
-## Every match gets its own seed, and map radius, number of bots, game mode and difficulty
+## Every match gets its own seed, and map radius, map type, number of bots, game mode and difficulty
 ## cycle through all there are. A match is played the way the game plays bots: each thinks
 ## in steps and gives commands through the session, battles among bots are computed. The
 ## longest single step is reported: in the game, that is how long a frame can hang.
@@ -60,9 +60,10 @@ func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
 	var players: Array[PlayerState] = []
 	for i: int in player_count:
 		players.append(PlayerState.create(i + 1, "Bot %d" % (i + 1), true))
+	var map_type: StringName = map_gen.map_types[index % map_gen.map_types.size()].id
 	var mode: StringName = MODES[index % MODES.size()]
 	var difficulty: StringName = Difficulty.all()[index % Difficulty.all().size()]
-	var session: GameSession = GameSession.start(seed_value, players, map_gen.map_radius(land_radius), null, mode, difficulty)
+	var session: GameSession = GameSession.start(seed_value, players, map_gen.map_radius(land_radius), null, mode, difficulty, map_type)
 	var bots: Dictionary[int, StrategyBot] = {}
 	for player: PlayerState in players:
 		bots[player.id] = StrategyBot.new(player.id)
@@ -100,7 +101,7 @@ func _play_match(index: int, seed_value: int, max_rounds: int) -> Dictionary:
 		if index % REPLAY_EVERY == 0:
 			problems.append_array(_check_replay(session))
 	return {
-		"index": index, "seed": seed_value, "size": "radius=%d" % land_radius, "players": player_count, "mode": mode,
+		"index": index, "seed": seed_value, "size": "%s radius=%d" % [map_type, land_radius], "players": player_count, "mode": mode,
 		"difficulty": difficulty, "rounds": state.turn, "orders": orders,
 		"winner": state.winner_id if state.is_over else -1,
 		"cities": state.cities.size(), "armies": state.armies.size(), "buildings": state.buildings.size(),

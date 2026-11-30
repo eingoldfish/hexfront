@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MapType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/map/map_type.gd" id="1_maptype"]
+
+[resource]
+script = ExtResource("1_maptype")
+id = &"continents"
+display_name = "Kontinente"
+land_shape = 0
+tiles_per_plate = 35
+land_percent = 50
+land_tiles_per_continent = 150
+continents_min = 2
+continents_max = 10
+strait_min_width = 2
+islands_per_1000_land_tiles = 6
+island_max_tiles = 5
+island_min_water_distance = 3
+has_lakes = true

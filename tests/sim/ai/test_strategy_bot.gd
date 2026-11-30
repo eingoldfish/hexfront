@@ -501,12 +501,13 @@ func test_bot_refills_a_battered_army_in_its_city() -> void:
 
 func test_bots_play_whole_matches_without_a_refused_order() -> void:
 	# The acceptance test of the roadmap in small: bots play matches to the end or to the
-	# round limit, on every difficulty, and the game never refuses what they order.
+	# round limit, on every difficulty, and the game never refuses what they order. On dry
+	# land, since the bot does not sail yet: on continents it may never meet the others.
 	var decided: int = 0
 	for seed_value: int in 3:
 		var session: GameSession = GameSession.start(500 + seed_value, [
 			PlayerState.create(1, "Bot A", true), PlayerState.create(2, "Bot B", true), PlayerState.create(3, "Bot C", true),
-		] as Array[PlayerState], 14, null, GameMode.CLASSIC, Difficulty.all()[seed_value])
+		] as Array[PlayerState], 14, null, GameMode.CLASSIC, Difficulty.all()[seed_value], &"dry_land")
 		assert_eq(_play(session, 60), 0, "seed %d" % (500 + seed_value))
 		var state: GameState = session.state
 		assert_eq(state.armies.filter(func(army: Army) -> bool: return army.is_militia).size(), 0)

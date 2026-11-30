@@ -5,7 +5,7 @@ extends GutTest
 ## map on different platforms. Update only on purpose, when the generator or its data change.
 const PINNED_SEED: int = 20261116
 const PINNED_RADIUS: int = 14
-const PINNED_HASH: String = "039c72a63dc8b1deb31694003ada392c88ca62988d2138c411d1935e3c3911aa"
+const PINNED_HASH: String = "1656dee99e743fd3a990be497076261702861ba41b4ec98f9c05f6556d46e70d"
 
 const CASES: Array[Vector2i] = [
 	Vector2i(14, 1), Vector2i(14, 2), Vector2i(21, 1), Vector2i(21, 2), Vector2i(21, 3), Vector2i(29, 7),
@@ -58,13 +58,13 @@ func test_generation_does_not_consume_the_match_rng() -> void:
 	assert_eq(used.next_u32(), GameRng.new(5).next_u32(), "map uses its own derived stream")
 
 
-## About half of the whole map is land (Philipp, 2026-11-19: more land than before), and
-## there is still enough sea for seafaring to matter. The range is wide on purpose: whole
-## plates become land, so single maps differ.
+## The default map type is continents (ADR 0025): about half the area inside the open sea is
+## land, which is about a third of the whole map with that sea. The range is wide on purpose:
+## whole plates become land, so single maps differ. The other map types: test_map_types.gd.
 func test_land_share_leaves_room_for_land_and_sea() -> void:
 	for m: int in _maps.size():
 		var land: int = _maps[m].all_hexes().filter(func(h: Vector2i) -> bool: return _is_land(_maps[m], h)).size()
-		assert_between(land * 100 / _maps[m].tile_count(), 40, 72, _label(m))
+		assert_between(land * 100 / _maps[m].tile_count(), 25, 50, _label(m))
 
 
 func test_world_ends_in_deep_ocean() -> void:
