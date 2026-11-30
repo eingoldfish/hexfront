@@ -21,6 +21,13 @@ var map_type_id: StringName = &""
 var is_over: bool = false
 ## Who won, or Victory.NO_WINNER.
 var winner_id: int = Victory.NO_WINNER
+## Lookup of `cities` by id and by tile, see _refresh_city_index().
+var _city_by_id: Dictionary[int, City] = {}
+var _city_by_hex: Dictionary[Vector2i, City] = {}
+var _city_index_key: Array = []
+## Territory.city_by_hex of this state and what it was worked out for; not saved.
+var territory_cache: Dictionary[Vector2i, int] = {}
+var territory_cache_key: Array = []
 var players: Array[PlayerState] = []
 var rng: GameRng = GameRng.new()
 ## The content data this match is played with. Held here so it is loaded once, not on every
@@ -72,14 +79,16 @@ static func new_game(
 	var shape: MapType = settings.map_type(map_type)
 	state.map_type_id = shape.id
 	state.map = MapGenerator.generate(state.rng, map_radius, state.rules.terrain, settings, shape)
+	# Start positions and neutral cities both need the landmasses; on big maps they are dear.
+	var landmass_size: Dictionary[Vector2i, int] = StartPositions.landmass_sizes(state.map)
 	var starts: Array[Vector2i] = StartPositions.pick(
-		state.map, state.players.size(), state.rng.derive("start"), settings
+		state.map, state.players.size(), state.rng.derive("start"), settings, landmass_size
 	)
 	for i: int in starts.size():
 		state.add_city(starts[i], state.players[i].id, true)
 		state.add_army(state.players[i].id, starts[i], state.rules.army.starting_units)
 	var settled: int = MapGenerator.settled_radius(map_radius, settings)
-	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city, settled):
+	for hex: Vector2i in CityPlacement.pick_neutral(state.map, starts, state.rng.derive("cities"), state.rules.city, settled, landmass_size):
 		state.add_city(hex, City.NO_OWNER, false)
 	for player: PlayerState in state.players:
 		state.stockpiles[player.id] = Stockpile.create(state.rules.economy.starting_stockpile)
@@ -141,18 +150,35 @@ func add_city(hex: Vector2i, owner_id: int, is_capital: bool) -> City:
 
 
 func find_city(city_id: int) -> City:
-	for city: City in cities:
-		if city.id == city_id:
-			return city
-	return null
+	_refresh_city_index()
+	return _city_by_id.get(city_id)
 
 
 ## The city standing on `hex`, or null.
 func city_at(hex: Vector2i) -> City:
+	_refresh_city_index()
+	return _city_by_hex.get(hex)
+
+
+## Big maps have thousands of cities (ADR 0025), and bots look cities up for every tile of
+## every territory: searching the list each time took seconds per bot turn. The lookup is
+## rebuilt when a city is added or removed or a city changes its id or tile.
+func _refresh_city_index() -> void:
+	var key: Array = city_layout_key()
+	if _city_index_key == key:
+		return
+	_city_by_id.clear()
+	_city_by_hex.clear()
 	for city: City in cities:
-		if city.hex == hex:
-			return city
-	return null
+		_city_by_id[city.id] = city
+		_city_by_hex[city.hex] = city
+	_city_index_key = key
+
+
+## Changes whenever the cities change in a way lookups worked out from them depend on: a city
+## added or removed, an id, tile or level changed, or another map.
+func city_layout_key() -> Array:
+	return [cities.size(), City.layout_changes, map.get_instance_id() if map != null else 0]
 
 
 func cities_of(player_id: int) -> Array[City]:

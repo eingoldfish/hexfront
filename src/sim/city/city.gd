@@ -11,14 +11,28 @@ const MAX_LEVEL: int = 100
 ## Upper bound for saved training times.
 const MAX_TRAINING_TURNS: int = 1000
 
-var id: int = 0
-var hex: Vector2i = Vector2i.ZERO
+## Counts every change of a city's id, tile or level, in any match. Lookups worked out from
+## the cities (GameState's city index, Territory) are kept until this or the number of cities
+## changes. Only caches read it, so it never touches what a match plays out.
+static var layout_changes: int = 0
+
+var id: int = 0:
+	set(value):
+		id = value
+		City.layout_changes += 1
+var hex: Vector2i = Vector2i.ZERO:
+	set(value):
+		hex = value
+		City.layout_changes += 1
 var owner_id: int = NO_OWNER
 ## A player's first city. Decides the classic victory (ADR 0023).
 var is_capital: bool = false
 ## The player whose capital this is, whoever owns it now; NO_OWNER for other cities.
 var capital_of: int = NO_OWNER
-var level: int = FIRST_LEVEL
+var level: int = FIRST_LEVEL:
+	set(value):
+		level = value
+		City.layout_changes += 1
 ## Ids of the improvements chosen at its upgrades (CityImprovement), in that order.
 var improvements: Array[StringName] = []
 ## Improvements the owner may still choose for upgrades already paid.

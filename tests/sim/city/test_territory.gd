@@ -82,3 +82,43 @@ func test_a_city_explores_what_it_sees() -> void:
 	FogOfWar.reveal_visible(_state, ME)
 	assert_true(FogOfWar.is_explored(_state, ME, Vector2i(2, 0)))
 	assert_false(FogOfWar.is_explored(_state, ME, Vector2i(3, 0)))
+
+
+# --- Kept between calls (big maps, ADR 0025) ---
+
+
+## Territories are kept in the state until the cities change; every change that moves a
+## border must show at once.
+func test_kept_territories_follow_every_change_of_the_cities() -> void:
+	var city: City = _state.add_city(Vector2i.ZERO, ME, true)
+	assert_eq(Territory.city_by_hex(_state).size(), 7)
+	city.level = 2
+	assert_eq(Territory.city_by_hex(_state).size(), 19, "a city that grew")
+	var other: City = _state.add_city(Vector2i(6, 0), OTHER, true)
+	assert_eq(Territory.city_by_hex(_state).get(Vector2i(6, 0)), other.id, "a new city")
+	other.hex = Vector2i(-6, 0)
+	assert_eq(Territory.city_by_hex(_state).get(Vector2i(-6, 0)), other.id, "a moved city")
+	assert_false(Territory.city_by_hex(_state).has(Vector2i(6, 0)))
+	_state.cities.erase(other)
+	assert_false(Territory.city_by_hex(_state).has(Vector2i(-6, 0)), "a removed city")
+	_state.map = HexMap.create(1, TerrainCatalog.load_default())
+	assert_eq(Territory.city_by_hex(_state).size(), 7, "another map")
+
+
+func test_the_kept_territory_cannot_be_changed_by_a_caller() -> void:
+	_state.add_city(Vector2i.ZERO, ME, true)
+	assert_true(Territory.city_by_hex(_state).is_read_only())
+
+
+func test_cities_are_found_by_id_and_tile_after_every_change() -> void:
+	var first: City = _state.add_city(Vector2i.ZERO, ME, true)
+	assert_eq(_state.find_city(first.id), first)
+	assert_eq(_state.city_at(Vector2i.ZERO), first)
+	var second: City = _state.add_city(Vector2i(3, 0), OTHER, true)
+	assert_eq(_state.city_at(Vector2i(3, 0)), second, "a new city")
+	second.hex = Vector2i(0, 3)
+	assert_null(_state.city_at(Vector2i(3, 0)), "a moved city is gone from its old tile")
+	assert_eq(_state.city_at(Vector2i(0, 3)), second, "and found on its new one")
+	_state.cities.erase(first)
+	assert_null(_state.find_city(first.id), "a removed city")
+	assert_null(_state.city_at(Vector2i.ZERO))
